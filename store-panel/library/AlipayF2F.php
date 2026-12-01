@@ -27,15 +27,16 @@ class AlipayF2F {
         unset($data['sign_type']);
         ksort($data);
         $data = $this->buildQuery($data);
-        $res = "-----BEGIN PUBLIC KEY-----\n" .
-            wordwrap($this->alipayPublicKey, 64, "\n", true) .
-            "\n-----END PUBLIC KEY-----";
-        if ("RSA2" == $this->signType) {
-            $result = (openssl_verify($data, base64_decode($sign), $res, OPENSSL_ALGO_SHA256) === 1);
-        } else {
-            $result = (openssl_verify($data, base64_decode($sign), $res) === 1);
+        $publicPem = $this->normalizePemKey((string) $this->alipayPublicKey, 'PUBLIC KEY');
+        $publicKeyId = openssl_get_publickey($publicPem);
+        if ($publicKeyId === false) {
+            throw new \RuntimeException('Invalid Alipay public key: ' . (openssl_error_string() ?: 'unknown OpenSSL error'));
         }
-        openssl_free_key(openssl_get_publickey($res));
+        if ("RSA2" == $this->signType) {
+            $result = (openssl_verify($data, base64_decode($sign), $publicKeyId, OPENSSL_ALGO_SHA256) === 1);
+        } else {
+            $result = (openssl_verify($data, base64_decode($sign), $publicKeyId) === 1);
+        }
         return $result;
     }
 
@@ -93,12 +94,13 @@ class AlipayF2F {
 
     public function buildParam(): array
     {
+        $shanghaiNow = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Shanghai')))->format('Y-m-d H:i:s');
         $params = [
             'app_id' => $this->appId,
             'method' => $this->method,
             'charset' => 'UTF-8',
             'sign_type' => $this->signType,
-            'timestamp' => date('Y-m-d H:m:s'),
+            'timestamp' => $shanghaiNow,
             'biz_content' => $this->bizContent,
             'version' => '1.0',
             '_input_charset' => 'UTF-8'
@@ -126,39 +128,76 @@ class AlipayF2F {
         return $data;
     }
 
+    /**
+     * Normalize PEM content from a file path, full PEM string, or raw base64 body.
+     */
+    public function normalizePemKey(string $keyInput, string $defaultHeader = 'RSA PRIVATE KEY'): string
+    {
+        $raw = trim($keyInput);
+        if ($raw === '') {
+            throw new \InvalidArgumentException('Alipay key cannot be empty');
+        }
+
+        // Load from file path when given a single-line path without PEM delimiters.
+        if (
+            strpos($raw, "\n") === false &&
+            strpos($raw, "\r") === false &&
+            strpos($raw, '-----BEGIN ') === false &&
+            strlen($raw) <= 4096 &&
+            @is_file($raw)
+        ) {
+            $loaded = @file_get_contents($raw);
+            if ($loaded === false || trim($loaded) === '') {
+                throw new \RuntimeException('Unable to read Alipay key file: ' . $raw);
+            }
+            $raw = trim($loaded);
+        }
+
+        // Support escaped "\n" sequences stored inside single-line env values.
+        if (strpos($raw, '\n') !== false && strpos($raw, "\n") === false) {
+            $raw = str_replace('\n', "\n", $raw);
+        }
+        $raw = str_replace(["\r\n", "\r"], "\n", $raw);
+
+        if (preg_match('/-----BEGIN ([A-Z0-9 ]+)-----(.*?)-----END \1-----/s', $raw, $m)) {
+            $label = trim($m[1]);
+            $body = preg_replace('/\s+/', '', $m[2]);
+            if ($body === '' || base64_decode($body, true) === false) {
+                throw new \InvalidArgumentException('Malformed PEM key payload');
+            }
+            return "-----BEGIN {$label}-----\n" . trim(chunk_split($body, 64, "\n")) . "\n-----END {$label}-----";
+        }
+
+        $body = preg_replace('/\s+/', '', $raw);
+        if ($body === '' || base64_decode($body, true) === false) {
+            throw new \InvalidArgumentException('Alipay key is neither a readable path, PEM block, nor valid base64');
+        }
+        return "-----BEGIN {$defaultHeader}-----\n" . trim(chunk_split($body, 64, "\n")) . "\n-----END {$defaultHeader}-----";
+    }
+
     private function buildSign(string $signData): string
     {
-        $privateKey = $this->privateKey;
-        $p_key = array();
-        //Nếu private key nằm trên một dòng
-        if (!stripos($privateKey, "\n")) {
-            $i = 0;
-            while ($key_str = substr($privateKey, $i * 64, 64)) {
-                $p_key[] = $key_str;
-                $i++;
-            }
+        $rawPrivateKey = (string) $this->privateKey;
+        $privatePem = $this->normalizePemKey($rawPrivateKey, 'RSA PRIVATE KEY');
+        $privateId = openssl_pkey_get_private($privatePem, '');
+
+        // If caller passed raw base64 PKCS#8 without headers, retry with PRIVATE KEY header.
+        if ($privateId === false && strpos($rawPrivateKey, '-----BEGIN ') === false) {
+            $pkcs8Pem = $this->normalizePemKey($rawPrivateKey, 'PRIVATE KEY');
+            $privateId = openssl_pkey_get_private($pkcs8Pem, '');
         }
-        $privateKey = "-----BEGIN RSA PRIVATE KEY-----\n" . implode("\n", $p_key);
-        $privateKey = $privateKey . "\n-----END RSA PRIVATE KEY-----";
+        if ($privateId === false) {
+            throw new \RuntimeException('Invalid Alipay private key: ' . (openssl_error_string() ?: 'unknown OpenSSL error'));
+        }
 
-        //Private key
-        $privateId = openssl_pkey_get_private($privateKey, '');
-
-        // Chữ ký
         $signature = '';
+        $algo = ("RSA2" == $this->signType) ? OPENSSL_ALGO_SHA256 : OPENSSL_ALGO_SHA1;
+        $signed = openssl_sign($signData, $signature, $privateId, $algo);
 
-        if ("RSA2" == $this->signType) {
-
-            openssl_sign($signData, $signature, $privateId, OPENSSL_ALGO_SHA256);
-        } else {
-
-            openssl_sign($signData, $signature, $privateId, OPENSSL_ALGO_SHA1);
+        if (!$signed) {
+            throw new \RuntimeException('OpenSSL signing failed: ' . (openssl_error_string() ?: 'unknown OpenSSL error'));
         }
 
-        openssl_free_key($privateId);
-
-        //Nội dung sau mã hóa thường có ký tự đặc biệt, cần chuyển đổi encoding
-        $signature = base64_encode($signature);
-        return $signature;
+        return base64_encode($signature);
     }
 }

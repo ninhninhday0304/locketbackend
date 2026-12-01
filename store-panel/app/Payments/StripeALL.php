@@ -5,6 +5,8 @@ use Stripe\Stripe;
 use App\Models\User;
 
 class StripeALL {
+    private $config;
+
     public function __construct($config)
     {
         $this->config = $config;
@@ -144,7 +146,9 @@ class StripeALL {
                 $_SERVER['HTTP_STRIPE_SIGNATURE'],
                 $this->config['stripe_webhook_key']
             );
-        } catch (\Stripe\Error\SignatureVerification $e) {
+        } catch (\UnexpectedValueException $e) {
+            abort(400);
+        } catch (\Stripe\Exception\SignatureVerificationException $e) {
             abort(400);
         }
         switch ($event->type) {

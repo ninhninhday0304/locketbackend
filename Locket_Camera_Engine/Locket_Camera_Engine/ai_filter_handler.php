@@ -168,7 +168,7 @@ require_once __DIR__ . '/filter_trace.php';
 
 /**
  * [CKEY AI GENERATION ENGINE - NANO-BANANA-2 TRUE IMAGE-TO-IMAGE INPAINTING]
- * Key: sk-ad6ec0569abfe12ee30f55e61b89a123b74f9a82a81bde050f8e05b8f0f28bdb
+ * Key: configured via CKEY_API_KEY environment variable
  * Endpoint: https://api.xah.io/v1/images/generations
  * Model: wowztools/Nano-Banana-2 (Only)
  */
@@ -302,8 +302,17 @@ function callCkeyGeminiFilter($imageInput, $filterId, $userPrompt = '') {
     }
 
     // 5. Gửi request đến CKEY với đúng model wowztools/Nano-Banana-2 VÀ TRUYỀN ẢNH GỐC ('image' => $dataUri)
-    $ckeyApiKey = 'sk-ad6ec0569abfe12ee30f55e61b89a123b74f9a82a81bde050f8e05b8f0f28bdb';
-    $ckeyUrl = 'https://api.xah.io/v1/images/generations';
+    $ckeyApiKey = trim((string) (getenv('XAH_API_KEY') ?: getenv('CKEY_API_KEY') ?: ($_ENV['XAH_API_KEY'] ?? $_ENV['CKEY_API_KEY'] ?? $_SERVER['XAH_API_KEY'] ?? $_SERVER['CKEY_API_KEY'] ?? '')));
+    if ($ckeyApiKey === '') {
+        @file_put_contents(
+            __DIR__ . '/ckey_debug.log',
+            date('[Y-m-d H:i:s] ') . "I2I Filter: $filterId | FAIL: CKEY_API_KEY environment variable is not set\n",
+            FILE_APPEND
+        );
+        error_log('[ai_filter_handler] CKEY_API_KEY is missing; refusing to call CKEY API');
+        return null;
+    }
+    $ckeyUrl = trim((string) (getenv('XAH_API_URL') ?: ($_ENV['XAH_API_URL'] ?? 'https://api.xah.io/v1/images/generations'))) ?: 'https://api.xah.io/v1/images/generations';
 
     $payload = [
         'model'  => 'wowztools/Nano-Banana-2',

@@ -37,6 +37,9 @@ services:
     restart: unless-stopped
     working_dir: /var/www/ai-engine
     command: ["php", "-S", "0.0.0.0:8088", "/var/www/ai-engine/router.php"]
+    environment:
+      - XAH_API_KEY=${XAH_API_KEY:-}
+      - CKEY_API_KEY=${CKEY_API_KEY:-${XAH_API_KEY:-}}
     volumes:
       - ../Locket_Camera_Engine/Locket_Camera_Engine:/var/www/ai-engine
       - ai_uploads:/var/www/ai-engine/uploads

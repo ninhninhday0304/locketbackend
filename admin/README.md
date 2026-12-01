@@ -61,4 +61,4 @@ Mọi endpoint (trừ `POST /api/auth`) đều cần header
 cd api && npx vercel dev
 ```
 
-Cấu hình `ADMIN_PASSWORD` và (khuyến nghị) `ADMIN_SECRET` trước khi deploy.
+Cấu hình **bắt buộc** `ADMIN_PASSWORD` và `ADMIN_SECRET` trước khi deploy (nếu thiếu cả hai, `verifyAdminToken()` trả `{ ok: false, reason: 'not_configured' }` fail-closed).

@@ -21,6 +21,7 @@ const { normalizeKey, isValidKeyFormat, generateKey } = require('./keys');
 const LICENSE_REASONS = Object.freeze({
   OK: 'ok',
   MISSING: 'missing',
+  NO_SECRET: 'no_secret',
   MALFORMED: 'malformed',
   BAD_FORMAT: 'bad_format',
   BAD_SIGNATURE: 'bad_signature',
@@ -143,6 +144,10 @@ function issueLicenseKey(options = {}) {
  * @returns {{ ok: boolean, reason: string, payload: object|null }}
  */
 function verifyLicenseKey(license, secret, options = {}) {
+  if (typeof secret !== 'string' || !secret) {
+    return { ok: false, reason: LICENSE_REASONS.NO_SECRET, payload: null };
+  }
+
   const { device = '', now = Date.now() } = options || {};
 
   if (typeof license !== 'string' || !license.trim()) {

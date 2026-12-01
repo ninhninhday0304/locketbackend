@@ -9,6 +9,8 @@ use Stripe\Source;
 use Stripe\Stripe;
 
 class StripeCredit {
+    private $config;
+
     public function __construct($config)
     {
         $this->config = $config;
@@ -82,7 +84,9 @@ class StripeCredit {
                 $_SERVER['HTTP_STRIPE_SIGNATURE'],
                 $this->config['stripe_webhook_key']
             );
-        } catch (\Stripe\Error\SignatureVerification $e) {
+        } catch (\UnexpectedValueException $e) {
+            abort(400);
+        } catch (\Stripe\Exception\SignatureVerificationException $e) {
             abort(400);
         }
         switch ($event->type) {

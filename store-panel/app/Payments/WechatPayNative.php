@@ -6,6 +6,8 @@ use Omnipay\Omnipay;
 use Omnipay\WechatPay\Helper;
 
 class WechatPayNative {
+    private $config;
+
     public function __construct($config)
     {
         $this->config = $config;
@@ -34,6 +36,9 @@ class WechatPayNative {
 
     public function pay($order)
     {
+        if (!class_exists(Omnipay::class)) {
+            abort(503, 'Cổng WeChat Pay chưa khả dụng (thiếu package league/omnipay & omnipay/wechat)');
+        }
         $gateway = Omnipay::create('WechatPay_Native');
         $gateway->setAppId($this->config['app_id']);
         $gateway->setMchId($this->config['mch_id']);
@@ -63,6 +68,9 @@ class WechatPayNative {
 
     public function notify($params)
     {
+        if (!class_exists(Omnipay::class) || !class_exists(Helper::class)) {
+            abort(503, 'Cổng WeChat Pay chưa khả dụng (thiếu package league/omnipay & omnipay/wechat)');
+        }
         $data = Helper::xml2array(request()->getContent() ?: json_encode($_POST));
         $gateway = Omnipay::create('WechatPay');
         $gateway->setAppId($this->config['app_id']);

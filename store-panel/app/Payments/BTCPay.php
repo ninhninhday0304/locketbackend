@@ -4,6 +4,8 @@ namespace App\Payments;
 
 
 class BTCPay {
+    private $config;
+
     public function __construct($config) {
         $this->config = $config;
     }
@@ -87,18 +89,31 @@ class BTCPay {
             )
         ));
 
-        $invoiceDetail = file_get_contents($this->config['btcpay_url'] . 'api/v1/stores/' . $this->config['btcpay_storeId'] . '/invoices/' . $json_param['invoiceId'], false, $context);
-        $invoiceDetail = json_decode($invoiceDetail, true);
+        $invoiceId = $json_param['invoiceId'] ?? '';
+        if (!is_string($invoiceId) || $invoiceId === '') {
+            return false;
+        }
 
-    
-        $out_trade_no = $invoiceDetail['metadata']["orderId"];
-        $pay_trade_no=$json_param['invoiceId'];
+        $invoiceDetail = file_get_contents($this->config['btcpay_url'] . 'api/v1/stores/' . $this->config['btcpay_storeId'] . '/invoices/' . $invoiceId, false, $context);
+        $invoiceDetail = json_decode((string) $invoiceDetail, true);
+        if (!is_array($invoiceDetail)) {
+            return false;
+        }
+
+        $status = (string) ($invoiceDetail['status'] ?? '');
+        if ($status !== 'Settled') {
+            return false;
+        }
+
+        $out_trade_no = $invoiceDetail['metadata']['orderId'] ?? null;
+        $pay_trade_no = $invoiceId;
+        if (empty($out_trade_no)) {
+            return false;
+        }
         return [
             'trade_no' => $out_trade_no,
             'callback_no' => $pay_trade_no
         ];
-        http_response_code(200);
-        return('success');
     }
 
 

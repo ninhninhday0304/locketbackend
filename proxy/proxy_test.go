@@ -755,3 +755,104 @@ func TestBetaFeatureFlagsDazzRVMapTagMention(t *testing.T) {
 		t.Errorf("caption:review must be stripped when rv_map OFF")
 	}
 }
+
+func TestAdminAuthFailClosedEmptySecret(t *testing.T) {
+	srv := &proxyServer{
+		cfg: &config.Config{
+			Service:        "test-svc",
+			Version:        "1.0.0",
+			AdminAPISecret: "",
+		},
+	}
+	h := srv.newStaticHandler()
+
+	for _, path := range []string{"/admin/api/logs", "/admin/api/features", "/admin/api/locket-settings"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("X-Admin-Key", "any-key")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("%s expected 503 when ADMIN_API_SECRET is empty, got %d (%s)", path, rec.Code, rec.Body.String())
+		}
+		if !strings.Contains(rec.Body.String(), "admin_api_disabled_missing_secret") {
+			t.Fatalf("%s unexpected body: %s", path, rec.Body.String())
+		}
+	}
+}
+
+func TestAdminAuthRejectsMissingOrWrongKey(t *testing.T) {
+	srv := &proxyServer{
+		cfg: &config.Config{
+			Service:        "test-svc",
+			Version:        "1.0.0",
+			AdminAPISecret: "super-secret-admin-key",
+		},
+	}
+	h := srv.newStaticHandler()
+
+	cases := []struct {
+		name   string
+		header string
+		value  string
+	}{
+		{name: "missing_header"},
+		{name: "wrong_x_admin_key", header: "X-Admin-Key", value: "wrong-key"},
+		{name: "wrong_bearer", header: "Authorization", value: "Bearer wrong-key"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/admin/api/logs", nil)
+			if tc.header != "" {
+				req.Header.Set(tc.header, tc.value)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusUnauthorized {
+				t.Fatalf("%s expected 401, got %d (%s)", tc.name, rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+func TestAdminAuthAllowsValidKey(t *testing.T) {
+	srv := &proxyServer{
+		cfg: &config.Config{
+			Service:        "test-svc",
+			Version:        "1.0.0",
+			AdminAPISecret: "super-secret-admin-key",
+		},
+	}
+	h := srv.newStaticHandler()
+
+	cases := []struct {
+		name   string
+		header string
+		value  string
+	}{
+		{name: "x_admin_key", header: "X-Admin-Key", value: "super-secret-admin-key"},
+		{name: "bearer_token", header: "Authorization", value: "Bearer super-secret-admin-key"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/admin/api/logs", nil)
+			req.Header.Set(tc.header, tc.value)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("%s expected 200, got %d (%s)", tc.name, rec.Code, rec.Body.String())
+			}
+			var body map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("%s invalid json response: %v", tc.name, err)
+			}
+			if ok, _ := body["ok"].(bool); !ok {
+				t.Fatalf("%s expected ok=true, got %v", tc.name, body)
+			}
+		})
+	}
+}

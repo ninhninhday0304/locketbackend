@@ -51,6 +51,11 @@ async function authorizeRequest(req) {
 module.exports = withErrorHandling(async function handler(req, res) {
   const auth = await authorizeRequest(req);
   if (!auth.ok) {
+    if (auth.reason === 'no_secret') {
+      return sendError(res, 503, 'Máy chủ chưa cấu hình LICENSE_SECRET', {
+        reason: auth.reason,
+      });
+    }
     return sendError(res, 401, 'License key không hợp lệ hoặc đã hết hạn', {
       reason: auth.reason,
     });

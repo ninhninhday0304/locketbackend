@@ -3,6 +3,8 @@
 namespace App\Payments;
 
 class Coinbase {
+    private $config;
+
     public function __construct($config) {
         $this->config = $config;
     }
@@ -72,15 +74,23 @@ class Coinbase {
         if (!self::hashEqual($signatureHeader, $computedSignature)) {
             abort(400, 'Chữ ký HMAC không khớp');
         }
-        
-        $out_trade_no = $json_param['event']['data']['metadata']['outTradeNo'];
-        $pay_trade_no=$json_param['event']['id'];
+        if (!is_array($json_param)) {
+            return false;
+        }
+        $eventType = (string) ($json_param['event']['type'] ?? '');
+        if (!in_array($eventType, ['charge:confirmed', 'charge:resolved'], true)) {
+            return false;
+        }
+
+        $out_trade_no = $json_param['event']['data']['metadata']['outTradeNo'] ?? null;
+        $pay_trade_no = $json_param['event']['id'] ?? null;
+        if (empty($out_trade_no) || empty($pay_trade_no)) {
+            return false;
+        }
         return [
             'trade_no' => $out_trade_no,
             'callback_no' => $pay_trade_no
         ];
-        http_response_code(200);
-        return('success');
     }
 
 

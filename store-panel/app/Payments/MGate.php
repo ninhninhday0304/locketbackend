@@ -86,6 +86,9 @@ class MGate {
 
     public function notify($params)
     {
+        if (empty($params['sign'])) {
+            return false;
+        }
         $sign = $params['sign'];
         unset($params['sign']);
         ksort($params);
@@ -93,6 +96,10 @@ class MGate {
         $str = http_build_query($params) . $this->config['mgate_app_secret'];
         $generateSignature = md5($str);
         if (!hash_equals($generateSignature, $sign)) {
+            return false;
+        }
+        $tradeStatus = strtoupper((string) ($params['trade_status'] ?? ''));
+        if ($tradeStatus !== 'TRADE_SUCCESS' && $tradeStatus !== 'SUCCESS') {
             return false;
         }
         return [

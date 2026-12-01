@@ -17,9 +17,12 @@ const crypto = require('crypto');
 /** Password of the dashboard (fail closed when it is not configured). */
 const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || '');
 
-/** Secret used to sign the session tokens. */
+/** Secret used to sign the session tokens (never falls back to a hardcoded string). */
 const ADMIN_SECRET =
-  String(process.env.ADMIN_SECRET || '') || ADMIN_PASSWORD || 'b1steam-locketgold-dev-secret';
+  String(process.env.ADMIN_SECRET || '') ||
+  (ADMIN_PASSWORD
+    ? crypto.createHash('sha256').update('b1s-admin:' + ADMIN_PASSWORD).digest('hex')
+    : '');
 
 /** Session lifetime without "remember me" (1 day). */
 const TOKEN_TTL_SHORT_MS = 24 * 60 * 60 * 1000;
@@ -50,6 +53,9 @@ function constantTimeEqual(a, b) {
  * @returns {string} `payload.signature`
  */
 function generateAdminToken(remember = false) {
+  if (!ADMIN_SECRET) {
+    throw new Error('ADMIN_SECRET or ADMIN_PASSWORD is not configured');
+  }
   const ttl = remember ? TOKEN_TTL_LONG_MS : TOKEN_TTL_SHORT_MS;
   const payload = {
     exp: Date.now() + ttl,
@@ -77,6 +83,9 @@ function verifyAdminToken(token) {
   const parts = token.trim().split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) {
     return { ok: false, reason: 'malformed', payload: null };
+  }
+  if (!ADMIN_SECRET) {
+    return { ok: false, reason: 'not_configured', payload: null };
   }
   const [payloadB64, signature] = parts;
   const expected = crypto.createHmac('sha256', ADMIN_SECRET).update(payloadB64).digest('base64url');

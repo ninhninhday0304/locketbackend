@@ -29,6 +29,18 @@ var transparent1x1PNG = []byte{
 }
 
 func (s *proxyServer) newStaticServer() *http.Server {
+	return &http.Server{
+		Addr:              ":" + s.cfg.StaticPort,
+		Handler:           s.newStaticHandler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		ErrorLog:          slog.NewLogLogger(s.log.Handler(), slog.LevelWarn),
+	}
+}
+
+func (s *proxyServer) newStaticHandler() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -331,15 +343,7 @@ func (s *proxyServer) newStaticServer() *http.Server {
 		})
 	})
 
-	return &http.Server{
-		Addr:              ":" + s.cfg.StaticPort,
-		Handler:           mux,
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       60 * time.Second,
-		ErrorLog:          slog.NewLogLogger(s.log.Handler(), slog.LevelWarn),
-	}
+	return mux
 }
 
 func (s *proxyServer) withAdminAuth(next http.HandlerFunc) http.HandlerFunc {
@@ -352,16 +356,25 @@ func (s *proxyServer) withAdminAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		expected := strings.TrimSpace(s.cfg.AdminAPISecret)
-		if expected != "" {
-			provided := strings.TrimSpace(r.Header.Get("X-Admin-Key"))
-			if provided == "" {
-				provided = strings.TrimPrefix(strings.TrimSpace(r.Header.Get("Authorization")), "Bearer ")
-			}
-			if len(provided) != len(expected) || subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) != 1 {
-				writeJSONStatus(w, http.StatusUnauthorized, map[string]any{"ok": false, "error": "unauthorized"})
-				return
-			}
+		expected := ""
+		if s.cfg != nil {
+			expected = strings.TrimSpace(s.cfg.AdminAPISecret)
+		}
+		if expected == "" {
+			writeJSONStatus(w, http.StatusServiceUnavailable, map[string]any{
+				"ok":    false,
+				"error": "admin_api_disabled_missing_secret",
+			})
+			return
+		}
+
+		provided := strings.TrimSpace(r.Header.Get("X-Admin-Key"))
+		if provided == "" {
+			provided = strings.TrimPrefix(strings.TrimSpace(r.Header.Get("Authorization")), "Bearer ")
+		}
+		if len(provided) != len(expected) || subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) != 1 {
+			writeJSONStatus(w, http.StatusUnauthorized, map[string]any{"ok": false, "error": "unauthorized"})
+			return
 		}
 		next(w, r)
 	}
