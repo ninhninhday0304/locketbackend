@@ -1,0 +1,57 @@
+làm hệ thống backend locket theo flow sau 
+ (SYSTEM ARCHITECTURE & DATA FLOW)
+Hệ thống được thiết kế theo mô hình Hybrid MITM Proxy kết hợp DoH (DNS-over-HTTPS) Gateway và Protobuf/JSON Mutator chia làm 4 tầng xử lý chính:
+1. TẦNG ĐỊNH TUYẾN & PHÂN GIẢI (DoH & SNI Routing Layer)
+- Client (iOS) sử dụng cấu hình DoH / Shadowrocket Tunnel định tuyến các domain mục tiêu thông qua bộ lọc SNI (Server Name Indication).
+- DNS Resolver kiểm tra bảng định tuyến động:
+  - Các domain xác thực (Auth/Identity) được giữ nguyên IP gốc (Passthrough) để đảm bảo chữ ký số Firebase/OAuth2 không bị revoke.
+  - Các domain cấu hình và media (firebaseremoteconfig, api.revenuecat.com, api.locketcamera.com, firebasestorage.googleapis.com, spclient.wg.spotify.com, youtubei.googleapis.com) được phân giải về cụm Reverse Proxy Node thông qua chứng chỉ Root CA nội bộ (RSA 4096-bit, SAN Wildcard).
+2. LUỒNG XỬ LÝ LOCKET (Entitlements, Frames & Media Pipeline)
+- Luồng kích hoạt Gold (RevenueCat Interceptor):
+  - Bắt các gói tin GET/POST /v1/subscribers/* và /v1/receipts.
+  - Giữ nguyên Header X-Platform và Authorization, thực hiện 주입 (inject) đối tượng entitlements.Gold cùng subscriptions tương ứng với product_identifier của phiên bản client hiện tại, trả về HTTP 200 kèm chữ ký ETag giả lập để tránh app gọi xác thực lại.
+- Luồng Khung & Tính năng (Remote Config Mutator):
+  - Chặn bắt endpoint :fetch của Firebase Remote Config.
+  - Forward request gốc lên upstream của Google để lấy appInstanceId token hợp lệ, sau đó giải nén Gzip response và ghi đè (override) các khóa cấu hình tính năng (Feature Flags) cùng danh sách mảng JSON chứa metadata của khung hình, sau đó đóng gói lại trả về client.
+- Luồng Ghép Khung & Widget (firebasestorage & Moment Stream):
+  - Toàn bộ luồng tải lên/tải xuống tại firebasestorage.googleapis.com và getLatestMoment được proxy toàn phần (Full Binary Proxy) đi qua bộ đệm của VPS.
+  - Khi có sự kiện upload hoặc kéo dữ liệu Widget, Worker trên VPS tải trực tiếp luồng ảnh nhị phân về RAM, dùng thư viện xử lý ảnh ghép lớp (Overlay Layer) ở độ phân giải gốc 2048x2048 (định dạng PNG Lossless để giữ độ trong suốt cho Widget), sau đó ký lại URL token và trả thẳng binary stream về cho tiến trình Widget của iOS.
+3. LUỒNG XỬ LÝ SPOTIFY (Protobuf & Stream Bitrate Injection)
+- Bắt toàn bộ lưu lượng spclient.wg.spotify.com qua HTTP/2 Proxy.
+- Tại các endpoint khởi tạo phiên (/bootstrap/v1/bootstrap và /user-customization-service/): Giải mã cấu trúc Protobuf/UCS, chuyển đổi các thuộc tính tài khoản sang catalogue=premium, tắt cờ shuffle_restricted và bật cờ on-demand.
+- Tại tầng phát nhạc (/storage-resolve/files/audio/interactive/* và /playplay/v1/key):
+  - Proxy thực hiện can thiệp trực tiếp vào gói tin của /storage-resolve/, ghi đè tham số chất lượng âm thanh trong payload thành VERY_HIGH (320kbps OGG) trước khi trả CDN link về cho client để ép luồng phát nhạc chất lượng cao nhất.
+4. LUỒNG XỬ LÝ YOUTUBE (Player Response & Ad-Slot Stripping)
+- Chặn ở 2 tầng:
+  - Tầng DNS: Chặn (Sinkhole 0.0.0.0) các tên miền phân phối quảng cáo (pagead2, doubleclick, googleads).
+  - Tầng API (/youtubei/v1/player và /youtubei/v1/next): Parse cây JSON trả về từ upstream, đệ quy xóa bỏ các nhánh adPlacements, playerAds, adSlots và ghi đè đối tượng backgroundability.backgroundableRenderer.backgroundable = true để kích hoạt phát nhạc nền và PiP.
+
+luồng xử lý youtube và spotify là dùng  tham khảo theo dự án này 
+
+1. https://gitlab.com/ngoanh20066/Module_IOS/-/raw/main/All_In_One.sgmodule
+
+2. http://163.223.9.98:8080/locketmphong.conf
+
+3. https://wonderful-medovik-9f4866.netlify.app/LocketGold.mobileconfig
+
+4. https://raw.githubusercontent.com/NightmarketServer/Module-Shadowrocket-NMS/refs/heads/main/Module-Shadowrocket-NMS/Locket%20Gold/locketfix8.js
+
+5. https://raw.githubusercontent.com/haanhphuong845-a11y/phuonglocketgood/refs/heads/main/
+c%E1%BA%A5u%20tr%C3%BAc%20locket%20hay%20t%E1%BB%AB%20anh%20dung%20respect.txt
+
+6. https://cdn.jsdelivr.net/gh/dinhduyvinh09/AppPre@refs/heads/main/All_In_One.conf
+
+	DỰ ÁN CHÍNH LÀ 
+https://github.com/nhb-1201/public_b1s_locket/
+BAO  GỒM TẤT TẦN TẬT 
+
+BỔ SUNG KÈM LÀ FILTER AI đã bổ xung trong tệp dự án 
+C:\Users\nguye\Downloads\locketbackend\Locket_Camera_Engine\Locket_Camera_Engine
+
+nghiên cứu và bổ sung cơ chế web bán hàng và quản trị tổng theo dự án 
+https://github.com/kutycma/ZicBoardV3-public
+thuần 100% không thay đổi 
+chỉ loại bỏ các chức năng không cần thiết 
+
+nghiên cứu và đưa ra các phần nâng cấp chuyên sâu 
+đi sâu tiếp là 1 trợ lý đưa ra các giải pháp nâng cấp hệ thống hỗ trợ tôi 

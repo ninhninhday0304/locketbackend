@@ -1,0 +1,130 @@
+version: "3.9"
+
+services:
+  # 1. Go Hybrid MITM Proxy + Built-in DoH Gateway + 2048px PNG Frame Compositor
+  locket-proxy:
+    build:
+      context: ../proxy
+      dockerfile: Dockerfile
+    container_name: locket-proxy
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: "8443"
+      STATIC_PORT: "8080"
+      AI_FILTER_URL: "http://ai-engine:8088/generateFilteredImage"
+      WIDGET_FRAME_SIZE: "2048"
+      WIDGET_CACHE_DIR: "/app/uploads/widget_framed"
+      LOCKET_SETTINGS_FILE: "/app/data/locket_settings.json"
+      ROOT_CA_FILE: "/app/ca/root-ca.crt"
+      ROOT_CA_KEY_FILE: "/app/ca/root-ca.key"
+    volumes:
+      - ../ca:/app/ca:ro
+      - ../assets/frames:/app/assets/frames:ro
+      - ../Locket_Camera_Engine/Locket_Camera_Engine/assets/frames:/app/Locket_Camera_Engine/Locket_Camera_Engine/assets/frames:ro
+      - widget_cache:/app/uploads/widget_framed
+      - locket_data:/app/data
+    networks:
+      - locket_net
+
+  # 2. Locket Camera & AI Filter Engine (Nano-Banana-2 / muse2api + Photobooth 4-cut)
+  ai-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile.php
+    container_name: locket-ai-engine
+    restart: unless-stopped
+    working_dir: /var/www/ai-engine
+    command: ["php", "-S", "0.0.0.0:8088", "/var/www/ai-engine/router.php"]
+    volumes:
+      - ../Locket_Camera_Engine/Locket_Camera_Engine:/var/www/ai-engine
+      - ai_uploads:/var/www/ai-engine/uploads
+    networks:
+      - locket_net
+
+  # 3. ZicBoardV3 Sales Web & Master Admin (PHP-FPM)
+  store-panel:
+    build:
+      context: .
+      dockerfile: Dockerfile.php
+    container_name: locket-store-panel
+    restart: unless-stopped
+    working_dir: /var/www/store-panel
+    volumes:
+      - ../store-panel:/var/www/store-panel
+      - ../ca:/var/www/ca:ro
+      - ../clients:/var/www/clients:ro
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - locket_net
+
+  # 4. ZicBoardV3 Queue Worker (Horizon + Scheduler)
+  store-horizon:
+    build:
+      context: .
+      dockerfile: Dockerfile.php
+    container_name: locket-store-horizon
+    restart: unless-stopped
+    working_dir: /var/www/store-panel
+    command: ["php", "artisan", "horizon"]
+    volumes:
+      - ../store-panel:/var/www/store-panel
+    depends_on:
+      - store-panel
+      - redis
+      - mysql
+    networks:
+      - locket_net
+
+  # 5. Edge Nginx (L4 SNI Multiplexer on :443 + HTTP/2 App Router)
+  edge-nginx:
+    image: nginx:1.27-alpine
+    container_name: locket-edge-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ../store-panel:/var/www/store-panel:ro
+    depends_on:
+      - locket-proxy
+      - ai-engine
+      - store-panel
+    networks:
+      - locket_net
+
+  mysql:
+    image: mysql:8.0
+    container_name: locket-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-zicboard}
+      MYSQL_USER: ${DB_USERNAME:-zicboard}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-changeme}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootchangeme}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - locket_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: locket-redis
+    restart: unless-stopped
+    networks:
+      - locket_net
+
+volumes:
+  mysql_data:
+  widget_cache:
+  ai_uploads:
+  locket_data:
+
+networks:
+  locket_net:
+    driver: bridge

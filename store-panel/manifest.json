@@ -1,0 +1,12 @@
+﻿{
+    "panel_version":  "3.2.0",
+    "required_core_version":  "0.3.0",
+    "core_release_source":  "https://github.com/kutycma/ZicBoardV3-public/releases/download",
+    "release_key_id":  "ed25519-v1",
+    "release_public_key":  "yMvWkOXndjlt+gaWKjNpPMLA6nV5cJWQ8SLhUSgTsR8=",
+    "supported_targets":  [
+                              "linux-amd64",
+                              "linux-arm64"
+                          ],
+    "allow_unsigned_core":  false
+}

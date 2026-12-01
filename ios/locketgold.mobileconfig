@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadCertificateFileName</key>
+			<string>B1sTeam-Root-CA.cer</string>
+			<key>PayloadContent</key>
+			<data>
+MIICLzCCAdSgAwIBAgIUasX5VS4kD/ngZRL7ieKtI7plkZswCgYIKoZIzj0EAwIwdTELMAkGA1UE
+BhMCVk4xGTAXBgNVBAcMEEhvIENoaSBNaW5oIENpdHkxEDAOBgNVBAoMB0Ixc1RlYW0xHzAdBgNV
+BAsMFkIxc1RlYW0gVHJ1c3QgU2VydmljZXMxGDAWBgNVBAMMD0Ixc1RlYW0gUm9vdCBDQTAeFw0y
+NjExMTUwNTU2NTRaFw0zNjExMTIwNjAxNTRaMHUxCzAJBgNVBAYTAlZOMRkwFwYDVQQHDBBIbyBD
+aGkgTWluaCBDaXR5MRAwDgYDVQQKDAdCMXNUZWFtMR8wHQYDVQQLDBZCMXNUZWFtIFRydXN0IFNl
+cnZpY2VzMRgwFgYDVQQDDA9CMXNUZWFtIFJvb3QgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNC
+AATAA/VBHpwyV5Kkkag8RePQHYOO1138Fl4RFlFhUrPiNB3uNPGy4mB/qa5lugaf/rCk12gGaBW+
+3FKDTy0L4gq8o0IwQDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBxjAdBgNVHQ4EFgQU
+pFiuHyIfok70cgGOkDPj5rNufu8wCgYIKoZIzj0EAwIDSQAwRgIhAL7c4G+VdzHieqDWHfYTJHUx
+THlgq/AYsMiIwCci8kDAAiEAvZvqtGWRdQ6dJLop6rGwlBd9Owq163BGUI56KRgdjlA=
+			</data>
+			<key>PayloadDescription</key>
+			<string>B1sTeam Root CA - proxy MITM Locket / RevenueCat / Firebase (Gold vinh vien).</string>
+			<key>PayloadDisplayName</key>
+			<string>B1sTeam Root CA</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>vn.b1steam.locketgold.rootca</string>
+			<key>PayloadOrganization</key>
+			<string>B1sTeam - b1s.id.vn</string>
+			<key>PayloadType</key>
+			<string>com.apple.security.root</string>
+			<key>PayloadUUID</key>
+			<string>FBF969E7-8776-4CCF-ACB9-9714020C6501</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerURL</key>
+				<string>https://doh.b1s.id.vn/fly/dns-query</string>
+				<key>SupplementalMatchDomains</key>
+				<array>
+					<string>api.revenuecat.com</string>
+					<string>api.rc-backup.com</string>
+					<string>rev.cat</string>
+					<string>firebaseremoteconfig.googleapis.com</string>
+					<string>firebaseremoteconfig.google.com</string>
+					<string>www.remoteconfig.googleapis.com</string>
+					<string>firebaseremoteconfigrealtime.googleapis.com</string>
+					<string>api.locketcamera.com</string>
+					<string>cdn.locketcamera.com</string>
+					<string>public.locketcamera.com</string>
+					<string>locket.camera</string>
+					<string>us-central1-locket-4252a.cloudfunctions.net</string>
+					<string>firebasestorage.googleapis.com</string>
+					<string>storage.googleapis.com</string>
+					<string>firebaselogging.googleapis.com</string>
+				</array>
+			</dict>
+			<key>PayloadDescription</key>
+			<string>DoH cua B1sTeam cho Locket / Firebase / RevenueCat.</string>
+			<key>PayloadDisplayName</key>
+			<string>B1sTeam LocketGold - DoH</string>
+			<key>PayloadIdentifier</key>
+			<string>vn.b1steam.locketgold.dns</string>
+			<key>PayloadOrganization</key>
+			<string>B1sTeam - b1s.id.vn</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>EC875A22-4E63-4FC8-97F8-9BF52E680E8B</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>ProhibitDisablement</key>
+			<false/>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>B1sTeam LocketGold (Free) - Gold vinh vien, cai 1 cham khong can Shadowrocket.</string>
+	<key>PayloadDisplayName</key>
+	<string>B1sTeam LocketGold (Free) - MITM + DoH</string>
+	<key>PayloadIdentifier</key>
+	<string>vn.b1steam.locketgold.profile</string>
+	<key>PayloadOrganization</key>
+	<string>B1sTeam - b1s.id.vn</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>2BEB697A-939C-4EE8-B518-248DA428F2A5</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
