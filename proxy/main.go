@@ -510,6 +510,12 @@ func (s *proxyServer) modify(resp *http.Response) error {
 			replaceBody(resp, body)
 			return nil
 		}
+		if strings.Contains(strings.ToLower(path), "getfilters") {
+			filtered := handler.FilterGetFiltersResponse(body, effective.DazzCamEnabled)
+			replaceBody(resp, filtered)
+			resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+			return nil
+		}
 		switch resp.StatusCode {
 		case http.StatusBadRequest, http.StatusPaymentRequired, http.StatusForbidden:
 			resp.StatusCode = http.StatusOK

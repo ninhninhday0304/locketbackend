@@ -127,6 +127,9 @@
         <div class="toggle-row"><span>Không Giới Hạn Bạn Bè</span><input type="checkbox" id="s_unlimited_friends" /></div>
         <div class="toggle-row"><span>Khôi Phục Chuỗi (Streak Recovery)</span><input type="checkbox" id="s_streak_recovery" /></div>
         <div class="toggle-row"><span>Gỡ Quảng Cáo & Paywall</span><input type="checkbox" id="s_remove_ads" /></div>
+        <div class="toggle-row"><span>🎞️ Dazz Cam (12 Preset Phim/CCD) <span id="b_dazz" class="tag ok">ĐANG BẬT</span></span><input type="checkbox" id="s_dazz_cam_enabled" /></div>
+        <div class="toggle-row"><span>📍 RV Map (Review 1-5★ + Bản Đồ) <span id="b_rv" class="tag ok">ĐANG BẬT</span></span><input type="checkbox" id="s_rv_map_enabled" /></div>
+        <div class="toggle-row"><span>🏷️ Tag Mention (@bạn bè & Rollcall) <span id="b_tag" class="tag ok">ĐANG BẬT</span></span><input type="checkbox" id="s_tag_mention_enabled" /></div>
         <div class="toggle-row"><span>Ghép Khung WidgetKit 2048px PNG</span><input type="checkbox" id="s_widget_frame_enabled" /></div>
         <div class="toggle-row"><span>Popup Chào Mừng Khi Mở App</span><input type="checkbox" id="s_popup_enabled" /></div>
         <div class="toggle-row"><span>Quick Caption Mặc Định</span><input type="checkbox" id="s_qc_enabled" /></div>
@@ -322,9 +325,18 @@ async function loadSettings() {
     if (!res.ok) return;
     currentPayload = res.data;
     const g = res.data.global;
-    for (const k of ['gold_badge_enabled','ai_camera_enabled','photobooth_enabled','video_60s_enabled','long_captions_enabled','unlimited_friends','streak_recovery','remove_ads','widget_frame_enabled']) {
+    for (const k of ['gold_badge_enabled','ai_camera_enabled','photobooth_enabled','video_60s_enabled','long_captions_enabled','unlimited_friends','streak_recovery','remove_ads','dazz_cam_enabled','rv_map_enabled','tag_mention_enabled','widget_frame_enabled']) {
       document.getElementById('s_' + k).checked = Boolean(g[k]);
     }
+    const setBadge = (id, on) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = on ? 'ĐANG BẬT' : 'ĐANG TẮT';
+      el.className = 'tag ' + (on ? 'ok' : 'err');
+    };
+    setBadge('b_dazz', g.dazz_cam_enabled !== false);
+    setBadge('b_rv', g.rv_map_enabled !== false);
+    setBadge('b_tag', g.tag_mention_enabled !== false);
     document.getElementById('s_popup_enabled').checked = Boolean(g.popup_welcome?.enabled);
     document.getElementById('s_qc_enabled').checked = Boolean(g.quick_caption?.enabled);
     document.getElementById('s_badge_type').value = g.badge_type || 'locket_gold';
@@ -350,7 +362,7 @@ async function loadSettings() {
 
 async function saveLocketSettings() {
   const g = currentPayload ? { ...currentPayload.global } : {};
-  for (const k of ['gold_badge_enabled','ai_camera_enabled','photobooth_enabled','video_60s_enabled','long_captions_enabled','unlimited_friends','streak_recovery','remove_ads','widget_frame_enabled']) {
+  for (const k of ['gold_badge_enabled','ai_camera_enabled','photobooth_enabled','video_60s_enabled','long_captions_enabled','unlimited_friends','streak_recovery','remove_ads','dazz_cam_enabled','rv_map_enabled','tag_mention_enabled','widget_frame_enabled']) {
     g[k] = document.getElementById('s_' + k).checked;
   }
   g.badge_type = document.getElementById('s_badge_type').value;

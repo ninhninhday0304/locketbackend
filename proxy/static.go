@@ -108,6 +108,80 @@ func (s *proxyServer) newStaticServer() *http.Server {
 		_, _ = w.Write(data)
 	})
 
+	// Public feature flags endpoint for Web Photobooth & clients (no restart needed)
+	mux.HandleFunc("/api/features", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Cache-Control", "no-store")
+		tenant := r.URL.Query().Get("tenant")
+		if tenant == "" {
+			tenant = r.Header.Get("X-Locket-Tenant")
+		}
+		f := s.settings.GetFeatures(tenant)
+		writeJSON(w, map[string]any{
+			"ok":          true,
+			"dazz_cam":    f.DazzCam,
+			"rv_map":      f.RVMap,
+			"tag_mention": f.TagMention,
+			"updated_at":  f.UpdatedAt,
+		})
+	})
+
+	// Admin feature switches endpoint (GET/PUT)
+	mux.HandleFunc("/admin/api/features", s.withAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			f := s.settings.GetFeatures("")
+			writeJSON(w, map[string]any{
+				"ok":          true,
+				"dazz_cam":    f.DazzCam,
+				"rv_map":      f.RVMap,
+				"tag_mention": f.TagMention,
+				"updated_at":  f.UpdatedAt,
+			})
+			return
+		}
+		if r.Method == http.MethodPut || r.Method == http.MethodPost {
+			raw, err := io.ReadAll(io.LimitReader(r.Body, 64*1024))
+			if err != nil {
+				writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "read body failed"})
+				return
+			}
+			cur := s.settings.GetFeatures("")
+			var req struct {
+				DazzCam    *bool `json:"dazz_cam"`
+				RVMap      *bool `json:"rv_map"`
+				TagMention *bool `json:"tag_mention"`
+			}
+			if err := json.Unmarshal(raw, &req); err != nil {
+				writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid json"})
+				return
+			}
+			dazz, rv, tag := cur.DazzCam, cur.RVMap, cur.TagMention
+			if req.DazzCam != nil {
+				dazz = *req.DazzCam
+			}
+			if req.RVMap != nil {
+				rv = *req.RVMap
+			}
+			if req.TagMention != nil {
+				tag = *req.TagMention
+			}
+			updated, err := s.settings.SetFeatures(dazz, rv, tag)
+			if err != nil {
+				writeJSONStatus(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+				return
+			}
+			writeJSON(w, map[string]any{
+				"ok":          true,
+				"dazz_cam":    updated.DazzCam,
+				"rv_map":      updated.RVMap,
+				"tag_mention": updated.TagMention,
+				"updated_at":  updated.UpdatedAt,
+			})
+			return
+		}
+		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+	}))
+
 	// --- Admin Telemetry, Live Logs, Locket Settings & Web Con (CTV) API ---
 	mux.HandleFunc("/admin/api/telemetry", s.withAdminAuth(func(w http.ResponseWriter, r *http.Request) {
 		snap := map[string]any{

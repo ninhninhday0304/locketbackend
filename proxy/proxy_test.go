@@ -706,3 +706,52 @@ func TestAikoSchedulerAndVNAppsAndSettings(t *testing.T) {
 		t.Fatalf("tenant override failed: %+v", eff)
 	}
 }
+
+func TestBetaFeatureFlagsDazzRVMapTagMention(t *testing.T) {
+	// 1. All 3 flags ON
+	on := handler.DefaultLocketSettings().Global
+	rcOn, err := handler.InjectFirebaseWithSettings([]byte(`{"entries":{}}`), nil, nil, &on)
+	if err != nil {
+		t.Fatalf("InjectFirebase ON failed: %v", err)
+	}
+	var objOn map[string]any
+	_ = json.Unmarshal(rcOn, &objOn)
+	entriesOn := objOn["entries"].(map[string]any)
+	for _, k := range []string{
+		"dazz_cam_enabled", "dazz_cam", "camera_filter_free", "all_filters_unlocked",
+		"rv_map_enabled", "map_caption_enabled", "review_caption_enabled", "location_overlay_enabled",
+		"tag_mention_enabled", "mention_enabled", "tag_friends_enabled", "rollcall_tap_to_tag_enabled", "captions_enabled",
+	} {
+		if entriesOn[k] != "true" {
+			t.Errorf("expected %s=true, got %v", k, entriesOn[k])
+		}
+	}
+	if !strings.Contains(entriesOn["camera_filter_config"].(string), "dazz_35mm") {
+		t.Errorf("expected dazz_35mm in camera_filter_config when dazz_cam ON")
+	}
+	if !strings.Contains(entriesOn["overlay_items"].(string), "caption:review") || !strings.Contains(entriesOn["overlay_items"].(string), "caption:location") {
+		t.Errorf("expected caption:review and caption:location in overlay_items when rv_map ON")
+	}
+
+	// 2. Toggle all 3 OFF -> dazz_* stripped, flags false, caption:review/location stripped
+	off := on
+	off.DazzCamEnabled = false
+	off.RVMapEnabled = false
+	off.TagMentionEnabled = false
+	rcOff, err := handler.InjectFirebaseWithSettings([]byte(`{"entries":{}}`), nil, nil, &off)
+	if err != nil {
+		t.Fatalf("InjectFirebase OFF failed: %v", err)
+	}
+	var objOff map[string]any
+	_ = json.Unmarshal(rcOff, &objOff)
+	entriesOff := objOff["entries"].(map[string]any)
+	if entriesOff["dazz_cam_enabled"] != "false" || entriesOff["rv_map_enabled"] != "false" || entriesOff["tag_mention_enabled"] != "false" {
+		t.Errorf("expected flags false when disabled")
+	}
+	if strings.Contains(entriesOff["camera_filter_config"].(string), `"dazz_`) {
+		t.Errorf("dazz_* presets must be stripped when dazz_cam OFF")
+	}
+	if strings.Contains(entriesOff["overlay_items"].(string), "caption:review") {
+		t.Errorf("caption:review must be stripped when rv_map OFF")
+	}
+}

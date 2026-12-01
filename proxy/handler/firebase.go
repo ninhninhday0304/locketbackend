@@ -413,6 +413,9 @@ func InjectFirebaseWithSettings(body []byte, catalog *FrameCatalog, workers []st
 		}
 	}
 
+	// 4b) Apply the 3 independent beta feature flags (Dazz Cam, RV Map, Tag Mention).
+	ApplyFeatureFlagsToRCEntries(entries, settings)
+
 	// 5) Catalog khung (150 khung — raw GitHub) + xoay vòng widget mỗi ngày 1 khung.
 	if catalog != nil && len(catalog.Frames) > 0 {
 		// Catalog → URL raw GitHub (verified 200, không qua worker).

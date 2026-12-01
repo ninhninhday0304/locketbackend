@@ -41,6 +41,9 @@ type GlobalLocketSettings struct {
 	UnlimitedFriends    bool               `json:"unlimited_friends"`
 	StreakRecovery      bool               `json:"streak_recovery"`
 	RemoveAds           bool               `json:"remove_ads"`
+	DazzCamEnabled      bool               `json:"dazz_cam_enabled"`
+	RVMapEnabled        bool               `json:"rv_map_enabled"`
+	TagMentionEnabled   bool               `json:"tag_mention_enabled"`
 	CustomWidgetFrames  bool               `json:"custom_widget_frames"`
 	WidgetFrameEnabled  bool               `json:"widget_frame_enabled"`
 	WidgetFrameID       string             `json:"widget_frame_id"`
@@ -67,6 +70,9 @@ type CTVTenantConfig struct {
 	PopupBannerURL   string `json:"popup_banner_url"`
 	QuickCaptionText string `json:"quick_caption_text"`
 	AICameraEnabled  *bool  `json:"ai_camera_enabled,omitempty"`
+	DazzCamEnabled   *bool  `json:"dazz_cam_enabled,omitempty"`
+	RVMapEnabled     *bool  `json:"rv_map_enabled,omitempty"`
+	TagMentionEnabled *bool `json:"tag_mention_enabled,omitempty"`
 	AIDailyQuota     int    `json:"ai_daily_quota"`
 	UpdatedAt        string `json:"updated_at"`
 }
@@ -101,6 +107,9 @@ func DefaultLocketSettings() SettingsPayload {
 			UnlimitedFriends:    true,
 			StreakRecovery:      true,
 			RemoveAds:           true,
+			DazzCamEnabled:      true,
+			RVMapEnabled:        true,
+			TagMentionEnabled:   true,
 			CustomWidgetFrames:  true,
 			WidgetFrameEnabled:  true,
 			WidgetFrameID:       "daily",
@@ -257,6 +266,15 @@ func (s *LocketSettingsStore) EffectiveForHost(tenantOrDomain string) GlobalLock
 			if t.AICameraEnabled != nil {
 				g.AICameraEnabled = *t.AICameraEnabled
 			}
+			if t.DazzCamEnabled != nil {
+				g.DazzCamEnabled = *t.DazzCamEnabled
+			}
+			if t.RVMapEnabled != nil {
+				g.RVMapEnabled = *t.RVMapEnabled
+			}
+			if t.TagMentionEnabled != nil {
+				g.TagMentionEnabled = *t.TagMentionEnabled
+			}
 			if t.AIDailyQuota > 0 {
 				g.AIDailyQuota = t.AIDailyQuota
 			}
@@ -282,4 +300,40 @@ func (s *LocketSettingsStore) saveLocked() error {
 		return err
 	}
 	return os.Rename(tmp, s.filePath)
+}
+
+// FeatureFlagsView exposes the 3 independent beta feature toggles (Dazz Cam, RV Map, Tag Mention).
+type FeatureFlagsView struct {
+	DazzCam    bool   `json:"dazz_cam"`
+	RVMap      bool   `json:"rv_map"`
+	TagMention bool   `json:"tag_mention"`
+	UpdatedAt  string `json:"updated_at"`
+}
+
+// GetFeatures returns the current 3 beta feature switches (or tenant-merged if tenant provided).
+func (s *LocketSettingsStore) GetFeatures(tenant string) FeatureFlagsView {
+	eff := s.EffectiveForHost(tenant)
+	return FeatureFlagsView{
+		DazzCam:    eff.DazzCamEnabled,
+		RVMap:      eff.RVMapEnabled,
+		TagMention: eff.TagMentionEnabled,
+		UpdatedAt:  eff.UpdatedAt,
+	}
+}
+
+// SetFeatures updates only the 3 beta feature switches atomically.
+func (s *LocketSettingsStore) SetFeatures(dazz, rvMap, tagMention bool) (FeatureFlagsView, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.data.Global.DazzCamEnabled = dazz
+	s.data.Global.RVMapEnabled = rvMap
+	s.data.Global.TagMentionEnabled = tagMention
+	s.data.Global.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	err := s.saveLocked()
+	return FeatureFlagsView{
+		DazzCam:    s.data.Global.DazzCamEnabled,
+		RVMap:      s.data.Global.RVMapEnabled,
+		TagMention: s.data.Global.TagMentionEnabled,
+		UpdatedAt:  s.data.Global.UpdatedAt,
+	}, err
 }
