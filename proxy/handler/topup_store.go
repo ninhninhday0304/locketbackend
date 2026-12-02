@@ -138,13 +138,16 @@ func (s *LocketSettingsStore) CheckAndConsumeAICredit(identifier, tenantID strin
 		s.data.Customers[cid] = *cust
 	}
 
-	// Strict key/quota separation: Web Con customer vs Web Me customer.
+	// Strict key/quota separation: Web Con tenant uses ONLY its own CKey; Partner API keys without a custom tenant CKey share Web Mẹ pool.
 	isWebCon := effTenant != "" && !strings.EqualFold(effTenant, "master")
-	if isWebCon {
-		t, hasTenant := s.data.Tenants[effTenant]
-		if !hasTenant {
+	t, hasTenant := s.data.Tenants[effTenant]
+	if isWebCon && !hasTenant {
+		if _, isPartner := s.data.PartnerKeys[effTenant]; !isPartner {
 			return false, "tenant_not_found"
 		}
+		isWebCon = false
+	}
+	if isWebCon {
 		if t.CKeyEnabled != nil && !*t.CKeyEnabled {
 			return false, "ai_disabled_tenant"
 		}
