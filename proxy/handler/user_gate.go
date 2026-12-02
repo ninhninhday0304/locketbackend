@@ -178,9 +178,9 @@ func (s *LocketSettingsStore) ResolveUserGate(userHint, tenantID string) GateDec
 			dec.GateMessage = "Hệ thống đang bảo trì, vui lòng quay lại sau."
 		}
 	case "whitelist_only":
-		_, hasCust := s.findCustomerLocked(userHint)
+		_, cust := s.findCustomerLocked(userHint)
 		rule, hasRule := s.data.UserGates[dec.UserKey]
-		if !hasCust && (!hasRule || rule.Mode == "blocked") {
+		if cust == nil && (!hasRule || rule.Mode == "blocked") {
 			dec.AllowedGold = false
 			dec.AllowedAI = false
 			dec.GateBlocked = true
