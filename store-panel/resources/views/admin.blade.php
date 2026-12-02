@@ -40,17 +40,16 @@
             display: none;
             width: 100%;
             height: calc(100vh - 96px);
-            min-height: 680px;
-            border-radius: 12px;
-            overflow: hidden;
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            background: #070b14;
+            min-height: 700px;
+            border: 0;
+            background: transparent;
         }
         #locketAdminFrame {
             width: 100%;
             height: 100%;
             border: 0;
             display: block;
+            background: transparent;
         }
         .locket-nav-item {
             cursor: pointer;
@@ -97,8 +96,12 @@
             frameEl.title = 'LocketVPS Master Admin';
             frameEl.addEventListener('load', () => {
               frameReady = true;
-              if (activeLocketTab && frameEl.contentWindow) {
-                frameEl.contentWindow.postMessage({ type: 'locket_switch_tab', tab: activeLocketTab }, '*');
+              if (frameEl.contentWindow) {
+                const curTheme = document.documentElement.getAttribute('data-theme') || localStorage.getItem('admin-theme') || 'light';
+                frameEl.contentWindow.postMessage({ type: 'locket_theme', theme: curTheme }, '*');
+                if (activeLocketTab) {
+                  frameEl.contentWindow.postMessage({ type: 'locket_switch_tab', tab: activeLocketTab }, '*');
+                }
               }
             });
             hostEl.appendChild(frameEl);
@@ -148,7 +151,9 @@
           const mainEl = document.querySelector('.admin-shell main.content');
           if (mainEl) ensureHost(mainEl);
           if (!frameLoaded && frameEl) {
+            const curTheme = document.documentElement.getAttribute('data-theme') || localStorage.getItem('admin-theme') || 'light';
             frameEl.src = '/locket-admin/?embed=1&hide_sidebar=1&tab=' + encodeURIComponent(tab)
+              + '&theme=' + encodeURIComponent(curTheme)
               + '&zic_base=' + encodeURIComponent('/api/v3/' + securePath + '/locket/proxy');
             frameLoaded = true;
           } else if (frameReady && frameEl && frameEl.contentWindow) {
@@ -212,6 +217,12 @@
           if (!isMutating) injectSidebar();
         });
         observer.observe(document.body, { childList: true, subtree: true });
+        new MutationObserver(() => {
+          if (frameReady && frameEl && frameEl.contentWindow) {
+            const t = document.documentElement.getAttribute('data-theme') || localStorage.getItem('admin-theme') || 'light';
+            frameEl.contentWindow.postMessage({ type: 'locket_theme', theme: t }, '*');
+          }
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         injectSidebar();
       })();
     </script>

@@ -171,7 +171,9 @@ async function provisionCustomer() {
   const res = await apiReq('/customers', 'POST', payload);
   if (res.ok && res.data.customer) {
     document.getElementById('qc_username').value = '';
-    document.getElementById('qc_result').textContent = `Đã cấp DNS cho @${res.data.customer.username}: ${res.data.customer.dns_url}`;
+    const link = res.data.customer.dns_url;
+    const resEl = document.getElementById('qc_result');
+    resEl.innerHTML = `Đã cấp DNS cho <b>@${esc(res.data.customer.username)}</b>: <code>${esc(link)}</code> <button type="button" class="secondary" style="margin-left:6px;padding:4px 10px;font-size:11px" onclick="navigator.clipboard?.writeText('${esc(link)}');toast('Đã copy link DNS')">📋 Copy Link</button>`;
     toast('Kích hoạt & cấp link DNS thành công');
     customerList = res.data.customers || [];
     renderCustomers();
@@ -641,7 +643,12 @@ async function shieldCmd(action, ip = '', extra = {}) {
   loadAntiDDoS();
 }
 
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+}
+
 function initStaticLinks() {
+  applyTheme(_qp.get('theme') || localStorage.getItem('admin-theme') || 'light');
   if (_qp.get('hide_sidebar') === '1') {
     document.body.classList.add('hide-sidebar');
   }
@@ -652,6 +659,8 @@ function initStaticLinks() {
   window.addEventListener('message', (ev) => {
     if (ev.data && ev.data.type === 'locket_switch_tab' && ev.data.tab) {
       switchTab(ev.data.tab);
+    } else if (ev.data && ev.data.type === 'locket_theme') {
+      applyTheme(ev.data.theme);
     }
   });
   const keyEl = document.getElementById('adminKey');
