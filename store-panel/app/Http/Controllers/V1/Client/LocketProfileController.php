@@ -20,12 +20,13 @@ class LocketProfileController extends Controller
             return response(['message' => 'Subscription inactive or expired'], 403);
         }
 
-        $dohBase = rtrim((string)env('LOCKET_DOH_URL', config('zicboard.app_url', url('/')) . '/dns-query'), '/');
+        $dohCfg = (string)config('locket.doh_url', '');
+        $dohBase = rtrim($dohCfg !== '' ? $dohCfg : (config('zicboard.app_url', url('/')) . '/dns-query'), '/');
         $token = (string)($request->input('token') ?: ($user->token ?? ''));
         $dohUrl = $token !== '' ? ($dohBase . '?token=' . urlencode($token)) : $dohBase;
 
-        $caCertPath = env('LOCKET_ROOT_CA_DER', base_path('../ca/root-ca.cer'));
-        $caPemPath = env('LOCKET_ROOT_CA_CRT', base_path('../ca/root-ca.crt'));
+        $caCertPath = config('locket.root_ca_der', base_path('../ca/root-ca.cer'));
+        $caPemPath = config('locket.root_ca_crt', base_path('../ca/root-ca.crt'));
 
         $caBase64 = '';
         if (is_string($caCertPath) && file_exists($caCertPath)) {
@@ -161,7 +162,8 @@ XML;
         if (!file_exists($templatePath)) {
             return response(['message' => 'Shadowrocket template missing'], 404);
         }
-        $vpsDomain = env('LOCKET_VPS_DOMAIN', $request->getHost());
+        $vpsDomainCfg = (string)config('locket.vps_domain', '');
+        $vpsDomain = $vpsDomainCfg !== '' ? $vpsDomainCfg : $request->getHost();
         $conf = str_replace('{{VPS_DOMAIN}}', $vpsDomain, (string)file_get_contents($templatePath));
 
         return response($conf, 200, [

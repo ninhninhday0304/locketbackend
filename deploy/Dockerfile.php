@@ -28,3 +28,9 @@ RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" \
     && rm composer-setup.php
 
 WORKDIR /var/www/store-panel
+
+# PHP Redis extension (Horizon + cache/session/queue dùng redis)
+RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apk del .build-deps

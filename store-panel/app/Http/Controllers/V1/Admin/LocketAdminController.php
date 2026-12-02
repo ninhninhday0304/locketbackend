@@ -16,7 +16,7 @@ class LocketAdminController extends Controller
     private function proxyClient(): Client
     {
         return new Client([
-            'base_uri' => rtrim((string)env('LOCKET_PROXY_ADMIN_URL', 'http://locket-proxy:8080'), '/'),
+            'base_uri' => rtrim((string)config('locket.proxy_admin_url', 'http://locket-proxy:8080'), '/'),
             'timeout'  => 6.0,
             'http_errors' => false,
         ]);
@@ -25,7 +25,7 @@ class LocketAdminController extends Controller
     private function proxyHeaders(): array
     {
         $headers = ['Accept' => 'application/json'];
-        $secret = (string)env('ADMIN_API_SECRET', '');
+        $secret = (string)config('locket.admin_api_secret', '');
         if ($secret !== '') {
             $headers['X-Admin-Key'] = $secret;
         }
