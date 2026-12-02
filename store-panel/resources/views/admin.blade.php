@@ -83,8 +83,10 @@
 
         let activeLocketTab = null;
         let frameLoaded = false;
+        let frameReady = false;
         let hostEl = null;
         let frameEl = null;
+        let isMutating = false;
 
         function ensureHost(mainEl) {
           if (!hostEl) {
@@ -93,6 +95,12 @@
             frameEl = document.createElement('iframe');
             frameEl.id = 'locketAdminFrame';
             frameEl.title = 'LocketVPS Master Admin';
+            frameEl.addEventListener('load', () => {
+              frameReady = true;
+              if (activeLocketTab && frameEl.contentWindow) {
+                frameEl.contentWindow.postMessage({ type: 'locket_switch_tab', tab: activeLocketTab }, '*');
+              }
+            });
             hostEl.appendChild(frameEl);
           }
           if (hostEl.parentElement !== mainEl) {
@@ -103,27 +111,35 @@
         function syncVisibility() {
           const mainEl = document.querySelector('.admin-shell main.content');
           if (!mainEl) return;
-          ensureHost(mainEl);
+          isMutating = true;
+          try {
+            ensureHost(mainEl);
 
-          Array.from(mainEl.children).forEach((ch) => {
-            if (ch.id === 'locketContentHost') {
-              ch.style.display = activeLocketTab ? 'block' : 'none';
-            } else {
-              ch.style.display = activeLocketTab ? 'none' : '';
+            Array.from(mainEl.children).forEach((ch) => {
+              if (ch.id === 'locketContentHost') {
+                ch.style.display = activeLocketTab ? 'block' : 'none';
+              } else {
+                ch.style.display = activeLocketTab ? 'none' : '';
+              }
+            });
+
+            const titleEl = document.querySelector('.admin-shell .topbar-title h1');
+            if (titleEl && activeLocketTab) {
+              const item = LOCKET_ITEMS.find((x) => x.tab === activeLocketTab);
+              const nextTitle = item ? (item.icon + ' ' + item.label) : '';
+              if (nextTitle && titleEl.textContent !== nextTitle) {
+                titleEl.textContent = nextTitle;
+              }
             }
-          });
 
-          const titleEl = document.querySelector('.admin-shell .topbar-title h1');
-          if (titleEl && activeLocketTab) {
-            const item = LOCKET_ITEMS.find((x) => x.tab === activeLocketTab);
-            if (item) titleEl.textContent = item.icon + ' ' + item.label;
-          }
-
-          document.querySelectorAll('.nav-item.locket-nav-item').forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.tab === activeLocketTab);
-          });
-          if (activeLocketTab) {
-            document.querySelectorAll('.nav-item:not(.locket-nav-item)').forEach((a) => a.classList.remove('active'));
+            document.querySelectorAll('.nav-item.locket-nav-item').forEach((btn) => {
+              btn.classList.toggle('active', btn.dataset.tab === activeLocketTab);
+            });
+            if (activeLocketTab) {
+              document.querySelectorAll('.nav-item:not(.locket-nav-item)').forEach((a) => a.classList.remove('active'));
+            }
+          } finally {
+            isMutating = false;
           }
         }
 
@@ -135,54 +151,66 @@
             frameEl.src = '/locket-admin/?embed=1&hide_sidebar=1&tab=' + encodeURIComponent(tab)
               + '&zic_base=' + encodeURIComponent('/api/v3/' + securePath + '/locket/proxy');
             frameLoaded = true;
-          } else if (frameEl && frameEl.contentWindow) {
+          } else if (frameReady && frameEl && frameEl.contentWindow) {
             frameEl.contentWindow.postMessage({ type: 'locket_switch_tab', tab }, '*');
           }
           syncVisibility();
         }
 
         function injectSidebar() {
+          if (isMutating) return;
           const navList = document.querySelector('.admin-shell aside.sidebar nav.nav-list');
           if (!navList) return;
 
-          if (!navList.dataset.locketBound) {
-            navList.dataset.locketBound = '1';
-            navList.addEventListener('click', (e) => {
-              const nativeItem = e.target.closest('.nav-item:not(.locket-nav-item)');
-              if (nativeItem) {
-                activeLocketTab = null;
-                syncVisibility();
-              }
-            });
-          }
+          isMutating = true;
+          try {
+            if (!navList.dataset.locketBound) {
+              navList.dataset.locketBound = '1';
+              navList.addEventListener('click', (e) => {
+                const nativeItem = e.target.closest('.nav-item:not(.locket-nav-item)');
+                if (nativeItem) {
+                  activeLocketTab = null;
+                  syncVisibility();
+                }
+              });
+            }
 
-          if (!document.getElementById('locketNavGroup')) {
-            const grp = document.createElement('div');
-            grp.id = 'locketNavGroup';
-            grp.className = 'nav-group';
+            if (!document.getElementById('locketNavGroup')) {
+              const grp = document.createElement('div');
+              grp.id = 'locketNavGroup';
+              grp.className = 'nav-group';
 
-            const heading = document.createElement('div');
-            heading.className = 'nav-heading';
-            heading.textContent = 'LOCKET GOLD & AI';
-            grp.appendChild(heading);
+              const heading = document.createElement('div');
+              heading.className = 'nav-heading';
+              heading.textContent = 'LOCKET GOLD & AI';
+              grp.appendChild(heading);
 
-            LOCKET_ITEMS.forEach((item) => {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'nav-item locket-nav-item';
-              btn.dataset.tab = item.tab;
-              btn.innerHTML = `<span style="width:17px;display:inline-flex;justify-content:center">${item.icon}</span><span>${item.label}</span>`;
-              btn.addEventListener('click', () => openLocketTab(item.tab));
-              grp.appendChild(btn);
-            });
+              LOCKET_ITEMS.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'nav-item locket-nav-item';
+                btn.dataset.tab = item.tab;
+                btn.innerHTML = `<span style="width:17px;display:inline-flex;justify-content:center">${item.icon}</span><span>${item.label}</span>`;
+                btn.addEventListener('click', (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openLocketTab(item.tab);
+                });
+                grp.appendChild(btn);
+              });
 
-            navList.appendChild(grp);
+              navList.appendChild(grp);
+            }
+          } finally {
+            isMutating = false;
           }
 
           syncVisibility();
         }
 
-        const observer = new MutationObserver(() => injectSidebar());
+        const observer = new MutationObserver(() => {
+          if (!isMutating) injectSidebar();
+        });
         observer.observe(document.body, { childList: true, subtree: true });
         injectSidebar();
       })();
