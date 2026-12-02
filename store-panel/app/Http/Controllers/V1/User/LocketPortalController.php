@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\Staff;
 use App\Models\User;
 use App\Services\SubscriptionService;
+use App\Services\UserService;
 use GuzzleHttp\Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -44,8 +45,7 @@ class LocketPortalController extends Controller
         $plan = $sub && $sub->plan_id ? Plan::find($sub->plan_id) : ($user->plan_id ? Plan::find($user->plan_id) : null);
 
         $expiredAt = $sub ? $sub->expired_at : $user->expired_at;
-        $isActive = !$user->banned && ($sub ? (int)$sub->status === SubscriptionService::STATUS_ACTIVE : ($user->plan_id > 0))
-            && ($expiredAt === null || (int)$expiredAt > time());
+        $isActive = (new UserService())->isAvailable($user);
 
         $locketUsername = (string)Cache::get('locket_user_handle:' . $user->id, '');
         $subToken = (string)(($sub && $sub->token) ? $sub->token : $user->token);
@@ -135,8 +135,7 @@ class LocketPortalController extends Controller
         $sub = $subService->getPrimaryForUser($user);
         $plan = $sub && $sub->plan_id ? Plan::find($sub->plan_id) : ($user->plan_id ? Plan::find($user->plan_id) : null);
         $expiredAt = $sub ? $sub->expired_at : $user->expired_at;
-        $isActive = !$user->banned && ($sub ? (int)$sub->status === SubscriptionService::STATUS_ACTIVE : ($user->plan_id > 0))
-            && ($expiredAt === null || (int)$expiredAt > time());
+        $isActive = (new UserService())->isAvailable($user);
 
         if ($isActive) {
             try {
