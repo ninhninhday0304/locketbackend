@@ -36,97 +36,155 @@
             pointer-events: none;
             z-index: 5;
         }
-        #unifiedSwitcher {
-            position: fixed;
-            bottom: 14px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 99999;
+        #locketContentHost {
             display: none;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 6px;
-            border-radius: 999px;
-            background: rgba(15, 23, 42, 0.92);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(8px);
-            font-family: system-ui, -apple-system, sans-serif;
-        }
-        #unifiedSwitcher button {
-            border: 0;
-            border-radius: 999px;
-            padding: 6px 14px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            background: transparent;
-            color: #cbd5e1;
-            transition: all .15s;
-        }
-        #unifiedSwitcher button.active {
-            background: linear-gradient(135deg, #2563eb, #0284c7);
-            color: #fff;
-        }
-        #locketAdminWrap {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 99990;
+            width: 100%;
+            height: calc(100vh - 96px);
+            min-height: 680px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.2);
             background: #070b14;
         }
         #locketAdminFrame {
             width: 100%;
             height: 100%;
             border: 0;
+            display: block;
+        }
+        .locket-nav-item {
+            cursor: pointer;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: 0;
         }
     </style>
   </head>
   <body>
-    <div id="unifiedSwitcher">
-      <button id="swZicBtn" class="active" onclick="switchAdminPanel('zic')">📦 ZicBoard (Gói cước · User · Đơn)</button>
-      <button id="swLocketBtn" onclick="switchAdminPanel('locket')">⚡ Locket Gold &amp; AI (C-Key · DNS · SetGate)</button>
-    </div>
-    <div id="locketAdminWrap">
-      <iframe id="locketAdminFrame" title="LocketVPS Master Admin"></iframe>
-    </div>
     <div id="root"></div>
     <div class="app-version">ZicBoard V{{$assetVersion}}</div>
     <script>
       (function () {
         const securePath = @json($securePath);
-        const sw = document.getElementById('unifiedSwitcher');
-        const wrap = document.getElementById('locketAdminWrap');
-        const frame = document.getElementById('locketAdminFrame');
-        const btnZic = document.getElementById('swZicBtn');
-        const btnLocket = document.getElementById('swLocketBtn');
-        let loaded = false;
+        const LOCKET_ITEMS = [
+          { tab: 'quick', label: 'Kích Hoạt & C-Key', icon: '⚡' },
+          { tab: 'customers', label: 'Khách Hàng DNS', icon: '👥' },
+          { tab: 'usergates', label: 'SetGate & Welcome', icon: '🚦' },
+          { tab: 'tenants', label: 'CTV Cấp 2 & C-Key', icon: '🤝' },
+          { tab: 'ctv2orders', label: 'Duyệt Đơn CTV2', icon: '🧾' },
+          { tab: 'credits', label: 'Credit & Nạp Lượt', icon: '💰' },
+          { tab: 'partnerkeys', label: 'Partner Open API', icon: '🔑' },
+          { tab: 'aiprompts', label: '42 AI Prompts', icon: '🎨' },
+          { tab: 'brand', label: 'Thương Hiệu Badge', icon: '✨' },
+          { tab: 'locket', label: 'Locket Flags & Apps', icon: '⚙️' },
+          { tab: 'telemetry', label: 'Anti-DDoS & Logs', icon: '🛡️' },
+        ];
 
-        function checkAuthVisible() {
-          const hasAuth = Boolean(localStorage.getItem('auth_data'));
-          sw.style.display = hasAuth ? 'flex' : 'none';
-          if (!hasAuth && wrap.style.display === 'block') switchAdminPanel('zic');
+        let activeLocketTab = null;
+        let frameLoaded = false;
+        let hostEl = null;
+        let frameEl = null;
+
+        function ensureHost(mainEl) {
+          if (!hostEl) {
+            hostEl = document.createElement('div');
+            hostEl.id = 'locketContentHost';
+            frameEl = document.createElement('iframe');
+            frameEl.id = 'locketAdminFrame';
+            frameEl.title = 'LocketVPS Master Admin';
+            hostEl.appendChild(frameEl);
+          }
+          if (hostEl.parentElement !== mainEl) {
+            mainEl.appendChild(hostEl);
+          }
         }
 
-        window.switchAdminPanel = function (mode) {
-          if (mode === 'locket') {
-            if (!loaded) {
-              frame.src = '/locket-admin/?embed=1&zic_base=' + encodeURIComponent('/api/v3/' + securePath + '/locket/proxy');
-              loaded = true;
-            }
-            wrap.style.display = 'block';
-            btnLocket.classList.add('active');
-            btnZic.classList.remove('active');
-          } else {
-            wrap.style.display = 'none';
-            btnZic.classList.add('active');
-            btnLocket.classList.remove('active');
-          }
-        };
+        function syncVisibility() {
+          const mainEl = document.querySelector('.admin-shell main.content');
+          if (!mainEl) return;
+          ensureHost(mainEl);
 
-        checkAuthVisible();
-        setInterval(checkAuthVisible, 1000);
-        window.addEventListener('storage', checkAuthVisible);
+          Array.from(mainEl.children).forEach((ch) => {
+            if (ch.id === 'locketContentHost') {
+              ch.style.display = activeLocketTab ? 'block' : 'none';
+            } else {
+              ch.style.display = activeLocketTab ? 'none' : '';
+            }
+          });
+
+          const titleEl = document.querySelector('.admin-shell .topbar-title h1');
+          if (titleEl && activeLocketTab) {
+            const item = LOCKET_ITEMS.find((x) => x.tab === activeLocketTab);
+            if (item) titleEl.textContent = item.icon + ' ' + item.label;
+          }
+
+          document.querySelectorAll('.nav-item.locket-nav-item').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.tab === activeLocketTab);
+          });
+          if (activeLocketTab) {
+            document.querySelectorAll('.nav-item:not(.locket-nav-item)').forEach((a) => a.classList.remove('active'));
+          }
+        }
+
+        function openLocketTab(tab) {
+          activeLocketTab = tab;
+          const mainEl = document.querySelector('.admin-shell main.content');
+          if (mainEl) ensureHost(mainEl);
+          if (!frameLoaded && frameEl) {
+            frameEl.src = '/locket-admin/?embed=1&hide_sidebar=1&tab=' + encodeURIComponent(tab)
+              + '&zic_base=' + encodeURIComponent('/api/v3/' + securePath + '/locket/proxy');
+            frameLoaded = true;
+          } else if (frameEl && frameEl.contentWindow) {
+            frameEl.contentWindow.postMessage({ type: 'locket_switch_tab', tab }, '*');
+          }
+          syncVisibility();
+        }
+
+        function injectSidebar() {
+          const navList = document.querySelector('.admin-shell aside.sidebar nav.nav-list');
+          if (!navList) return;
+
+          if (!navList.dataset.locketBound) {
+            navList.dataset.locketBound = '1';
+            navList.addEventListener('click', (e) => {
+              const nativeItem = e.target.closest('.nav-item:not(.locket-nav-item)');
+              if (nativeItem) {
+                activeLocketTab = null;
+                syncVisibility();
+              }
+            });
+          }
+
+          if (!document.getElementById('locketNavGroup')) {
+            const grp = document.createElement('div');
+            grp.id = 'locketNavGroup';
+            grp.className = 'nav-group';
+
+            const heading = document.createElement('div');
+            heading.className = 'nav-heading';
+            heading.textContent = 'LOCKET GOLD & AI';
+            grp.appendChild(heading);
+
+            LOCKET_ITEMS.forEach((item) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'nav-item locket-nav-item';
+              btn.dataset.tab = item.tab;
+              btn.innerHTML = `<span style="width:17px;display:inline-flex;justify-content:center">${item.icon}</span><span>${item.label}</span>`;
+              btn.addEventListener('click', () => openLocketTab(item.tab));
+              grp.appendChild(btn);
+            });
+
+            navList.appendChild(grp);
+          }
+
+          syncVisibility();
+        }
+
+        const observer = new MutationObserver(() => injectSidebar());
+        observer.observe(document.body, { childList: true, subtree: true });
+        injectSidebar();
       })();
     </script>
   </body>

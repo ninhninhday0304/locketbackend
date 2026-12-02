@@ -642,6 +642,18 @@ async function shieldCmd(action, ip = '', extra = {}) {
 }
 
 function initStaticLinks() {
+  if (_qp.get('hide_sidebar') === '1') {
+    document.body.classList.add('hide-sidebar');
+  }
+  const initTab = _qp.get('tab');
+  if (initTab) {
+    switchTab(initTab);
+  }
+  window.addEventListener('message', (ev) => {
+    if (ev.data && ev.data.type === 'locket_switch_tab' && ev.data.tab) {
+      switchTab(ev.data.tab);
+    }
+  });
   const keyEl = document.getElementById('adminKey');
   if (keyEl) keyEl.value = localStorage.getItem('locketvps_admin_key') || '';
   if (ZIC_BASE) {
