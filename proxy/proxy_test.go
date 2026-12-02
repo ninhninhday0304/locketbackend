@@ -856,3 +856,91 @@ func TestAdminAuthAllowsValidKey(t *testing.T) {
 		})
 	}
 }
+
+func TestCKeyAdminControlAndMasking(t *testing.T) {
+	store := handler.NewLocketSettingsStore(t.TempDir() + "/settings.json")
+	srv := &proxyServer{
+		cfg:      &config.Config{Service: "test-svc", Version: "1.0.0", AdminAPISecret: "sec-123"},
+		settings: store,
+	}
+	h := srv.newStaticHandler()
+
+	// 1. Save raw CKey secret via POST /admin/api/ckey
+	payload := `{"enabled":true,"api_key":"sk-live-secret-998877","model":"wowztools/Nano-Banana-2","reset_mode":"daily_00","daily_limit":40}`
+	req := httptest.NewRequest(http.MethodPost, "/admin/api/ckey", strings.NewReader(payload))
+	req.Header.Set("X-Admin-Key", "sec-123")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST /admin/api/ckey expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), "sk-live-secret-998877") {
+		t.Fatalf("POST /admin/api/ckey leaked raw key in response: %s", rec.Body.String())
+	}
+
+	// 2. GET /admin/api/locket-settings must also mask the stored CKey
+	reqGet := httptest.NewRequest(http.MethodGet, "/admin/api/locket-settings", nil)
+	reqGet.Header.Set("X-Admin-Key", "sec-123")
+	recGet := httptest.NewRecorder()
+	h.ServeHTTP(recGet, reqGet)
+	if recGet.Code != http.StatusOK {
+		t.Fatalf("GET /admin/api/locket-settings expected 200, got %d", recGet.Code)
+	}
+	if strings.Contains(recGet.Body.String(), "sk-live-secret-998877") {
+		t.Fatalf("GET /admin/api/locket-settings leaked raw CKey secret")
+	}
+}
+
+func TestBulkCustomerPartnerAndAIPromptsMultiActions(t *testing.T) {
+	store := handler.NewLocketSettingsStore(t.TempDir() + "/settings.json")
+	srv := &proxyServer{
+		cfg:      &config.Config{Service: "test-svc", Version: "1.0.0", AdminAPISecret: "sec-123"},
+		settings: store,
+	}
+	h := srv.newStaticHandler()
+
+	call := func(method, path, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Header.Set("X-Admin-Key", "sec-123")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+
+	// Provision two customers
+	if w := call(http.MethodPost, "/admin/api/customers", `{"customer_id":"c1","username":"alice","active":true,"ai_enabled":true,"ai_limit":10}`); w.Code != 200 {
+		t.Fatalf("create c1 failed: %d", w.Code)
+	}
+	if w := call(http.MethodPost, "/admin/api/customers", `{"customer_id":"c2","username":"bob","active":false,"ai_enabled":true,"ai_limit":20}`); w.Code != 200 {
+		t.Fatalf("create c2 failed: %d", w.Code)
+	}
+
+	// Bulk add +50 AI quota and enable_dns on both
+	if w := call(http.MethodPost, "/admin/api/customers/bulk", `{"action":"add_ai_quota","ids":["c1","c2"],"delta":50}`); w.Code != 200 {
+		t.Fatalf("bulk add_ai_quota failed: %d", w.Code)
+	}
+	if w := call(http.MethodPost, "/admin/api/customers/bulk", `{"action":"enable_dns","ids":["c1","c2"]}`); w.Code != 200 {
+		t.Fatalf("bulk enable_dns failed: %d", w.Code)
+	}
+	for _, c := range store.ListCustomers() {
+		if !c.Active || c.AILimit < 60 {
+			t.Fatalf("unexpected customer state after bulk: %+v", c)
+		}
+	}
+
+	// Check 42 curated AI prompts endpoint & toggle
+	wPrompts := call(http.MethodGet, "/admin/api/ai-prompts", "")
+	if wPrompts.Code != 200 || !strings.Contains(wPrompts.Body.String(), `"count":42`) {
+		t.Fatalf("expected 42 curated AI prompts, got %d: %s", wPrompts.Code, wPrompts.Body.String())
+	}
+
+	// Check RC injection includes curated AI prompt filters when AICameraEnabled=true
+	on := handler.DefaultLocketSettings().Global
+	rc, err := handler.InjectFirebaseWithSettings([]byte(`{"entries":{}}`), nil, nil, &on)
+	if err != nil {
+		t.Fatalf("InjectFirebaseWithSettings failed: %v", err)
+	}
+	if !strings.Contains(string(rc), "ai_natural_window") || !strings.Contains(string(rc), "group_ai_prompts") {
+		t.Fatalf("expected ai_natural_window and group_ai_prompts in RC camera_filter_config")
+	}
+}

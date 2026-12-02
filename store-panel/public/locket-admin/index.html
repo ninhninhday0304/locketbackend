@@ -3,433 +3,461 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LocketVPS · Master Admin & Web Con (CTV) Control Center</title>
+  <title>LOCKET GOLD · Cổng Quản Trị Master & Đa Tác CTV</title>
   <style>
     :root {
-      --bg: #080c14; --panel: #101726; --panel-2: #162033; --border: #23304a;
-      --text: #e2e8f0; --muted: #94a3b8; --gold: #fbbf24; --green: #22c55e;
+      --bg: #070b14; --sidebar: #0b1120; --panel: #101829; --panel-2: #162138; --border: #22304c;
+      --text: #e2e8f0; --muted: #8b9bb4; --gold: #fbbf24; --blue: #3b82f6; --green: #22c55e;
       --cyan: #38bdf8; --red: #ef4444; --purple: #a855f7;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; color: var(--gold); }
-    .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.35); }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+    aside { width: 252px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .brand-icon { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); display: grid; place-items: center; font-weight: 800; color: #fff; }
+    .brand-title { font-weight: 700; font-size: 14px; color: #fff; }
+    .brand-sub { font-size: 10px; color: var(--green); }
+    .nav-group { font-size: 10px; letter-spacing: .08em; color: #64748b; padding: 10px 10px 4px; font-weight: 700; }
+    aside button.nav-btn { width: 100%; text-align: left; background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 9px; padding: 9px 12px; font-size: 13px; cursor: pointer; margin-bottom: 3px; font-weight: 500; }
+    aside button.nav-btn:hover { background: rgba(59,130,246,.08); color: #fff; }
+    aside button.nav-btn.active { background: linear-gradient(90deg, rgba(59,130,246,.22), rgba(37,99,235,.06)); color: #fff; border-color: rgba(59,130,246,.45); }
+    .aside-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+    .shell { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; background: var(--sidebar); border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+    .top-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; background: rgba(34,197,94,.14); color: var(--green); border: 1px solid rgba(34,197,94,.3); font-weight: 600; }
+    .pill.blue { background: rgba(59,130,246,.15); color: #93c5fd; border-color: rgba(59,130,246,.35); }
+    .pill.gold { background: rgba(251,191,36,.14); color: var(--gold); border-color: rgba(251,191,36,.35); }
     .auth-bar { display: flex; gap: 8px; align-items: center; }
-    input, select, textarea { background: #0a101d; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
-    button { background: var(--gold); color: #090d16; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
-    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-    button.danger { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
-    nav { display: flex; gap: 6px; padding: 12px 24px; background: #0c1220; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-    nav button { background: transparent; color: var(--muted); border: 1px solid transparent; padding: 8px 14px; }
-    nav button.active { background: var(--panel-2); color: var(--gold); border-color: var(--border); }
-    main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; }
+    main { padding: 20px 24px 64px; max-width: 1480px; width: 100%; }
     .tab { display: none; }
     .tab.active { display: block; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+    input, select, textarea { background: #09101f; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; width: 100%; }
+    button { background: var(--blue); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+    button.gold { background: var(--gold); color: #090d16; }
+    button.green { background: #16a34a; color: #fff; }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .kpi-val { font-size: 24px; font-weight: 700; color: #fff; }
-    .kpi-sub { font-size: 11px; color: var(--cyan); margin-top: 4px; }
+    .card h3 { margin: 0 0 12px; font-size: 14.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+    .kpi-val { font-size: 25px; font-weight: 700; color: #fff; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
+    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: var(--muted); }
+    .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; background: #0c1425; border: 1px solid var(--border); margin-bottom: 10px; font-size: 12.5px; }
+    .switch-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--green); }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed rgba(34,48,76,.7); font-size: 13px; }
+    .toggle-row input[type=checkbox] { width: 17px; height: 17px; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; background: #0d1422; position: sticky; top: 0; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; background: #0d1424; }
     .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: #1e293b; color: var(--cyan); }
     .tag.ok { background: rgba(34,197,94,.16); color: var(--green); }
     .tag.err { background: rgba(239,68,68,.16); color: #f87171; }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed rgba(35,48,74,.6); }
-    .toggle-row:last-child { border-bottom: 0; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
-    .log-box { max-height: 540px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
-    .toast { position: fixed; right: 20px; bottom: 20px; background: var(--panel-2); border: 1px solid var(--gold); padding: 10px 16px; border-radius: 10px; display: none; font-size: 13px; }
+    .tag.warn { background: rgba(251,191,36,.16); color: var(--gold); }
+    .bulk-bar { position: sticky; top: 10px; z-index: 9; background: #13203b; border: 1px solid var(--blue); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; display: none; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .bulk-bar.show { display: flex; }
+    .cust-card { background: #0c1324; border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .cust-card.selected { border-color: var(--blue); box-shadow: 0 0 0 1px rgba(59,130,246,.4); }
+    .cust-kv { display: flex; justify-content: space-between; font-size: 12px; gap: 8px; }
+    .cust-kv span:first-child { color: var(--muted); }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .iphone-frame { width: 290px; min-height: 490px; border: 8px solid #1e293b; border-radius: 38px; background: #05070c; padding: 18px 16px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; margin: 0 auto; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,.55); }
+    .iphone-pill { font-size: 10.5px; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: rgba(251,191,36,.16); color: var(--gold); border: 1px solid rgba(251,191,36,.4); }
+    .iphone-badge-ring { width: 92px; height: 92px; border-radius: 50%; border: 2px solid var(--gold); display: grid; place-items: center; overflow: hidden; background: rgba(251,191,36,.08); }
+    .iphone-badge-ring img { width: 100%; height: 100%; object-fit: cover; }
+    .toast { position: fixed; right: 20px; bottom: 20px; background: var(--panel-2); border: 1px solid var(--gold); padding: 10px 16px; border-radius: 10px; display: none; font-size: 13px; z-index: 50; }
+    .log-box { max-height: 460px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+    @media (max-width: 900px) { body { flex-direction: column; } aside { width: 100%; height: auto; position: static; } }
   </style>
 </head>
 <body>
-<header>
-  <div class="brand">LocketVPS Control Center <span class="pill">Aiko Dual-Lane + JayTeam Engine + V2B</span></div>
-  <div class="auth-bar">
-    <input id="adminKey" type="password" placeholder="X-Admin-Key (ADMIN_API_SECRET)" style="width:230px" />
-    <button onclick="saveKey()">Kết nối</button>
+<aside>
+  <div class="brand">
+    <div class="brand-icon">⚡</div>
+    <div>
+      <div class="brand-title">LOCKET GOLD <span class="pill blue">MASTER</span></div>
+      <div class="brand-sub">● Hệ Thống Kích Hoạt &amp; Đa Tác CTV</div>
+    </div>
   </div>
-</header>
+  <div class="nav-group">VẬN HÀNH</div>
+  <button class="nav-btn active" onclick="switchTab('quick', this)">⚡ Kích Hoạt Nhanh &amp; C-Key</button>
+  <button class="nav-btn" onclick="switchTab('customers', this)">👥 Khách Hàng DNS (Đa Tác)</button>
+  <div class="nav-group">QUẢN LÝ ĐẠI LÝ</div>
+  <button class="nav-btn" onclick="switchTab('ctv2orders', this)">🧾 Duyệt Đơn CTV2</button>
+  <button class="nav-btn" onclick="switchTab('tenants', this)">🤝 Quản Trị CTV Cấp 2</button>
+  <div class="nav-group">HỆ THỐNG &amp; DOANH THU</div>
+  <button class="nav-btn" onclick="switchTab('partnerkeys', this)">🔑 API Key &amp; Lượt Kick</button>
+  <button class="nav-btn" onclick="switchTab('aiprompts', this)">🎨 42 AI Prompt Filters</button>
+  <button class="nav-btn" onclick="switchTab('payments', this)">💳 Gói Cước &amp; VietQR / PayOS</button>
+  <button class="nav-btn" onclick="switchTab('brand', this)">✨ Thương Hiệu &amp; Badge iPhone</button>
+  <div class="nav-group">CORE PROXY &amp; ENGINE</div>
+  <button class="nav-btn" onclick="switchTab('locket', this)">⚙️ Locket Flags &amp; VN Apps</button>
+  <button class="nav-btn" onclick="switchTab('telemetry', this)">📊 Aiko Telemetry &amp; Logs</button>
+  <div class="aside-foot">LocketVPS v8 · Fail-closed Auth · 42 AI Prompts / 21 Nhóm</div>
+</aside>
 
-<nav>
-  <button class="active" onclick="switchTab('telemetry', this)">1. Aiko Telemetry & Tải</button>
-  <button onclick="switchTab('logs', this)">2. Live Logs Hệ Thống</button>
-  <button onclick="switchTab('locket', this)">3. Locket Settings & VN Apps</button>
-  <button onclick="switchTab('tenants', this)">4. Web Mẹ & Web Con (CTV)</button>
-  <button onclick="switchTab('customers', this)">5. Khách Hàng & Provision</button>
-</nav>
-
-<main>
-  <!-- TAB 1: TELEMETRY -->
-  <section id="tab-telemetry" class="tab active">
-    <div class="grid-4">
-      <div class="card"><div class="kpi-label">Active Connections</div><div class="kpi-val" id="kpiActive">0</div><div class="kpi-sub" id="kpiOnlineIPs">0 IPs online</div></div>
-      <div class="card"><div class="kpi-label">Upload (Client → VPS)</div><div class="kpi-val" id="kpiUp">0 MB</div><div class="kpi-sub">Zero-copy streaming lane</div></div>
-      <div class="card"><div class="kpi-label">Download (VPS → Client)</div><div class="kpi-val" id="kpiDown">0 MB</div><div class="kpi-sub">HTTP/2 + 2048px PNG</div></div>
-      <div class="card"><div class="kpi-label">Cert Cache / Uptime</div><div class="kpi-val" id="kpiUptime">0s</div><div class="kpi-sub" id="kpiCerts">0 leaf certs cached</div></div>
+<div class="shell">
+  <header>
+    <div class="top-badges">
+      <span class="pill" id="hdrCkeyBadge">C-Key: Đang kiểm tra</span>
+      <span class="pill blue" id="hdrCustBadge">0 Khách DNS</span>
+      <span class="pill gold" id="hdrPromptBadge">42 AI Prompts (21 nhóm)</span>
     </div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <h3 style="margin:0;font-size:15px">Phân Luồng Dịch Vụ Theo Thời Gian Thực (Aiko Atomic Counters)</h3>
-        <button class="secondary" onclick="loadTelemetry()">Làm mới</button>
-      </div>
-      <table>
-        <thead><tr><th>Service</th><th>Requests</th><th>Active Conns</th><th>Errors</th><th>Upload (Tx)</th><th>Download (Rx)</th></tr></thead>
-        <tbody id="svcTable"></tbody>
-      </table>
+    <div class="auth-bar">
+      <input id="adminKey" type="password" placeholder="X-Admin-Key (ADMIN_API_SECRET)" style="width:230px" />
+      <button onclick="saveKey()">Kết nối</button>
     </div>
-  </section>
+  </header>
 
-  <!-- TAB 2: LIVE LOGS -->
-  <section id="tab-logs" class="tab">
-    <div class="card">
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
-        <select id="logService">
-          <option value="">Tất cả services</option>
-          <option value="locket">locket</option><option value="revenuecat">revenuecat</option>
-          <option value="firebase">firebase</option><option value="spotify">spotify</option>
-          <option value="youtube">youtube</option><option value="storage">storage</option>
-          <option value="wink">wink</option><option value="b612">b612</option>
-          <option value="meitu">meitu</option><option value="beautyplus">beautyplus</option>
-          <option value="snow">snow</option><option value="picsart">picsart</option>
-          <option value="lightroom">lightroom</option><option value="soundcloud">soundcloud</option>
-          <option value="truecaller">truecaller</option><option value="camscanner">camscanner</option>
-        </select>
-        <input id="logSearch" placeholder="Tìm IP, host, path, action..." style="min-width:260px" />
-        <button onclick="loadLogs()">Tải Logs</button>
-        <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px">
-          <input type="checkbox" id="autoLogs" checked /> Tự động cập nhật (3s)
-        </label>
+  <main>
+    <!-- TAB 1: KICH HOAT NHANH + CKEY API KEY -->
+    <section id="tab-quick" class="tab active">
+      <div class="grid-4">
+        <div class="card"><div class="kpi-label">Tổng Khách Đang Chạy</div><div class="kpi-val" id="q_kpiActive">0</div><div class="kpi-sub">Đang kích hoạt DNS</div></div>
+        <div class="card"><div class="kpi-label">Doanh Thu Tạm Tính</div><div class="kpi-val" id="q_kpiRev">0 đ</div><div class="kpi-sub">Tổng đơn đã cấp</div></div>
+        <div class="card"><div class="kpi-label">Tổng Lượt Đã Chụp AI</div><div class="kpi-val" id="q_kpiAIShots">0</div><div class="kpi-sub" id="q_kpiAIToday">Hôm nay: 0 lượt</div></div>
+        <div class="card"><div class="kpi-label">Khách Bị Khóa Link / Thiết Bị</div><div class="kpi-val" id="q_kpiLocked">0</div><div class="kpi-sub">Giới hạn 1 thiết bị / lần cài</div></div>
       </div>
-      <div class="log-box">
-        <table>
-          <thead><tr><th>Thời gian</th><th>Service</th><th>Client IP</th><th>Method</th><th>Host / Path</th><th>Action</th><th>Status</th><th>Latency</th><th>In / Out</th></tr></thead>
-          <tbody id="logTable"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
 
-  <!-- TAB 3: LOCKET SETTINGS + VN APPS -->
-  <section id="tab-locket" class="tab">
-    <div class="grid-2">
-      <div class="card">
-        <h3 style="margin-top:0;color:var(--gold)">Cấu Hình Đục Locket (JayTeam Options · Web Mẹ)</h3>
-        <div class="toggle-row"><span>Huy hiệu Locket Gold (Badge)</span><input type="checkbox" id="s_gold_badge_enabled" /></div>
-        <div class="toggle-row"><span>Camera AI Filter (Nano-Banana-2 / Muse)</span><input type="checkbox" id="s_ai_camera_enabled" /></div>
-        <div class="toggle-row"><span>Photobooth 4-Cut (Haru)</span><input type="checkbox" id="s_photobooth_enabled" /></div>
-        <div class="toggle-row"><span>Quay Video 60s 1080p</span><input type="checkbox" id="s_video_60s_enabled" /></div>
-        <div class="toggle-row"><span>Caption Dài & Dynamic Captions</span><input type="checkbox" id="s_long_captions_enabled" /></div>
-        <div class="toggle-row"><span>Không Giới Hạn Bạn Bè</span><input type="checkbox" id="s_unlimited_friends" /></div>
-        <div class="toggle-row"><span>Khôi Phục Chuỗi (Streak Recovery)</span><input type="checkbox" id="s_streak_recovery" /></div>
-        <div class="toggle-row"><span>Gỡ Quảng Cáo & Paywall</span><input type="checkbox" id="s_remove_ads" /></div>
-        <div class="toggle-row"><span>🎞️ Dazz Cam (12 Preset Phim/CCD) <span id="b_dazz" class="tag ok">ĐANG BẬT</span></span><input type="checkbox" id="s_dazz_cam_enabled" /></div>
-        <div class="toggle-row"><span>📍 RV Map (Review 1-5★ + Bản Đồ) <span id="b_rv" class="tag ok">ĐANG BẬT</span></span><input type="checkbox" id="s_rv_map_enabled" /></div>
-        <div class="toggle-row"><span>🏷️ Tag Mention (@bạn bè & Rollcall) <span id="b_tag" class="tag ok">ĐANG BẬT</span></span><input type="checkbox" id="s_tag_mention_enabled" /></div>
-        <div class="toggle-row"><span>Ghép Khung WidgetKit 2048px PNG</span><input type="checkbox" id="s_widget_frame_enabled" /></div>
-        <div class="toggle-row"><span>Popup Chào Mừng Khi Mở App</span><input type="checkbox" id="s_popup_enabled" /></div>
-        <div class="toggle-row"><span>Quick Caption Mặc Định</span><input type="checkbox" id="s_qc_enabled" /></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>👤 Kích Hoạt Nhanh Khách Hàng <span class="tag ok">+ Cấp DNS tức thì</span></h3>
+          <div class="form-grid">
+            <label class="field">Username Locket của khách<input id="qc_username" placeholder="vd: quangvinhdzai (không @)" /></label>
+            <label class="field">Gói cước thuê bao
+              <select id="qc_plan">
+                <option value="Gói Chuẩn Vĩnh Viễn">Gói Chuẩn Vĩnh Viễn (Trọn đời)</option>
+                <option value="Gói 1 Năm VIP">Gói 1 Năm VIP</option>
+                <option value="Gói 30 Ngày">Gói 30 Ngày</option>
+              </select>
+            </label>
+            <label class="field">Phân loại gói DNS (3 loại)
+              <select id="qc_dnstype">
+                <option value="4in1">★ 4in1 (Locket + YT + Spotify + SoundCloud)</option>
+                <option value="locket_only">🔒 Locket Gold Only</option>
+                <option value="all_in">🚀 All-in + 12 App VIP VN</option>
+              </select>
+            </label>
+            <label class="field">Lượt chụp AI ban đầu (0 = vô hạn)<input id="qc_ailimit" type="number" value="0" /></label>
+            <label class="field">Giá bán ghi nhận (VNĐ)<input id="qc_price" type="number" value="99000" /></label>
+            <label class="field">Web Con / CTV quản lý<input id="qc_tenant" value="master" /></label>
+          </div>
+          <div class="switch-row" style="margin-top:12px">
+            <span>Bật Luồng Ảnh AI (C-Key api.xah.io) cho khách này</span>
+            <input type="checkbox" id="qc_aien" checked />
+          </div>
+          <button style="width:100%" onclick="provisionCustomer()">⚡ KÍCH HOẠT &amp; CẤP LINK DNS</button>
+          <div id="qc_result" style="margin-top:10px;font-size:12px;color:var(--cyan)"></div>
+        </div>
 
-        <div class="form-grid" style="margin-top:14px">
-          <label class="field">Loại Badge
-            <select id="s_badge_type"><option value="locket_gold">locket_gold</option><option value="celebrity">celebrity</option><option value="custom">custom</option></select>
+        <div class="card">
+          <h3>🔐 API KEY AI (api.xah.io) CHO CTV <span id="ck_statusTag" class="tag ok">ĐANG BẬT</span></h3>
+          <p style="font-size:12px;color:var(--muted);margin-top:0">Quản trị trực tiếp API Key từ <code>https://api.xah.io</code> cho toàn bộ khách &amp; Web Con dùng AI Filter (Nano-Banana-2 + 42 Prompt).</p>
+          <label class="field">Mã API Key (api.xah.io)
+            <div style="display:flex;gap:6px">
+              <input id="ck_apikey" type="password" placeholder="sk-... (để trống nếu giữ key đang lưu)" />
+              <button type="button" class="secondary" onclick="toggleKeyMask()">👁️</button>
+            </div>
           </label>
-          <label class="field">Nhãn Badge<input id="s_badge_label" /></label>
-          <label class="field">Chủ sở hữu Badge<input id="s_badge_owner" /></label>
-          <label class="field">AI Daily Quota<input id="s_ai_daily_quota" type="number" /></label>
-          <label class="field">Widget Frame Mặc Định<select id="s_widget_frame_id"><option value="daily">Xoay vòng mỗi ngày (daily)</option></select></label>
-          <label class="field">Độ phân giải PNG (px)<input id="s_widget_frame_size" type="number" value="2048" /></label>
-          <label class="field">Tiêu đề Popup<input id="s_popup_title" /></label>
-          <label class="field">Nội dung Quick Caption<input id="s_qc_text" /></label>
-        </div>
-        <label class="field" style="margin-top:10px">Nội dung Popup<textarea id="s_popup_body" rows="2"></textarea></label>
-        <div style="margin-top:14px"><button onclick="saveLocketSettings()">Lưu Locket Settings Toàn Hệ Thống</button></div>
-      </div>
+          <div class="form-grid" style="margin-top:10px">
+            <label class="field">Endpoint URL<input id="ck_endpoint" value="https://api.xah.io/v1/images/generations" /></label>
+            <label class="field">AI Model<input id="ck_model" value="wowztools/Nano-Banana-2" /></label>
+          </div>
+          <div class="switch-row" style="margin-top:10px">
+            <span>Kích Hoạt Luồng C-Key Này (áp dụng toàn hệ thống)</span>
+            <input type="checkbox" id="ck_enabled" checked />
+          </div>
+          <div class="btn-row" style="margin-bottom:12px">
+            <button class="secondary" onclick="testCKey()">⏱️ Kiểm Tra Key</button>
+            <button onclick="saveCKey()">💾 Lưu API Key &amp; Model</button>
+            <button class="secondary" onclick="ckeyAction('reset_today')">🔄 Reset 00:00</button>
+          </div>
+          <div id="ck_lastCheck" style="font-size:11.5px;color:var(--muted);margin-bottom:10px"></div>
 
-      <div class="card">
-        <h3 style="margin-top:0;color:var(--cyan)">App Giới Trẻ VN Tự Động Mở VIP Qua DNS (.mobileconfig)</h3>
-        <p style="font-size:12px;color:var(--muted);margin-top:0">Người dùng iPhone chỉ cần cài DNS Profile (.mobileconfig) + bật Trust Root CA là tự nhận VIP không cần cài thêm Shadowrocket.</p>
-        <div id="vnAppsGrid"></div>
-        <div style="margin-top:14px"><button onclick="saveLocketSettings()">Cập Nhật Danh Sách App VN</button></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 4: WEB ME / WEB CON CTV -->
-  <section id="tab-tenants" class="tab">
-    <div class="grid-2">
-      <div class="card">
-        <h3 style="margin-top:0">Tạo / Cập Nhật Web Con (CTV Tenant Override)</h3>
-        <div class="form-grid">
-          <label class="field">Tenant ID (vd: staff_1)<input id="t_id" placeholder="staff_1" /></label>
-          <label class="field">Tên Web Con / CTV<input id="t_name" placeholder="Shop Locket CTV A" /></label>
-          <label class="field">Domain Web Con<input id="t_domain" placeholder="ctv1.domain.com" /></label>
-          <label class="field">API Key riêng<input id="t_key" placeholder="ctv_sec_..." /></label>
-          <label class="field">Badge Label riêng<input id="t_badge" placeholder="CTV VIP Gold" /></label>
-          <label class="field">Widget Frame riêng<input id="t_frame" placeholder="daily hoặc frame_id" /></label>
-          <label class="field">Quick Caption riêng<input id="t_qc" placeholder="Team CTV ✨" /></label>
-          <label class="field">AI Daily Quota riêng<input id="t_quota" type="number" value="25" /></label>
+          <div class="form-grid">
+            <label class="field">Chế độ tính lượt AI mặc định
+              <select id="ck_resetmode">
+                <option value="daily_00">Reset theo ngày (làm mới 00:00)</option>
+                <option value="total">Tính theo tổng lượt</option>
+              </select>
+            </label>
+            <label class="field">Giới hạn AI / ngày mặc định (0 = vô hạn)<input id="ck_dailylimit" type="number" value="0" /></label>
+          </div>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="gold" onclick="saveCKey()">💾 Lưu Cài Đặt AI</button>
+            <button class="secondary" onclick="ckeyAction('apply_all_tenants')">👥 Áp Dụng Tất Cả</button>
+            <button class="green" onclick="bulkAddPromptQuota()">➕ Cộng Lượt Hàng Loạt</button>
+          </div>
         </div>
-        <label class="field" style="margin-top:10px">Popup Title riêng<input id="t_ptitle" /></label>
-        <label class="field" style="margin-top:10px">Popup Body riêng<textarea id="t_pbody" rows="2"></textarea></label>
-        <div style="margin-top:14px"><button onclick="saveTenant()">Lưu Cấu Hình Web Con</button></div>
       </div>
+    </section>
+
+    <!-- TAB 2: DANH SACH KHACH HANG + DA TAC HANG LOAT -->
+    <section id="tab-customers" class="tab">
       <div class="card">
-        <h3 style="margin-top:0">Danh Sách Web Con (CTV) Đang Hoạt Động</h3>
+        <h3>
+          <span>👥 Danh Sách Khách Hàng Kích Hoạt DNS (<span id="custCount">0</span>)</span>
+          <div class="btn-row">
+            <select id="custFilter" style="width:auto" onchange="renderCustomers()">
+              <option value="all">Tất cả</option>
+              <option value="active">Đang bật</option>
+              <option value="off">Đã ngắt</option>
+            </select>
+            <input id="custSearch" placeholder="Tìm username, UID, CTV..." style="width:220px" oninput="renderCustomers()" />
+            <button class="secondary" onclick="selectAllCustomers(true)">Chọn tất cả</button>
+            <button class="secondary" onclick="selectAllCustomers(false)">Bỏ chọn</button>
+          </div>
+        </h3>
+
+        <div id="custBulkBar" class="bulk-bar">
+          <span style="font-weight:700;color:var(--gold)" id="bulkSelCount">Đã chọn 0 khách</span>
+          <button class="green" onclick="runCustBulk('enable_dns')">Bật DNS</button>
+          <button class="secondary" onclick="runCustBulk('disable_dns')">Ngắt DNS</button>
+          <button onclick="runCustBulkPrompt('extend_days')">+ Gia hạn ngày</button>
+          <button class="gold" onclick="runCustBulkPrompt('add_ai_quota')">+ Cộng lượt AI</button>
+          <button class="secondary" onclick="runCustBulk('enable_ai')">Bật AI</button>
+          <button class="secondary" onclick="runCustBulk('disable_ai')">Tắt AI</button>
+          <button class="secondary" onclick="runCustBulk('unlock_device')">Mở khóa thiết bị/link</button>
+          <button class="danger" onclick="runCustBulk('delete')">Xóa đã chọn</button>
+        </div>
+
+        <div id="custGrid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DUYET DON CTV2 -->
+    <section id="tab-ctv2orders" class="tab">
+      <div class="card">
+        <h3>
+          <span>🧾 Duyệt Đơn Hàng &amp; Xác Nhận Chuyển Khoản CTV Cấp 2</span>
+          <div class="btn-row">
+            <button class="secondary" onclick="seedDemoOrder()">+ Tạo đơn mẫu</button>
+            <button class="green" onclick="bulkOrders('approve')">✓ Duyệt tiền hàng loạt</button>
+            <button class="danger" onclick="bulkOrders('delete')">Xóa đã chọn</button>
+          </div>
+        </h3>
         <table>
-          <thead><tr><th>Tenant ID</th><th>Tên / Domain</th><th>Badge</th><th>Frame</th><th>Thao tác</th></tr></thead>
-          <tbody id="tenantTable"></tbody>
+          <thead><tr><th><input type="checkbox" onchange="toggleOrderChecks(this.checked)" style="width:16px" /></th><th>Mã Bill</th><th>CTV Cấp 2</th><th>Khách hàng</th><th>Gói cước</th><th>Số tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <tbody id="orderTable"></tbody>
         </table>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- TAB 5: CUSTOMERS & PROVISIONING -->
-  <section id="tab-customers" class="tab">
-    <div class="card">
-      <h3 style="margin-top:0">Cấp Cấu Hình 1 Chạm Cho Khách Hàng (iPhone DNS Only / Shadowrocket)</h3>
-      <div class="form-grid">
-        <label class="field">Link cài trực tiếp iPhone DNS (.mobileconfig)<input readonly id="provMobile" /></label>
-        <label class="field">DoH Endpoint VPS<input readonly id="provDoh" /></label>
-        <label class="field">Link Shadowrocket All-In-One (.conf)<input readonly id="provSr" /></label>
+    <!-- TAB 4: QUAN TRI CTV CAP 2 -->
+    <section id="tab-tenants" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Tạo / Cập Nhật Web Con (CTV Cấp 2)</h3>
+          <div class="form-grid">
+            <label class="field">Tenant ID (vd: staff_1)<input id="t_id" placeholder="staff_1" /></label>
+            <label class="field">Tên Web Con / CTV<input id="t_name" placeholder="Shop Locket CTV A" /></label>
+            <label class="field">Domain Web Con<input id="t_domain" placeholder="ctv1.domain.com" /></label>
+            <label class="field">API Key riêng<input id="t_key" placeholder="ctv_sec_..." /></label>
+            <label class="field">Badge Label riêng<input id="t_badge" placeholder="CTV VIP Gold" /></label>
+            <label class="field">Widget Frame riêng<input id="t_frame" placeholder="daily hoặc frame_id" /></label>
+            <label class="field">Quick Caption riêng<input id="t_qc" placeholder="Team CTV ✨" /></label>
+            <label class="field">AI Daily Quota riêng<input id="t_quota" type="number" value="25" /></label>
+          </div>
+          <label class="field" style="margin-top:10px">Popup Title riêng<input id="t_ptitle" /></label>
+          <label class="field" style="margin-top:10px">Popup Body riêng<textarea id="t_pbody" rows="2"></textarea></label>
+          <div style="margin-top:12px"><button onclick="saveTenant()">Lưu Cấu Hình Web Con</button></div>
+        </div>
+        <div class="card">
+          <h3>
+            <span>Danh Sách Web Con (Đa Tác CTV2)</span>
+            <div class="btn-row">
+              <button class="green" onclick="runTenantBulk('activate')">Kích hoạt chọn</button>
+              <button class="secondary" onclick="runTenantBulk('suspend')">Tạm khóa chọn</button>
+              <button class="danger" onclick="runTenantBulk('delete')">Xóa chọn</button>
+            </div>
+          </h3>
+          <table>
+            <thead><tr><th><input type="checkbox" onchange="toggleTenantChecks(this.checked)" style="width:16px" /></th><th>Tenant ID</th><th>Tên / Domain</th><th>Trạng thái</th><th>Badge / AI Quota</th><th>Xóa</th></tr></thead>
+            <tbody id="tenantTable"></tbody>
+          </table>
+        </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-top:10px">
-        Quản trị khách hàng, đơn hàng, thanh toán, giftcard, coupon, ticket và đối soát hoa hồng CTV được xử lý trực tiếp trên <b>ZicBoardV3 Admin / Staff / Manager Panel</b> (<code>/api/v3/admin/*</code> &amp; <code>/api/v3/staff/*</code>).
-      </p>
-    </div>
-  </section>
-</main>
+    </section>
+
+    <!-- TAB 5: PARTNER API KEYS -->
+    <section id="tab-partnerkeys" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <h3>🔑 Cấp API Key Đối Tác &amp; Phân Phối Lượt Kick</h3>
+          <div class="form-grid">
+            <label class="field">Tên đối tác / CTV<input id="pk_partner" placeholder="VD: DaiLyHCM" /></label>
+            <label class="field">Hạn mức lượt kick<input id="pk_quota" type="number" value="100" /></label>
+            <label class="field">Ghi chú<input id="pk_note" placeholder="Cấp gói sỉ 100 lượt" /></label>
+          </div>
+          <div style="margin-top:12px"><button onclick="createPartnerKey()">+ Tạo API Key Đối Tác</button></div>
+        </div>
+        <div class="card">
+          <h3>
+            <span>Danh Sách Partner API Keys (Đa Tác)</span>
+            <div class="btn-row">
+              <button class="green" onclick="bulkPartnerKeys('unlock')">Mở khóa</button>
+              <button class="secondary" onclick="bulkPartnerKeys('lock')">Khóa tức thì</button>
+              <button class="gold" onclick="bulkPartnerKeyTopup()">+ Nạp lượt</button>
+              <button class="danger" onclick="bulkPartnerKeys('delete')">Xóa</button>
+            </div>
+          </h3>
+          <table>
+            <thead><tr><th><input type="checkbox" onchange="togglePkChecks(this.checked)" style="width:16px" /></th><th>Đối tác</th><th>API Key</th><th>Lượt dùng</th><th>Trạng thái</th></tr></thead>
+            <tbody id="pkTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: AI PROMPT FILTERS (42 PROMPTS / 21 CATEGORIES) -->
+    <section id="tab-aiprompts" class="tab">
+      <div class="card">
+        <h3>
+          <span>🎨 Kho Filter AI Prompt (42 Preset Tuyển Chọn từ 21 Nhóm)</span>
+          <div class="btn-row">
+            <select id="promptCatFilter" style="width:auto" onchange="loadAIPrompts()"><option value="">Tất cả 21 nhóm</option></select>
+            <button class="green" onclick="toggleSelectedPrompts(true)">Bật đã chọn</button>
+            <button class="secondary" onclick="toggleSelectedPrompts(false)">Tắt đã chọn</button>
+          </div>
+        </h3>
+        <table>
+          <thead><tr><th><input type="checkbox" onchange="togglePromptChecks(this.checked)" style="width:16px" /></th><th>ID</th><th>Tên Filter</th><th>Nhóm</th><th>Trạng thái</th><th>Prompt AI</th></tr></thead>
+          <tbody id="promptTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 7: VIETQR & PAYOS + PACKAGES -->
+    <section id="tab-payments" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <h3>⚡ Liên Kết Cổng PayOS &amp; VietQR Tự Động</h3>
+          <div class="form-grid">
+            <label class="field">PAYOS CLIENT ID<input id="pm_client" /></label>
+            <label class="field">PAYOS API KEY<input id="pm_key" type="password" /></label>
+            <label class="field">PAYOS CHECKSUM KEY<input id="pm_checksum" type="password" /></label>
+            <label class="field">Mã Ngân Hàng VietQR<input id="pm_bank" placeholder="MB, VCB, TCB, ACB..." /></label>
+            <label class="field">Số Tài Khoản Nhận Tiền<input id="pm_accno" /></label>
+            <label class="field">Tên Chủ Tài Khoản (Không dấu)<input id="pm_accname" /></label>
+          </div>
+          <div style="margin-top:12px"><button onclick="savePaymentConfig()">💾 Lưu Cấu Hình Thanh Toán CTV</button></div>
+        </div>
+        <div class="card">
+          <h3>Link Cài Nhanh DoH / Shadowrocket Cho Khách</h3>
+          <div class="form-grid">
+            <label class="field">iPhone DNS (.mobileconfig)<input readonly id="provMobile" /></label>
+            <label class="field">DoH Gateway Endpoint<input readonly id="provDoh" /></label>
+            <label class="field">Shadowrocket .conf<input readonly id="provSr" /></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: THƯƠNG HIỆU & LIVE IPHONE BADGE PREVIEW -->
+    <section id="tab-brand" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <h3>⭐ Popup Badge Chào Mừng Locket Gold (White-Label)</h3>
+          <div class="switch-row">
+            <span>Bật Popup Badge Thương Hiệu Riêng</span>
+            <input type="checkbox" id="br_enabled" oninput="updateBadgePreview()" />
+          </div>
+          <div class="form-grid">
+            <label class="field">Tag Pill (Trên cùng)<input id="br_pill" oninput="updateBadgePreview()" /></label>
+            <label class="field">Chữ Nút Bấm<input id="br_btn" oninput="updateBadgePreview()" /></label>
+            <label class="field">Tiêu Đề Lớn<input id="br_sub" oninput="updateBadgePreview()" /></label>
+            <label class="field">Lời Chào Đậm Dưới Badge<input id="br_title" oninput="updateBadgePreview()" /></label>
+          </div>
+          <label class="field" style="margin-top:10px">Mô Tả Ngắn<textarea id="br_body" rows="2" oninput="updateBadgePreview()"></textarea></label>
+          <label class="field" style="margin-top:10px">Ảnh Badge URL (HTTPS)<input id="br_banner" oninput="updateBadgePreview()" /></label>
+          <div style="margin-top:12px"><button class="gold" onclick="saveBrandPopup()">💾 Lưu Cấu Hình Popup Badge</button></div>
+        </div>
+        <div class="card">
+          <h3>📱 Xem Trước Trên iPhone (Live Preview)</h3>
+          <div class="iphone-frame">
+            <div style="font-size:11px;color:#64748b;display:flex;justify-content:space-between;width:100%"><span>00:30</span><span>5G 🔋</span></div>
+            <div>
+              <div class="iphone-pill" id="pv_pill">LOCKET VIP SHOP</div>
+              <h2 style="font-size:20px;margin:12px 0 18px" id="pv_sub">Cấu hình đã sẵn sàng</h2>
+              <div class="iphone-badge-ring" style="margin:0 auto 14px"><img id="pv_img" src="" alt="" /></div>
+              <div style="font-weight:700;font-size:14px" id="pv_title">Chào mừng bạn đến với Locket Gold</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:6px" id="pv_body">Mở camera để chọn khung ảnh và sử dụng AI Filter.</div>
+            </div>
+            <button class="gold" style="width:100%;border-radius:999px;padding:10px" id="pv_btn">Xong</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 9: LOCKET SETTINGS & VN APPS -->
+    <section id="tab-locket" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <h3>⚙️ JayTeam Options · Web Mẹ Flags</h3>
+          <div class="toggle-row"><span>Huy hiệu Locket Gold</span><input type="checkbox" id="s_gold_badge_enabled" /></div>
+          <div class="toggle-row"><span>Camera AI Filter (Nano-Banana-2 / 42 Prompts)</span><input type="checkbox" id="s_ai_camera_enabled" /></div>
+          <div class="toggle-row"><span>Photobooth 4-Cut (Haru)</span><input type="checkbox" id="s_photobooth_enabled" /></div>
+          <div class="toggle-row"><span>Quay Video 60s 1080p</span><input type="checkbox" id="s_video_60s_enabled" /></div>
+          <div class="toggle-row"><span>Caption Dài &amp; Dynamic Captions</span><input type="checkbox" id="s_long_captions_enabled" /></div>
+          <div class="toggle-row"><span>Không Giới Hạn Bạn Bè</span><input type="checkbox" id="s_unlimited_friends" /></div>
+          <div class="toggle-row"><span>Khôi Phục Chuỗi (Streak Recovery)</span><input type="checkbox" id="s_streak_recovery" /></div>
+          <div class="toggle-row"><span>Gỡ Quảng Cáo &amp; Paywall</span><input type="checkbox" id="s_remove_ads" /></div>
+          <div class="toggle-row"><span>🎞️ Dazz Cam (12 Preset Phim/CCD)</span><input type="checkbox" id="s_dazz_cam_enabled" /></div>
+          <div class="toggle-row"><span>📍 RV Map (Review 1-5★ + Bản Đồ)</span><input type="checkbox" id="s_rv_map_enabled" /></div>
+          <div class="toggle-row"><span>🏷️ Tag Mention (@bạn bè &amp; Rollcall)</span><input type="checkbox" id="s_tag_mention_enabled" /></div>
+          <div class="toggle-row"><span>Ghép Khung WidgetKit 2048px PNG</span><input type="checkbox" id="s_widget_frame_enabled" /></div>
+          <div class="toggle-row"><span>Quick Caption Mặc Định</span><input type="checkbox" id="s_qc_enabled" /></div>
+          <div class="form-grid" style="margin-top:10px">
+            <label class="field">Loại Badge<select id="s_badge_type"><option value="locket_gold">locket_gold</option><option value="celebrity">celebrity</option><option value="custom">custom</option></select></label>
+            <label class="field">Nhãn Badge<input id="s_badge_label" /></label>
+            <label class="field">Chủ sở hữu Badge<input id="s_badge_owner" /></label>
+            <label class="field">Widget Frame Mặc Định<select id="s_widget_frame_id"><option value="daily">Xoay vòng mỗi ngày (daily)</option></select></label>
+            <label class="field">Độ phân giải PNG (px)<input id="s_widget_frame_size" type="number" value="2048" /></label>
+            <label class="field">Nội dung Quick Caption<input id="s_qc_text" /></label>
+          </div>
+          <div style="margin-top:12px"><button onclick="saveLocketSettings()">Lưu Locket Settings Toàn Hệ Thống</button></div>
+        </div>
+        <div class="card">
+          <h3>📱 App Giới Trẻ VN Tự Động Mở VIP Qua DNS</h3>
+          <div id="vnAppsGrid"></div>
+          <div style="margin-top:12px"><button onclick="saveLocketSettings()">Cập Nhật Danh Sách App VN</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 10: AIKO TELEMETRY & LIVE LOGS -->
+    <section id="tab-telemetry" class="tab">
+      <div class="grid-4">
+        <div class="card"><div class="kpi-label">Active Connections</div><div class="kpi-val" id="kpiActive">0</div><div class="kpi-sub" id="kpiOnlineIPs">0 IPs online</div></div>
+        <div class="card"><div class="kpi-label">Upload (Client → VPS)</div><div class="kpi-val" id="kpiUp">0 MB</div></div>
+        <div class="card"><div class="kpi-label">Download (VPS → Client)</div><div class="kpi-val" id="kpiDown">0 MB</div></div>
+        <div class="card"><div class="kpi-label">Cert Cache / Uptime</div><div class="kpi-val" id="kpiUptime">0s</div><div class="kpi-sub" id="kpiCerts">0 certs</div></div>
+      </div>
+      <div class="card">
+        <h3><span>Aiko Atomic Counters</span><button class="secondary" onclick="loadTelemetry()">Làm mới</button></h3>
+        <table><thead><tr><th>Service</th><th>Requests</th><th>Active</th><th>Errors</th><th>Tx</th><th>Rx</th></tr></thead><tbody id="svcTable"></tbody></table>
+      </div>
+      <div class="card">
+        <h3>
+          <span>Live Logs</span>
+          <div class="btn-row">
+            <select id="logService" style="width:auto"><option value="">Tất cả</option><option value="locket">locket</option><option value="revenuecat">revenuecat</option><option value="firebase">firebase</option><option value="spotify">spotify</option><option value="youtube">youtube</option><option value="wink">wink</option><option value="b612">b612</option></select>
+            <input id="logSearch" placeholder="Tìm IP/host/action..." style="width:200px" />
+            <button onclick="loadLogs()">Tải Logs</button>
+          </div>
+        </h3>
+        <div class="log-box"><table><thead><tr><th>Time</th><th>Svc</th><th>IP</th><th>Method</th><th>Host/Path</th><th>Action</th><th>Status</th><th>Latency</th></tr></thead><tbody id="logTable"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+</div>
 
 <div id="toast" class="toast"></div>
-<script>
-const API_BASE = '/proxy-admin-api';
-let currentPayload = null;
-
-const VN_APP_LABELS = {
-  wink: 'Wink (Video 4K / Làm đẹp)',
-  b612: 'B612 (Filter & VIP)',
-  meitu: 'Meitu / MeiTuXiuXiu VIP',
-  beautyplus: 'BeautyPlus VIP',
-  snow: 'SNOW VIP',
-  picsart: 'PicsArt Gold',
-  lightroom: 'Adobe Lightroom Mobile Pro',
-  soundcloud: 'SoundCloud Go+ (No Ads / HQ)',
-  truecaller: 'Truecaller Gold',
-  camscanner: 'CamScanner VIP',
-  alightmotion: 'AlightMotion Pro',
-  kinemaster: 'Kinemaster Pro'
-};
-
-document.getElementById('adminKey').value = localStorage.getItem('locketvps_admin_key') || '';
-const origin = window.location.origin;
-document.getElementById('provMobile').value = origin + '/LocketGold-VPS.mobileconfig';
-document.getElementById('provDoh').value = origin + '/dns-query';
-document.getElementById('provSr').value = origin + '/api/v3/client/locket/shadowrocket?token=<USER_TOKEN>';
-
-function saveKey() {
-  localStorage.setItem('locketvps_admin_key', document.getElementById('adminKey').value.trim());
-  toast('Đã lưu Admin Key');
-  refreshAll();
-}
-
-function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg; el.style.display = 'block';
-  setTimeout(() => { el.style.display = 'none'; }, 2400);
-}
-
-function headers() {
-  const k = localStorage.getItem('locketvps_admin_key') || '';
-  return k ? { 'X-Admin-Key': k, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
-}
-
-function fmtBytes(b) {
-  b = Number(b || 0);
-  if (b < 1024) return b + ' B';
-  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
-  if (b < 1073741824) return (b / 1048576).toFixed(2) + ' MB';
-  return (b / 1073741824).toFixed(2) + ' GB';
-}
-
-function switchTab(id, btn) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active');
-  btn.classList.add('active');
-}
-
-async function loadTelemetry() {
-  try {
-    const r = await fetch(API_BASE + '/telemetry', { headers: headers() });
-    const d = await r.json();
-    if (!d.ok) return;
-    const a = d.aiko || {};
-    document.getElementById('kpiActive').textContent = a.active_connections ?? 0;
-    document.getElementById('kpiOnlineIPs').textContent = (a.online_ips ?? 0) + ' IPs online';
-    document.getElementById('kpiUp').textContent = fmtBytes(a.total_bytes_up);
-    document.getElementById('kpiDown').textContent = fmtBytes(a.total_bytes_down);
-    document.getElementById('kpiUptime').textContent = (d.uptime_s ?? 0) + 's';
-    document.getElementById('kpiCerts').textContent = (d.cert_cache ?? 0) + ' leaf certs cached';
-    const svcs = a.services || {};
-    document.getElementById('svcTable').innerHTML = Object.entries(svcs).map(([k, v]) => `
-      <tr>
-        <td><span class="tag">${k}</span></td>
-        <td>${v.requests || 0}</td><td>${v.active || 0}</td>
-        <td>${v.errors || 0}</td><td>${fmtBytes(v.bytes_up)}</td><td>${fmtBytes(v.bytes_down)}</td>
-      </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">Chưa có lưu lượng</td></tr>';
-  } catch {}
-}
-
-async function loadLogs() {
-  try {
-    const svc = document.getElementById('logService').value;
-    const q = document.getElementById('logSearch').value;
-    const r = await fetch(`${API_BASE}/logs?service=${encodeURIComponent(svc)}&q=${encodeURIComponent(q)}&limit=150`, { headers: headers() });
-    const d = await r.json();
-    const rows = d.logs || [];
-    document.getElementById('logTable').innerHTML = rows.map(l => `
-      <tr>
-        <td style="white-space:nowrap">${(l.ts || '').replace('T', ' ').slice(0, 19)}</td>
-        <td><span class="tag">${l.service}</span></td>
-        <td>${l.ip}</td><td>${l.method}</td>
-        <td style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.host}${l.path}</td>
-        <td>${l.action}</td>
-        <td><span class="tag ${l.status >= 400 ? 'err' : 'ok'}">${l.status}</span></td>
-        <td>${l.latency_ms}ms</td>
-        <td>${fmtBytes(l.bytes_in)} / ${fmtBytes(l.bytes_out)}</td>
-      </tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted)">Chưa có log</td></tr>';
-  } catch {}
-}
-
-async function loadFrames() {
-  try {
-    const r = await fetch('/frames');
-    const d = await r.json();
-    const sel = document.getElementById('s_widget_frame_id');
-    (d.frames || []).forEach(f => {
-      const opt = document.createElement('option');
-      opt.value = f.id; opt.textContent = `${f.name} (${f.id})`;
-      sel.appendChild(opt);
-    });
-  } catch {}
-}
-
-async function loadSettings() {
-  try {
-    const r = await fetch(API_BASE + '/locket-settings', { headers: headers() });
-    const res = await r.json();
-    if (!res.ok) return;
-    currentPayload = res.data;
-    const g = res.data.global;
-    for (const k of ['gold_badge_enabled','ai_camera_enabled','photobooth_enabled','video_60s_enabled','long_captions_enabled','unlimited_friends','streak_recovery','remove_ads','dazz_cam_enabled','rv_map_enabled','tag_mention_enabled','widget_frame_enabled']) {
-      document.getElementById('s_' + k).checked = Boolean(g[k]);
-    }
-    const setBadge = (id, on) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.textContent = on ? 'ĐANG BẬT' : 'ĐANG TẮT';
-      el.className = 'tag ' + (on ? 'ok' : 'err');
-    };
-    setBadge('b_dazz', g.dazz_cam_enabled !== false);
-    setBadge('b_rv', g.rv_map_enabled !== false);
-    setBadge('b_tag', g.tag_mention_enabled !== false);
-    document.getElementById('s_popup_enabled').checked = Boolean(g.popup_welcome?.enabled);
-    document.getElementById('s_qc_enabled').checked = Boolean(g.quick_caption?.enabled);
-    document.getElementById('s_badge_type').value = g.badge_type || 'locket_gold';
-    document.getElementById('s_badge_label').value = g.badge_label || '';
-    document.getElementById('s_badge_owner').value = g.badge_owner || '';
-    document.getElementById('s_ai_daily_quota').value = g.ai_daily_quota || 25;
-    document.getElementById('s_widget_frame_id').value = g.widget_frame_id || 'daily';
-    document.getElementById('s_widget_frame_size').value = g.widget_frame_size || 2048;
-    document.getElementById('s_popup_title').value = g.popup_welcome?.title || '';
-    document.getElementById('s_popup_body').value = g.popup_welcome?.body || '';
-    document.getElementById('s_qc_text').value = g.quick_caption?.text || '';
-
-    const apps = g.enabled_vn_apps || {};
-    document.getElementById('vnAppsGrid').innerHTML = Object.entries(VN_APP_LABELS).map(([k, label]) => `
-      <div class="toggle-row">
-        <span>${label}</span>
-        <input type="checkbox" class="vn-app-chk" data-app="${k}" ${apps[k] !== false ? 'checked' : ''} />
-      </div>`).join('');
-
-    renderTenants(res.data.tenants || {});
-  } catch {}
-}
-
-async function saveLocketSettings() {
-  const g = currentPayload ? { ...currentPayload.global } : {};
-  for (const k of ['gold_badge_enabled','ai_camera_enabled','photobooth_enabled','video_60s_enabled','long_captions_enabled','unlimited_friends','streak_recovery','remove_ads','dazz_cam_enabled','rv_map_enabled','tag_mention_enabled','widget_frame_enabled']) {
-    g[k] = document.getElementById('s_' + k).checked;
-  }
-  g.badge_type = document.getElementById('s_badge_type').value;
-  g.badge_label = document.getElementById('s_badge_label').value;
-  g.badge_owner = document.getElementById('s_badge_owner').value;
-  g.ai_daily_quota = Number(document.getElementById('s_ai_daily_quota').value || 25);
-  g.widget_frame_id = document.getElementById('s_widget_frame_id').value;
-  g.widget_frame_size = Number(document.getElementById('s_widget_frame_size').value || 2048);
-  g.popup_welcome = {
-    ...(g.popup_welcome || {}),
-    enabled: document.getElementById('s_popup_enabled').checked,
-    title: document.getElementById('s_popup_title').value,
-    body: document.getElementById('s_popup_body').value
-  };
-  g.quick_caption = {
-    ...(g.quick_caption || {}),
-    enabled: document.getElementById('s_qc_enabled').checked,
-    text: document.getElementById('s_qc_text').value
-  };
-  g.enabled_vn_apps = {};
-  document.querySelectorAll('.vn-app-chk').forEach(el => { g.enabled_vn_apps[el.dataset.app] = el.checked; });
-
-  const r = await fetch(API_BASE + '/locket-settings', { method: 'POST', headers: headers(), body: JSON.stringify(g) });
-  if (r.ok) { toast('Đã lưu cấu hình Locket & VN Apps'); loadSettings(); } else { toast('Lỗi lưu cấu hình'); }
-}
-
-function renderTenants(tenants) {
-  document.getElementById('tenantTable').innerHTML = Object.values(tenants).map(t => `
-    <tr>
-      <td><b>${t.tenant_id}</b></td>
-      <td>${t.name || ''}<div style="font-size:11px;color:var(--muted)">${t.domain || ''}</div></td>
-      <td>${t.badge_label || '-'}</td>
-      <td>${t.widget_frame_id || 'daily'}</td>
-      <td><button class="danger" onclick="deleteTenant('${t.tenant_id}')">Xóa</button></td>
-    </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted)">Chưa có Web Con (CTV)</td></tr>';
-}
-
-async function saveTenant() {
-  const t = {
-    tenant_id: document.getElementById('t_id').value.trim(),
-    name: document.getElementById('t_name').value.trim(),
-    domain: document.getElementById('t_domain').value.trim(),
-    api_key: document.getElementById('t_key').value.trim(),
-    active: true,
-    badge_label: document.getElementById('t_badge').value.trim(),
-    widget_frame_id: document.getElementById('t_frame').value.trim(),
-    quick_caption_text: document.getElementById('t_qc').value.trim(),
-    ai_daily_quota: Number(document.getElementById('t_quota').value || 25),
-    popup_title: document.getElementById('t_ptitle').value.trim(),
-    popup_body: document.getElementById('t_pbody').value.trim()
-  };
-  const r = await fetch(API_BASE + '/ctv-tenants', { method: 'POST', headers: headers(), body: JSON.stringify(t) });
-  if (r.ok) { toast('Đã lưu Web Con (CTV)'); loadSettings(); } else { toast('Lỗi lưu CTV'); }
-}
-
-async function deleteTenant(id) {
-  await fetch(API_BASE + '/ctv-tenants?tenant_id=' + encodeURIComponent(id), { method: 'DELETE', headers: headers() });
-  toast('Đã xóa tenant ' + id);
-  loadSettings();
-}
-
-function refreshAll() { loadTelemetry(); loadLogs(); loadSettings(); }
-loadFrames().then(refreshAll);
-setInterval(() => {
-  loadTelemetry();
-  if (document.getElementById('autoLogs').checked) loadLogs();
-}, 3000);
-</script>
+<script src="app.js"></script>
 </body>
 </html>

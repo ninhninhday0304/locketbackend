@@ -165,6 +165,49 @@ if (stripos($_SERVER["REQUEST_URI"] ?? "", "getFilters") !== false && !headers_s
 }
 
 require_once __DIR__ . '/filter_trace.php';
+if (file_exists(__DIR__ . '/ai_prompts_catalog.php')) {
+    require_once __DIR__ . '/ai_prompts_catalog.php';
+}
+
+if (!function_exists('resolveCkeyRuntimeConfig')) {
+    function resolveCkeyRuntimeConfig(): array {
+        $envKey = trim((string) (getenv('XAH_API_KEY') ?: getenv('CKEY_API_KEY') ?: ($_ENV['XAH_API_KEY'] ?? $_ENV['CKEY_API_KEY'] ?? $_SERVER['XAH_API_KEY'] ?? $_SERVER['CKEY_API_KEY'] ?? '')));
+        $envUrl = trim((string) (getenv('XAH_API_URL') ?: ($_ENV['XAH_API_URL'] ?? 'https://api.xah.io/v1/images/generations'))) ?: 'https://api.xah.io/v1/images/generations';
+        $cfg = [
+            'enabled'  => true,
+            'api_key'  => $envKey,
+            'endpoint' => $envUrl,
+            'model'    => 'wowztools/Nano-Banana-2',
+        ];
+        $candidates = array_filter([
+            trim((string) (getenv('LOCKET_SETTINGS_FILE') ?: '')),
+            '/app/data/locket_settings.json',
+            __DIR__ . '/../../data/locket_settings.json',
+        ]);
+        foreach ($candidates as $path) {
+            if (!@is_file($path)) continue;
+            $raw = @file_get_contents($path);
+            if (!is_string($raw) || trim($raw) === '') continue;
+            $decoded = @json_decode($raw, true);
+            $ck = $decoded['global']['ckey_config'] ?? null;
+            if (!is_array($ck)) break;
+            if (array_key_exists('enabled', $ck)) {
+                $cfg['enabled'] = (bool) $ck['enabled'];
+            }
+            if (!empty($ck['api_key']) && is_string($ck['api_key'])) {
+                $cfg['api_key'] = trim($ck['api_key']);
+            }
+            if (!empty($ck['endpoint']) && is_string($ck['endpoint'])) {
+                $cfg['endpoint'] = trim($ck['endpoint']);
+            }
+            if (!empty($ck['model']) && is_string($ck['model'])) {
+                $cfg['model'] = trim($ck['model']);
+            }
+            break;
+        }
+        return $cfg;
+    }
+}
 
 /**
  * [CKEY AI GENERATION ENGINE - NANO-BANANA-2 TRUE IMAGE-TO-IMAGE INPAINTING]
@@ -173,7 +216,7 @@ require_once __DIR__ . '/filter_trace.php';
  * Model: wowztools/Nano-Banana-2 (Only)
  */
 function callCkeyGeminiFilter($imageInput, $filterId, $userPrompt = '') {
-    global $FILTER_PROMPTS_MAP, $jwtUid, $clientIp;
+    global $FILTER_SYSTEM_PREFIX, $FILTER_PROMPTS_MAP, $jwtUid, $clientIp;
     @set_time_limit(180);
     @ini_set('max_execution_time', '180');
     @ini_set('default_socket_timeout', '70');
@@ -302,7 +345,16 @@ function callCkeyGeminiFilter($imageInput, $filterId, $userPrompt = '') {
     }
 
     // 5. Gửi request đến CKEY với đúng model wowztools/Nano-Banana-2 VÀ TRUYỀN ẢNH GỐC ('image' => $dataUri)
-    $ckeyApiKey = trim((string) (getenv('XAH_API_KEY') ?: getenv('CKEY_API_KEY') ?: ($_ENV['XAH_API_KEY'] ?? $_ENV['CKEY_API_KEY'] ?? $_SERVER['XAH_API_KEY'] ?? $_SERVER['CKEY_API_KEY'] ?? '')));
+    $ckeyRuntime = resolveCkeyRuntimeConfig();
+    if (!$ckeyRuntime['enabled']) {
+        @file_put_contents(
+            __DIR__ . '/ckey_debug.log',
+            date('[Y-m-d H:i:s] ') . "I2I Filter: $filterId | SKIP: CKey stream disabled in Admin Panel\n",
+            FILE_APPEND
+        );
+        return null;
+    }
+    $ckeyApiKey = $ckeyRuntime['api_key'];
     if ($ckeyApiKey === '') {
         @file_put_contents(
             __DIR__ . '/ckey_debug.log',
@@ -312,10 +364,11 @@ function callCkeyGeminiFilter($imageInput, $filterId, $userPrompt = '') {
         error_log('[ai_filter_handler] CKEY_API_KEY is missing; refusing to call CKEY API');
         return null;
     }
-    $ckeyUrl = trim((string) (getenv('XAH_API_URL') ?: ($_ENV['XAH_API_URL'] ?? 'https://api.xah.io/v1/images/generations'))) ?: 'https://api.xah.io/v1/images/generations';
+    $ckeyUrl = $ckeyRuntime['endpoint'];
+    $ckeyModel = $ckeyRuntime['model'] ?: 'wowztools/Nano-Banana-2';
 
     $payload = [
-        'model'  => 'wowztools/Nano-Banana-2',
+        'model'  => $ckeyModel,
         'prompt' => $fullPrompt,
         'image'  => $dataUri
     ];

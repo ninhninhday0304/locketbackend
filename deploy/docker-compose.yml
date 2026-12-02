@@ -40,9 +40,11 @@ services:
     environment:
       - XAH_API_KEY=${XAH_API_KEY:-}
       - CKEY_API_KEY=${CKEY_API_KEY:-${XAH_API_KEY:-}}
+      - LOCKET_SETTINGS_FILE=/app/data/locket_settings.json
     volumes:
       - ../Locket_Camera_Engine/Locket_Camera_Engine:/var/www/ai-engine
       - ai_uploads:/var/www/ai-engine/uploads
+      - locket_data:/app/data:ro
     networks:
       - locket_net
 

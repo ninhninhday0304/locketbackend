@@ -20,10 +20,91 @@ type QuickCaptionConfig struct {
 
 // PopupWelcomeConfig controls the first-open Locket Gold welcome popup.
 type PopupWelcomeConfig struct {
-	Enabled   bool   `json:"enabled"`
-	Title     string `json:"title"`
-	Body      string `json:"body"`
-	BannerURL string `json:"banner_url"`
+	Enabled        bool   `json:"enabled"`
+	TagPill        string `json:"tag_pill,omitempty"`
+	Title          string `json:"title"`
+	Body           string `json:"body"`
+	Subtitle       string `json:"subtitle,omitempty"`
+	ButtonText     string `json:"button_text,omitempty"`
+	BannerURL      string `json:"banner_url"`
+	BadgeZoom      int    `json:"badge_zoom,omitempty"`
+	BadgeRadius    int    `json:"badge_radius,omitempty"`
+	BadgeOffsetX   int    `json:"badge_offset_x,omitempty"`
+	BadgeOffsetY   int    `json:"badge_offset_y,omitempty"`
+	TitleWidthCh   int    `json:"title_width_ch,omitempty"`
+	BodyWidthCh    int    `json:"body_width_ch,omitempty"`
+	AutoWrapIphone bool   `json:"auto_wrap_iphone,omitempty"`
+}
+
+// CKeyConfig stores Admin-managed api.xah.io (C-Key) credentials & AI quota policy.
+type CKeyConfig struct {
+	Enabled         bool   `json:"enabled"`
+	APIKey          string `json:"api_key,omitempty"`
+	Endpoint        string `json:"endpoint"`
+	Model           string `json:"model"`
+	ResetMode       string `json:"reset_mode"` // daily_00 | total
+	DailyLimit      int    `json:"daily_limit"`
+	TotalAIShots    int    `json:"total_ai_shots"`
+	TodayAIShots    int    `json:"today_ai_shots"`
+	LastCheckStatus string `json:"last_check_status,omitempty"`
+	LastCheckAt     string `json:"last_check_at,omitempty"`
+}
+
+// WhiteLabelPaymentConfig holds CTV VietQR & PayOS payment settings.
+type WhiteLabelPaymentConfig struct {
+	PayOSClientID    string `json:"payos_client_id,omitempty"`
+	PayOSAPIKey      string `json:"payos_api_key,omitempty"`
+	PayOSChecksumKey string `json:"payos_checksum_key,omitempty"`
+	BankCode         string `json:"bank_code,omitempty"`
+	BankAccountNo    string `json:"bank_account_no,omitempty"`
+	BankAccountName  string `json:"bank_account_name,omitempty"`
+}
+
+// ProvisionedCustomer represents a managed DNS / Locket Gold customer record.
+type ProvisionedCustomer struct {
+	CustomerID     string `json:"customer_id"`
+	Username       string `json:"username"`
+	UID            string `json:"uid"`
+	TenantID       string `json:"tenant_id"`
+	PlanName       string `json:"plan_name"`
+	DNSType        string `json:"dns_type"` // 4in1 | locket_only | all_in
+	Active         bool   `json:"active"`
+	AIEnabled      bool   `json:"ai_enabled"`
+	AIUsed         int    `json:"ai_used"`
+	AILimit        int    `json:"ai_limit"` // 0 = unlimited
+	AIMode         string `json:"ai_mode"`  // daily_00 | total
+	DeviceLocked   bool   `json:"device_locked"`
+	DownloadLocked bool   `json:"download_locked"`
+	ExpiresAt      string `json:"expires_at"`
+	DNSURL         string `json:"dns_url"`
+	PriceVND       int64  `json:"price_vnd"`
+	CreatedAt      string `json:"created_at"`
+	UpdatedAt      string `json:"updated_at"`
+}
+
+// PartnerAPIKey represents an issued downstream reseller API key & kick quota.
+type PartnerAPIKey struct {
+	KeyID     string `json:"key_id"`
+	Partner   string `json:"partner"`
+	Token     string `json:"token"`
+	Active    bool   `json:"active"`
+	QuotaMax  int    `json:"quota_max"`
+	QuotaUsed int    `json:"quota_used"`
+	Note      string `json:"note"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+// CTV2OrderRecord represents a downstream CTV2 transfer order awaiting verification.
+type CTV2OrderRecord struct {
+	BillCode   string `json:"bill_code"`
+	CTVName    string `json:"ctv_name"`
+	Customer   string `json:"customer"`
+	PlanName   string `json:"plan_name"`
+	AmountVND  int64  `json:"amount_vnd"`
+	Status     string `json:"status"` // pending | paid | unpaid
+	CreatedAt  string `json:"created_at"`
+	UpdatedAt  string `json:"updated_at"`
 }
 
 // GlobalLocketSettings holds all JayTeam-style Locket Feature Flags + VN App toggles (Web Mẹ).
@@ -48,10 +129,13 @@ type GlobalLocketSettings struct {
 	WidgetFrameEnabled  bool               `json:"widget_frame_enabled"`
 	WidgetFrameID       string             `json:"widget_frame_id"`
 	WidgetFrameSize     int                `json:"widget_frame_size"`
-	QuickCaption        QuickCaptionConfig `json:"quick_caption"`
-	PopupWelcome        PopupWelcomeConfig `json:"popup_welcome"`
-	EnabledVNApps       map[string]bool    `json:"enabled_vn_apps"`
-	UpdatedAt           string             `json:"updated_at"`
+	QuickCaption        QuickCaptionConfig      `json:"quick_caption"`
+	PopupWelcome        PopupWelcomeConfig      `json:"popup_welcome"`
+	CKey                CKeyConfig              `json:"ckey_config"`
+	PaymentConfig       WhiteLabelPaymentConfig `json:"payment_config"`
+	DisabledAIPrompts   map[string]bool         `json:"disabled_ai_prompts,omitempty"`
+	EnabledVNApps       map[string]bool         `json:"enabled_vn_apps"`
+	UpdatedAt           string                  `json:"updated_at"`
 }
 
 // CTVTenantConfig represents a child reseller site (Web Con / CTV) overriding branding & Locket flags.
@@ -79,8 +163,11 @@ type CTVTenantConfig struct {
 
 // SettingsPayload is persisted atomically on disk for Web Mẹ & Web Con management.
 type SettingsPayload struct {
-	Global  GlobalLocketSettings       `json:"global"`
-	Tenants map[string]CTVTenantConfig `json:"tenants"`
+	Global      GlobalLocketSettings           `json:"global"`
+	Tenants     map[string]CTVTenantConfig     `json:"tenants"`
+	Customers   map[string]ProvisionedCustomer `json:"customers"`
+	PartnerKeys map[string]PartnerAPIKey       `json:"partner_keys"`
+	CTV2Orders  map[string]CTV2OrderRecord     `json:"ctv2_orders"`
 }
 
 // LocketSettingsStore manages thread-safe runtime Locket settings and CTV tenants.
@@ -125,8 +212,23 @@ func DefaultLocketSettings() SettingsPayload {
 				Enabled:   true,
 				Title:     "LocketVPS Gold 💛",
 				Body:      "Kích hoạt Locket Gold, AI Filter, Photobooth, Khung Widget 2048px & App VIP thành công.",
-				BannerURL: "https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main/assets/welcome_banner_wide.jpg",
+				BannerURL:      "https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main/assets/welcome_banner_wide.jpg",
+				TagPill:        "LOCKET VIP SHOP",
+				Subtitle:       "Cấu hình đã sẵn sàng",
+				ButtonText:     "Xong",
+				BadgeZoom:      100,
+				TitleWidthCh:   18,
+				BodyWidthCh:    25,
+				AutoWrapIphone: true,
 			},
+			CKey: CKeyConfig{
+				Enabled:    true,
+				Endpoint:   "https://api.xah.io/v1/images/generations",
+				Model:      "wowztools/Nano-Banana-2",
+				ResetMode:  "daily_00",
+				DailyLimit: 0,
+			},
+			DisabledAIPrompts: map[string]bool{},
 			EnabledVNApps: map[string]bool{
 				"wink":         true,
 				"b612":         true,
@@ -143,7 +245,10 @@ func DefaultLocketSettings() SettingsPayload {
 			},
 			UpdatedAt: time.Now().UTC().Format(time.RFC3339),
 		},
-		Tenants: map[string]CTVTenantConfig{},
+		Tenants:     map[string]CTVTenantConfig{},
+		Customers:   map[string]ProvisionedCustomer{},
+		PartnerKeys: map[string]PartnerAPIKey{},
+		CTV2Orders:  map[string]CTV2OrderRecord{},
 	}
 }
 
@@ -161,6 +266,18 @@ func NewLocketSettingsStore(filePath string) *LocketSettingsStore {
 		if json.Unmarshal(raw, &parsed) == nil {
 			if parsed.Tenants == nil {
 				parsed.Tenants = map[string]CTVTenantConfig{}
+			}
+			if parsed.Customers == nil {
+				parsed.Customers = map[string]ProvisionedCustomer{}
+			}
+			if parsed.PartnerKeys == nil {
+				parsed.PartnerKeys = map[string]PartnerAPIKey{}
+			}
+			if parsed.CTV2Orders == nil {
+				parsed.CTV2Orders = map[string]CTV2OrderRecord{}
+			}
+			if parsed.Global.DisabledAIPrompts == nil {
+				parsed.Global.DisabledAIPrompts = map[string]bool{}
 			}
 			if parsed.Global.EnabledVNApps == nil {
 				parsed.Global.EnabledVNApps = DefaultLocketSettings().Global.EnabledVNApps
@@ -181,11 +298,31 @@ func (s *LocketSettingsStore) Snapshot() SettingsPayload {
 		apps[k] = v
 	}
 	out.Global.EnabledVNApps = apps
+	disabledPrompts := make(map[string]bool, len(s.data.Global.DisabledAIPrompts))
+	for k, v := range s.data.Global.DisabledAIPrompts {
+		disabledPrompts[k] = v
+	}
+	out.Global.DisabledAIPrompts = disabledPrompts
 	tenants := make(map[string]CTVTenantConfig, len(s.data.Tenants))
 	for k, v := range s.data.Tenants {
 		tenants[k] = v
 	}
 	out.Tenants = tenants
+	custs := make(map[string]ProvisionedCustomer, len(s.data.Customers))
+	for k, v := range s.data.Customers {
+		custs[k] = v
+	}
+	out.Customers = custs
+	pkeys := make(map[string]PartnerAPIKey, len(s.data.PartnerKeys))
+	for k, v := range s.data.PartnerKeys {
+		pkeys[k] = v
+	}
+	out.PartnerKeys = pkeys
+	orders := make(map[string]CTV2OrderRecord, len(s.data.CTV2Orders))
+	for k, v := range s.data.CTV2Orders {
+		orders[k] = v
+	}
+	out.CTV2Orders = orders
 	return out
 }
 
@@ -198,6 +335,28 @@ func (s *LocketSettingsStore) UpdateGlobal(g GlobalLocketSettings) error {
 	}
 	if g.EnabledVNApps == nil {
 		g.EnabledVNApps = s.data.Global.EnabledVNApps
+	}
+	if g.DisabledAIPrompts == nil {
+		g.DisabledAIPrompts = s.data.Global.DisabledAIPrompts
+	}
+	// Preserve stored CKey API key when payload sends empty or masked placeholder.
+	if strings.TrimSpace(g.CKey.APIKey) == "" || strings.Contains(g.CKey.APIKey, "•") {
+		g.CKey.APIKey = s.data.Global.CKey.APIKey
+	}
+	if g.CKey.Endpoint == "" {
+		g.CKey.Endpoint = s.data.Global.CKey.Endpoint
+	}
+	if g.CKey.Model == "" {
+		g.CKey.Model = s.data.Global.CKey.Model
+	}
+	if g.CKey.ResetMode == "" {
+		g.CKey.ResetMode = s.data.Global.CKey.ResetMode
+	}
+	if g.CKey.TotalAIShots == 0 && s.data.Global.CKey.TotalAIShots > 0 {
+		g.CKey.TotalAIShots = s.data.Global.CKey.TotalAIShots
+	}
+	if g.CKey.TodayAIShots == 0 && s.data.Global.CKey.TodayAIShots > 0 {
+		g.CKey.TodayAIShots = s.data.Global.CKey.TodayAIShots
 	}
 	g.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 	s.data.Global = g

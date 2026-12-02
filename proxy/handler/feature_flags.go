@@ -42,6 +42,10 @@ func ApplyFeatureFlagsToRCEntries(entries map[string]any, settings *GlobalLocket
 	}
 
 	// 1. Dazz Cam
+	aiOn := true
+	if settings != nil {
+		aiOn = settings.AICameraEnabled
+	}
 	if dazzOn {
 		entries["dazz_cam_enabled"] = "true"
 		entries["dazz_cam"] = "true"
@@ -53,8 +57,14 @@ func ApplyFeatureFlagsToRCEntries(entries map[string]any, settings *GlobalLocket
 		entries["dazz_cam"] = "false"
 	}
 	if rawCfg, ok := entries["camera_filter_config"].(string); ok && rawCfg != "" {
-		entries["camera_filter_config"] = mutateCameraFilterDazz(rawCfg, dazzOn)
-		entries["celebrity_filter_config"] = `{"celebrityUid":"locket_admin_custom","cameraFilterConfig":` + entries["camera_filter_config"].(string) + `}`
+		var disabledPrompts map[string]bool
+		if settings != nil {
+			disabledPrompts = settings.DisabledAIPrompts
+		}
+		mutatedCfg := mutateCameraFilterDazz(rawCfg, dazzOn)
+		mutatedCfg = mutateCameraFilterAIPrompts(mutatedCfg, aiOn, disabledPrompts)
+		entries["camera_filter_config"] = mutatedCfg
+		entries["celebrity_filter_config"] = `{"celebrityUid":"locket_admin_custom","cameraFilterConfig":` + mutatedCfg + `}`
 	}
 
 	// 2. RV Map (Review + Map)
@@ -188,6 +198,114 @@ func mutateCameraFilterDazz(rawJSON string, enabled bool) string {
 			}
 			g["filter_ids"] = filterOutPrefix(toStringSlice(g["filter_ids"]), "dazz")
 			g["filterIds"] = filterOutPrefix(toStringSlice(g["filterIds"]), "dazz")
+			filteredGroups = append(filteredGroups, g)
+		}
+		cfg["filterGroups"] = filteredGroups
+	}
+
+	out, err := json.Marshal(cfg)
+	if err != nil {
+		return rawJSON
+	}
+	return string(out)
+}
+
+func mutateCameraFilterAIPrompts(rawJSON string, enabled bool, disabled map[string]bool) string {
+	var cfg map[string]any
+	if err := json.Unmarshal([]byte(rawJSON), &cfg); err != nil || cfg == nil {
+		return rawJSON
+	}
+
+	if enabled {
+		aiIDs := make([]string, 0, len(curatedAIPromptPresets))
+		for _, p := range curatedAIPromptPresets {
+			if disabled[p.ID] {
+				continue
+			}
+			aiIDs = append(aiIDs, p.ID)
+		}
+		for _, listKey := range []string{"pickerFilters", "picker_filters"} {
+			cfg[listKey] = mergeUniqueStrings(toStringSlice(cfg[listKey]), aiIDs)
+		}
+		existingRemote := toMapSlice(cfg["remoteFilters"])
+		have := map[string]bool{}
+		for _, item := range existingRemote {
+			if id, _ := item["id"].(string); id != "" {
+				have[strings.ToLower(id)] = true
+			}
+		}
+		for _, p := range curatedAIPromptPresets {
+			if disabled[p.ID] || have[p.ID] {
+				continue
+			}
+			existingRemote = append(existingRemote, map[string]any{
+				"id":                  p.ID,
+				"uid":                 p.ID,
+				"name":                p.Name,
+				"title":               map[string]string{"en": p.Name, "vi": p.Name},
+				"prompt":              p.Prompt,
+				"style":               "ai_prompt",
+				"filterType":          "filter",
+				"category":            p.Category,
+				"colors":              p.Colors,
+				"captureButtonColors": p.Colors,
+				"textColor":           "#FFFFFF",
+				"icon":                map[string]any{"sfSymbol": p.Symbol, "symbol": p.Symbol, "emoji": p.Emoji},
+				"requires_gold":       false,
+				"requiresGold":        false,
+				"is_gold":             false,
+				"unlocked":            true,
+				"is_unlocked":         true,
+				"free":                true,
+				"allowsTryFilter":     true,
+			})
+		}
+		cfg["remoteFilters"] = existingRemote
+
+		groups := toMapSlice(cfg["filterGroups"])
+		hasGroup := false
+		for _, g := range groups {
+			if id, _ := g["id"].(string); id == "group_ai_prompts" {
+				hasGroup = true
+				break
+			}
+		}
+		if !hasGroup {
+			groups = append(groups, map[string]any{
+				"id":            "group_ai_prompts",
+				"title":         map[string]string{"vi": "AI Prompts ✨", "en": "AI Prompts ✨"},
+				"name":          map[string]string{"vi": "AI Prompts ✨", "en": "AI Prompts ✨"},
+				"filter_ids":    aiIDs,
+				"filterIds":     aiIDs,
+				"requires_gold": false,
+				"requiresGold":  false,
+				"unlocked":      true,
+				"free":          true,
+			})
+		}
+		cfg["filterGroups"] = groups
+	} else {
+		for _, listKey := range []string{"pickerFilters", "picker_filters"} {
+			cfg[listKey] = filterOutPrefix(toStringSlice(cfg[listKey]), "ai_")
+		}
+		filteredRemote := make([]map[string]any, 0)
+		for _, item := range toMapSlice(cfg["remoteFilters"]) {
+			id, _ := item["id"].(string)
+			if strings.HasPrefix(strings.ToLower(id), "ai_") {
+				continue
+			}
+			filteredRemote = append(filteredRemote, item)
+		}
+		cfg["remoteFilters"] = filteredRemote
+
+		filteredGroups := make([]map[string]any, 0)
+		for _, g := range toMapSlice(cfg["filterGroups"]) {
+			id, _ := g["id"].(string)
+			if id == "group_ai_prompts" {
+				continue
+			}
+			g["filter_ids"] = filterOutPrefix(toStringSlice(g["filter_ids"]), "ai_")
+			g["filterIds"] = filterOutPrefix(toStringSlice(g["filterIds"]), "ai_")
 			filteredGroups = append(filteredGroups, g)
 		}
 		cfg["filterGroups"] = filteredGroups

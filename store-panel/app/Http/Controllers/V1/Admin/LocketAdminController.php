@@ -80,6 +80,17 @@ class LocketAdminController extends Controller
         return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
     }
 
+    public function forwardProxy(Request $request, string $subpath)
+    {
+        $clean = ltrim($subpath, '/');
+        $res = $this->proxyClient()->request($request->method(), '/admin/api/' . $clean, [
+            'headers' => array_merge($this->proxyHeaders(), ['Content-Type' => 'application/json']),
+            'query'   => $request->query(),
+            'body'    => $request->getContent(),
+        ]);
+        return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
+    }
+
     /**
      * Unified V2Board-style Customer & CTV overview for Master Admin (Web Mẹ).
      */

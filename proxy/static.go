@@ -231,7 +231,7 @@ func (s *proxyServer) newStaticHandler() http.Handler {
 		if r.Method == http.MethodGet {
 			writeJSON(w, map[string]any{
 				"ok":   true,
-				"data": s.settings.Snapshot(),
+				"data": s.settings.SanitizedSnapshot(),
 			})
 			return
 		}
@@ -250,11 +250,13 @@ func (s *proxyServer) newStaticHandler() http.Handler {
 				writeJSONStatus(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
 				return
 			}
-			writeJSON(w, map[string]any{"ok": true, "data": s.settings.Snapshot()})
+			writeJSON(w, map[string]any{"ok": true, "data": s.settings.SanitizedSnapshot()})
 			return
 		}
 		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 	}))
+
+	s.registerAdminExtendedRoutes(mux)
 
 	mux.HandleFunc("/admin/api/ctv-tenants", s.withAdminAuth(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
