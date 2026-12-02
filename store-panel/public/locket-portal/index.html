@@ -76,9 +76,14 @@
     <div class="row" style="margin-bottom:12px">
       <a class="btn" id="btnMobileconfig" href="#" target="_blank">📲 Tải Cấu Hình iPhone (.mobileconfig)</a>
       <button class="sec" onclick="copyText('mcUrl', 'Đã copy Link Cài iPhone')">📋 Copy Link Cài iPhone</button>
+      <button class="sec" onclick="showPortalQR()">📱 Tạo QR Cài iPhone</button>
       <button class="sec" onclick="copyText('dohUrl', 'Đã copy DoH URL')">🔗 Copy Link DoH</button>
       <a class="btn sec" id="btnShadowrocket" href="#" target="_blank">🚀 Tải Shadowrocket (.conf)</a>
       <a class="btn warn" id="btnTopup" href="/topup" target="_blank">⚡ Nạp Thêm Lượt AI</a>
+    </div>
+    <div id="portalQrBox" style="display:none;margin-bottom:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);text-align:center">
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px">📱 Dùng Camera iPhone khác quét mã QR để mở link cài</div>
+      <div id="portalQrSvg" style="display:inline-block;padding:8px;background:#fff;border-radius:10px;border:1px solid var(--line)"></div>
     </div>
     <div class="grid-2">
       <div>
@@ -107,7 +112,15 @@
   </div>
 </div>
 <div id="toast" class="toast"></div>
+<script src="qr.js"></script>
 <script>
+function showPortalQR() {
+  const url = document.getElementById('mcUrl').value || '';
+  if (!url) return toast('Chưa có link cài iPhone');
+  const box = document.getElementById('portalQrBox');
+  document.getElementById('portalQrSvg').innerHTML = window.buildLocketQRSvg(url, 220);
+  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
 const authToken = new URLSearchParams(location.search).get('auth_data') || localStorage.getItem('auth_data') || '';
 document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || localStorage.getItem('admin-theme') || 'light');
 

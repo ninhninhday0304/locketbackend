@@ -302,25 +302,30 @@ func (s *proxyServer) newStaticHandler() http.Handler {
 	s.registerTopupAndPartnerRoutes(mux)
 
 	serveMobileConfig := func(w http.ResponseWriter, r *http.Request) {
+		clientIP := handler.ClientIPFromRequest(r)
 		if s.shield != nil {
 			var active int64
 			if s.aiko != nil {
 				active = s.aiko.TotalActiveConns()
 			}
-			if ok, reason := s.shield.Allow(handler.ClientIP(r.RemoteAddr), active); !ok {
+			if ok, reason := s.shield.Allow(clientIP, active); !ok {
 				handler.WriteAikoBlocked(w, reason)
 				return
 			}
 		}
-		if !s.staticLimiter.Allow(handler.ClientIP(r.RemoteAddr)) {
+		if !s.staticLimiter.Allow(clientIP) {
 			if s.shield != nil {
-				s.shield.RecordStrike(handler.ClientIP(r.RemoteAddr), "static_rate_limit")
+				s.shield.RecordStrike(clientIP, "static_rate_limit")
 			}
 			writeStaticRateLimited(w)
 			return
 		}
 		tenant := strings.TrimSpace(r.URL.Query().Get("tenant"))
 		dohURL := s.cfg.DoHURL
+		if (strings.HasPrefix(strings.ToLower(dohURL), "http://") || strings.Contains(dohURL, "127.0.0.1") || strings.Contains(dohURL, "localhost")) &&
+			r.Host != "" && !strings.Contains(r.Host, "127.0.0.1") && !strings.Contains(r.Host, "localhost") {
+			dohURL = "https://" + r.Host + "/dns-query"
+		}
 		if tenant != "" {
 			dohURL = strings.TrimRight(dohURL, "/") + "/" + tenant
 		}

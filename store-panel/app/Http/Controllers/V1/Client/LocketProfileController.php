@@ -38,15 +38,18 @@ class LocketProfileController extends Controller
 
         $domains = [
             'api.revenuecat.com',
+            'revenuecat.com',
             'api.rc-backup.com',
             'rev.cat',
             'firebaseremoteconfig.googleapis.com',
             'firebaseremoteconfig.google.com',
             'www.remoteconfig.googleapis.com',
+            'remoteconfig.googleapis.com',
             'firebaseremoteconfigrealtime.googleapis.com',
             'api.locketcamera.com',
             'cdn.locketcamera.com',
             'public.locketcamera.com',
+            'locketcamera.com',
             'locket.camera',
             'us-central1-locket-4252a.cloudfunctions.net',
             'firebasestorage.googleapis.com',

@@ -133,6 +133,12 @@ func main() {
 		"wildcard_sans", cfg.WildcardSANs,
 		"widget_frame_size", cfg.WidgetFrameSize,
 	)
+	if cfg.VPSIP == "" || cfg.VPSIP == "203.0.113.10" {
+		logger.Warn("VPS_IP is unset or placeholder — DoH will not route MITM domains to this VPS", "vps_ip", cfg.VPSIP)
+	}
+	if strings.HasPrefix(strings.ToLower(cfg.DoHURL), "http://") || strings.Contains(cfg.DoHURL, "127.0.0.1") {
+		logger.Warn("DOH_URL is not a public HTTPS URL — iOS .mobileconfig DoH requires https://", "doh_url", cfg.DoHURL)
+	}
 
 	ca, err := loadRootCA(cfg)
 	if err != nil {
@@ -203,7 +209,7 @@ func main() {
 		logger.Error("failed to bind MITM port", "addr", mitmSrv.Addr, "error", err)
 		os.Exit(1)
 	}
-	tlsLn := tls.NewListener(mitmLn, mitmSrv.TLSConfig)
+	tlsLn := tls.NewListener(wrapProxyProtoListener(mitmLn), mitmSrv.TLSConfig)
 
 	go func() {
 		if err := mitmSrv.Serve(tlsLn); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -397,7 +403,7 @@ func (s *proxyServer) resolveTenant(r *http.Request) string {
 		return t
 	}
 	if s.tenantBinder != nil {
-		if t := s.tenantBinder.Lookup(handler.ClientIP(r.RemoteAddr)); t != "" {
+		if t := s.tenantBinder.Lookup(handler.ClientIPFromRequest(r)); t != "" {
 			return t
 		}
 	}
@@ -606,7 +612,7 @@ func isMediaUploadOrStream(host string, r *http.Request) bool {
 }
 
 func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
-	ip := handler.ClientIP(r.RemoteAddr)
+	ip := handler.ClientIPFromRequest(r)
 	if s.shield != nil {
 		if ok, reason := s.shield.Allow(ip, s.aiko.TotalActiveConns()); !ok {
 			handler.WriteAikoBlocked(w, reason)

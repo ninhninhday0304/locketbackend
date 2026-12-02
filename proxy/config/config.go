@@ -16,15 +16,18 @@ const ServiceName = "locket-vps-gateway"
 // Auth/Identity hosts are intentionally excluded so Firebase/OAuth2 signatures remain valid.
 var DefaultSANS = []string{
 	"api.revenuecat.com",
+	"revenuecat.com",
 	"api.rc-backup.com",
 	"rev.cat",
 	"firebaseremoteconfig.googleapis.com",
 	"firebaseremoteconfig.google.com",
 	"www.remoteconfig.googleapis.com",
+	"remoteconfig.googleapis.com",
 	"firebaseremoteconfigrealtime.googleapis.com",
 	"api.locketcamera.com",
 	"cdn.locketcamera.com",
 	"public.locketcamera.com",
+	"locketcamera.com",
 	"locket.camera",
 	"us-central1-locket-4252a.cloudfunctions.net",
 	"firebasestorage.googleapis.com",

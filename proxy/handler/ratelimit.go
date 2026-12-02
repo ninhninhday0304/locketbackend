@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -129,6 +130,30 @@ func ClientIP(remoteAddr string) string {
 		return host
 	}
 	return remoteAddr
+}
+
+// ClientIPFromRequest extracts the real client IP, trusting X-Real-IP / X-Forwarded-For
+// only when the immediate TCP peer is a local/Docker reverse proxy (loopback or RFC1918).
+func ClientIPFromRequest(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+	peer := ClientIP(r.RemoteAddr)
+	ip := net.ParseIP(peer)
+	if ip != nil && (ip.IsLoopback() || ip.IsPrivate()) {
+		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
+			if parsed := net.ParseIP(xri); parsed != nil {
+				return parsed.String()
+			}
+		}
+		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+			first := strings.TrimSpace(strings.SplitN(xff, ",", 2)[0])
+			if parsed := net.ParseIP(first); parsed != nil {
+				return parsed.String()
+			}
+		}
+	}
+	return peer
 }
 
 // WriteRateLimited tra 429 + JSON body.

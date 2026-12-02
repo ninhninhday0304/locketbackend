@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"net"
 	"net/http"
 	"sort"
 	"strings"
@@ -91,6 +92,14 @@ func (s *AikoShield) SetUnderAttack(on bool) {
 	s.underAttack.Store(on)
 }
 
+func isInternalInfraIP(ip string) bool {
+	parsed := net.ParseIP(strings.TrimSpace(ip))
+	if parsed == nil {
+		return false
+	}
+	return parsed.IsLoopback() || parsed.IsPrivate()
+}
+
 // Allow checks whitelist and active temporary ban before accepting a request.
 func (s *AikoShield) Allow(ip string, globalActive int64) (bool, string) {
 	ip = strings.TrimSpace(ip)
@@ -98,7 +107,8 @@ func (s *AikoShield) Allow(ip string, globalActive int64) (bool, string) {
 		return true, ""
 	}
 	s.mu.RLock()
-	if s.whitelist[ip] {
+	whitelisted := s.whitelist[ip] || isInternalInfraIP(ip)
+	if whitelisted {
 		s.mu.RUnlock()
 		return true, ""
 	}
@@ -137,7 +147,7 @@ func (s *AikoShield) RecordStrike(ip, reason string) bool {
 	now := time.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.whitelist[ip] {
+	if s.whitelist[ip] || isInternalInfraIP(ip) {
 		return false
 	}
 	rec, ok := s.records[ip]

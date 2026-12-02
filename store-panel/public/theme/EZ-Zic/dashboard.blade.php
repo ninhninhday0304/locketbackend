@@ -131,7 +131,29 @@
   .lk-btn.warn { background: #b66b1f; }
   .lk-feats { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
   .lk-feat { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; background: #e4f3ef; color: #1f6f67; font-weight: 600; }
+  #lkQrModal {
+    display: none; position: fixed; inset: 0; z-index: 99999;
+    background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  #lkQrModal.open { display: flex; }
+  #lkQrCard {
+    background: #ffffff; color: #202124; border-radius: 18px; padding: 22px;
+    max-width: 340px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.3);
+    font-family: Inter, system-ui, sans-serif;
+  }
+  #lkQrSvgWrap { display: flex; justify-content: center; margin: 14px auto; padding: 10px; background: #fff; border: 1px solid #e4dfd6; border-radius: 12px; width: fit-content; }
 </style>
+<div id="lkQrModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div id="lkQrCard">
+    <div style="font-weight:700;font-size:15px">📱 Quét QR Bằng Camera iPhone</div>
+    <div style="font-size:12px;color:#71716d;margin-top:4px">Dùng Camera iPhone khác quét để mở link cài hồ sơ DNS</div>
+    <div id="lkQrSvgWrap"></div>
+    <div id="lkQrUrl" style="font-size:11px;color:#71716d;word-break:break-all;margin-bottom:12px"></div>
+    <button type="button" class="lk-btn" style="width:100%;justify-content:center" onclick="document.getElementById('lkQrModal').classList.remove('open')">Đóng</button>
+  </div>
+</div>
+<script src="/locket-portal/qr.js?ver={{ $assetVersion }}"></script>
 <script>
 (function () {
   // Attach locket_username automatically to POST /api/v3/user/order/save
@@ -209,7 +231,7 @@
         <button type="button" class="lk-btn" id="lkDashSaveBtn">💾 Lưu Username Locket</button>
       </div>
       <div class="lk-row">
-        ${u.active ? `<a class="lk-btn" href="${l.mobileconfig_url || '#'}" target="_blank">📲 Tải Cấu Hình iPhone (.mobileconfig)</a><button type="button" class="lk-btn sec" id="lkDashCopyMc">📋 Copy Link Cài iPhone</button>` : `<a class="lk-btn" href="#/plan">🛒 Mua Gói Để Mở Link Cài iPhone</a>`}
+        ${u.active ? `<a class="lk-btn" href="${l.mobileconfig_url || '#'}" target="_blank">📲 Tải Cấu Hình iPhone (.mobileconfig)</a><button type="button" class="lk-btn sec" id="lkDashCopyMc">📋 Copy Link Cài iPhone</button><button type="button" class="lk-btn sec" id="lkDashQrBtn">📱 Tạo QR Cài iPhone</button>` : `<a class="lk-btn" href="#/plan">🛒 Mua Gói Để Mở Link Cài iPhone</a>`}
         <button type="button" class="lk-btn sec" id="lkDashCopyDoh">🔗 Copy Link DoH</button>
         ${u.active ? `<a class="lk-btn sec" href="${l.shadowrocket_url || '#'}" target="_blank">🚀 Shadowrocket (.conf)</a>` : ''}
         <a class="lk-btn warn" href="${l.topup_url || '/topup'}" target="_blank">⚡ Nạp Thêm Lượt AI</a>
@@ -223,6 +245,14 @@
       navigator.clipboard?.writeText(l.mobileconfig_url || '');
       copyMcBtn.textContent = '✅ Đã copy Link iPhone';
       setTimeout(() => copyMcBtn.textContent = '📋 Copy Link Cài iPhone', 2000);
+    };
+    const qrBtn = document.getElementById('lkDashQrBtn');
+    if (qrBtn) qrBtn.onclick = () => {
+      const url = l.mobileconfig_url || '';
+      if (!url || !window.buildLocketQRSvg) return;
+      document.getElementById('lkQrSvgWrap').innerHTML = window.buildLocketQRSvg(url, 220);
+      document.getElementById('lkQrUrl').textContent = url;
+      document.getElementById('lkQrModal').classList.add('open');
     };
     const copyBtn = document.getElementById('lkDashCopyDoh');
     if (copyBtn) copyBtn.onclick = () => {
