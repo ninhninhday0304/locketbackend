@@ -16,6 +16,7 @@ use App\Services\SubscriptionService;
 use App\Services\UserService;
 use App\Utils\Helper;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
@@ -227,6 +228,12 @@ class OrderController extends Controller
         }
 
         DB::commit();
+
+        $locketUser = ltrim(trim((string)$request->input('locket_username', '')), '@');
+        if ($locketUser !== '' && strlen($locketUser) <= 64) {
+            Cache::put('locket_order_user:' . $order->trade_no, $locketUser, 86400 * 7);
+            Cache::put('locket_user_handle:' . $order->user_id, $locketUser, 86400 * 365);
+        }
 
         return response([
             'data' => $order->trade_no

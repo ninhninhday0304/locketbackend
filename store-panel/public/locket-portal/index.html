@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Gói Locket Gold &amp; Lấy Link DNS</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f1ec; --surface: #ffffff; --soft: #fbfaf7; --hover: #f1ede5;
+      --line: #e4dfd6; --text: #202124; --muted: #71716d;
+      --accent: #2f8f83; --accent-strong: #1f6f67; --accent-soft: #e4f3ef;
+      --warn: #b66b1f; --warn-soft: #fff0dd; --err: #b94e64; --err-soft: #fae6eb;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0e0f11; --surface: #1a1b1e; --soft: #212226; --hover: #292b30;
+      --line: #2e2f33; --text: #e8e6e3; --muted: #8a8a8a;
+      --accent: #3fb8aa; --accent-strong: #5fd4c6; --accent-soft: rgba(63,184,170,.14);
+      --warn: #e8a045; --warn-soft: rgba(232,160,69,.14); --err: #e06080; --err-soft: rgba(224,96,128,.14);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px 16px 48px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .hdr { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .hdr h1 { margin: 0; font-size: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+    .card h3 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .kpi { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .kpi-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+    .kpi-val { font-size: 18px; font-weight: 700; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--accent-soft); color: var(--accent-strong); }
+    .pill.err { background: var(--err-soft); color: var(--err); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input { flex: 1; min-width: 200px; background: var(--soft); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; font-size: 13.5px; }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    button, a.btn { background: var(--accent); color: #fff; border: 0; border-radius: 9px; padding: 10px 15px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    button.sec, a.btn.sec { background: var(--soft); color: var(--text); border: 1px solid var(--line); }
+    button.warn, a.btn.warn { background: var(--warn); color: #fff; }
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+    .feat { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
+    .steps { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: var(--muted); }
+    .steps b { color: var(--text); }
+    .toast { position: fixed; right: 16px; bottom: 16px; background: var(--surface); border: 1px solid var(--accent); padding: 10px 16px; border-radius: 10px; display: none; font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1>⚡ Quản Lý Gói Locket Gold &amp; Lấy Link DNS</h1>
+      <div style="font-size:12.5px;color:var(--muted)" id="subEmail">Đang tải thông tin tài khoản...</div>
+    </div>
+    <span class="pill" id="statusPill">Đang kiểm tra</span>
+  </div>
+
+  <div class="grid-3">
+    <div class="kpi"><div class="kpi-lbl">Gói cước hiện tại</div><div class="kpi-val" id="kPlan">-</div></div>
+    <div class="kpi"><div class="kpi-lbl">Hạn sử dụng</div><div class="kpi-val" id="kExp">-</div></div>
+    <div class="kpi"><div class="kpi-lbl">Lượt Ảnh AI Filter</div><div class="kpi-val" id="kAI">-</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span>👤 Tài khoản Locket liên kết</span></h3>
+    <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">Điền username Locket của bạn (không cần dấu @) để đồng bộ huy hiệu Gold, AI Filter và link nạp lượt riêng.</p>
+    <div class="row">
+      <input id="locketUser" placeholder="vd: minh_gold" />
+      <button onclick="saveUsername()">💾 Lưu Username Locket</button>
+    </div>
+  </div>
+
+  <div class="card" id="dnsBox">
+    <h3><span>📲 Cài Đặt DNS &amp; Hồ Sơ Locket Gold</span></h3>
+    <div class="row" style="margin-bottom:12px">
+      <a class="btn" id="btnMobileconfig" href="#" target="_blank">📲 Tải Cấu Hình iPhone (.mobileconfig)</a>
+      <button class="sec" onclick="copyText('dohUrl', 'Đã copy DoH URL')">🔗 Copy Link DoH</button>
+      <a class="btn sec" id="btnShadowrocket" href="#" target="_blank">🚀 Tải Shadowrocket (.conf)</a>
+      <a class="btn warn" id="btnTopup" href="/topup" target="_blank">⚡ Nạp Thêm Lượt AI</a>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="kpi-lbl">Link DoH (Cài thủ công / NextDNS / AdGuard)</div>
+        <input id="dohUrl" readonly />
+      </div>
+      <div>
+        <div class="kpi-lbl">Link Hồ sơ iPhone (.mobileconfig)</div>
+        <input id="mcUrl" readonly />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span>✨ Tính Năng Đang Kích Hoạt</span></h3>
+    <div class="feat-grid" id="featGrid"></div>
+  </div>
+
+  <div class="card">
+    <h3><span>📖 Hướng Dẫn Cài Đặt Nhanh Trên iPhone / iPad</span></h3>
+    <ol class="steps">
+      <li>Mở bằng <b>Safari</b> → bấm nút <b>Tải Cấu Hình iPhone (.mobileconfig)</b> ở trên → chọn <b>Cho phép (Allow)</b>.</li>
+      <li>Vào <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b> (nhập mật khẩu máy để cài DoH Gateway + Root CA).</li>
+      <li>Vào <b>Cài đặt → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận</b> → bật <b>LocketVPS Root CA</b> → mở app Locket kiểm tra Gold &amp; AI Filter.</li>
+    </ol>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+const authToken = new URLSearchParams(location.search).get('auth_data') || localStorage.getItem('auth_data') || '';
+document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || localStorage.getItem('admin-theme') || 'light');
+
+function toast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+function copyText(id, msg) {
+  const el = document.getElementById(id);
+  navigator.clipboard?.writeText(el.value);
+  toast(msg);
+}
+
+const FEAT_LABELS = {
+  gold_badge: 'Huy hiệu Locket Gold',
+  ai_camera: 'Camera AI Filter (42 Prompts)',
+  photobooth: 'Photobooth 4-Cut (Haru)',
+  video_60s: 'Quay Video 60s 1080p',
+  dazz_cam: 'Dazz Cam (12 Preset)',
+  rv_map: 'RV Map (Bản đồ)',
+  tag_mention: 'Tag Mention (@bạn bè)',
+  widget_frame: 'Khung Widget 2048px'
+};
+
+async function loadPortal() {
+  if (!authToken) {
+    document.getElementById('statusPill').textContent = 'Chưa đăng nhập';
+    document.getElementById('statusPill').classList.add('err');
+    document.getElementById('subEmail').textContent = 'Vui lòng đăng nhập tài khoản trên trang chủ để xem gói và lấy DNS.';
+    return;
+  }
+  const r = await fetch('/api/v3/user/locket/portal', { headers: { Authorization: authToken, Accept: 'application/json' } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.ok) {
+    document.getElementById('statusPill').textContent = 'Lỗi tải dữ liệu';
+    document.getElementById('statusPill').classList.add('err');
+    return;
+  }
+  const u = d.user || {};
+  document.getElementById('subEmail').textContent = `Tài khoản: ${u.email || ''}`;
+  document.getElementById('kPlan').textContent = u.plan_name || '-';
+  document.getElementById('kExp').textContent = u.expired_at || '-';
+  document.getElementById('kAI').textContent = u.ai_enabled ? (u.ai_limit > 0 ? `${u.ai_used}/${u.ai_limit} lượt` : `${u.ai_used} / ∞`) : 'Đang tắt';
+  document.getElementById('locketUser').value = u.locket_username || '';
+
+  const pill = document.getElementById('statusPill');
+  if (u.active) {
+    pill.textContent = '🟢 Đang kích hoạt';
+    pill.classList.remove('err');
+  } else {
+    pill.textContent = '⚪ Chưa có gói hoạt động';
+    pill.classList.add('err');
+  }
+
+  const l = d.links || {};
+  document.getElementById('dohUrl').value = l.doh_url || '';
+  document.getElementById('mcUrl').value = l.mobileconfig_url || '';
+  document.getElementById('btnMobileconfig').href = u.active ? (l.mobileconfig_url || '#') : '#';
+  document.getElementById('btnShadowrocket').href = u.active ? (l.shadowrocket_url || '#') : '#';
+  document.getElementById('btnTopup').href = l.topup_url || '/topup';
+
+  const fg = document.getElementById('featGrid');
+  fg.innerHTML = Object.entries(FEAT_LABELS).map(([k, lbl]) => {
+    const on = Boolean(d.features && d.features[k]);
+    return `<div class="feat"><span>${lbl}</span><span class="pill ${on ? '' : 'err'}">${on ? 'Bật' : 'Tắt'}</span></div>`;
+  }).join('');
+}
+
+async function saveUsername() {
+  const val = document.getElementById('locketUser').value.trim();
+  const r = await fetch('/api/v3/user/locket/update-username', {
+    method: 'POST',
+    headers: { Authorization: authToken, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ locket_username: val })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok && d.ok) {
+    toast('Đã lưu username Locket: @' + d.locket_username);
+    loadPortal();
+  } else {
+    toast(d.error || 'Lỗi cập nhật username');
+  }
+}
+
+loadPortal();
+</script>
+</body>
+</html>

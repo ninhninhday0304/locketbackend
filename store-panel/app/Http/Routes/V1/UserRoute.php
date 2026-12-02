@@ -74,6 +74,9 @@ class UserRoute
             $router->get ('/knowledge/getCategory', 'V1\\User\\KnowledgeController@getCategory');
             // Stat
             $router->get ('/stat/getTrafficLog', 'V1\\User\\StatController@getTrafficLog');
+            // LocketVPS Customer DNS & Package Portal
+            $router->get ('/locket/portal', 'V1\\User\\LocketPortalController@portal');
+            $router->post('/locket/update-username', 'V1\\User\\LocketPortalController@updateUsername');
         });
     }
 }

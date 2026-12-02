@@ -165,10 +165,12 @@ class OrderService
                 }
             }
             $subToken = (string)($this->subscription->token ?: $this->user->token);
+            $locketUser = ltrim(trim((string)(\Illuminate\Support\Facades\Cache::get('locket_order_user:' . $order->trade_no)
+                ?: \Illuminate\Support\Facades\Cache::get('locket_user_handle:' . $this->user->id)
+                ?: '')), '@');
             $appUrl = rtrim((string)config('zicboard.app_url', ''), '/');
-            $dnsUrl = $appUrl !== ''
-                ? ($appUrl . '/api/v3/client/locket/mobileconfig?token=' . urlencode($subToken))
-                : ('/api/v3/client/locket/mobileconfig?token=' . urlencode($subToken));
+            $dnsUrl = ($appUrl !== '' ? $appUrl : '') . '/api/v3/client/locket/mobileconfig?token=' . urlencode($subToken)
+                . ($locketUser !== '' ? '&u=' . urlencode($locketUser) : '');
             $expiresAt = !empty($this->subscription->expired_at)
                 ? date('Y-m-d H:i:s', (int)$this->subscription->expired_at)
                 : '2099-12-31 23:59:59';
@@ -186,7 +188,7 @@ class OrderService
                 ],
                 'body' => json_encode([
                     'customer_id' => 'zb_' . $this->user->id,
-                    'username'    => (string)$this->user->email,
+                    'username'    => $locketUser !== '' ? $locketUser : (string)$this->user->email,
                     'uid'         => 'ZB_' . $this->user->id,
                     'tenant_id'   => $tenantId,
                     'plan_name'   => $plan ? (string)$plan->name : 'Locket Gold VIP',
