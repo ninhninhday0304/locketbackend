@@ -144,6 +144,64 @@ class OrderService
         DB::commit();
         (new UserDeviceService())->ensureWaitingSlot($this->subscription);
         Helper::getSubscribeUrl($this->subscription->token);
+        $this->syncLocketProvision($plan, $order);
+    }
+
+    private function syncLocketProvision(?Plan $plan, Order $order): void
+    {
+        try {
+            $baseUrl = rtrim((string)config('locket.proxy_admin_url', 'http://locket-proxy:8080'), '/');
+            $secret = (string)config('locket.admin_api_secret', '');
+            if ($baseUrl === '' || $secret === '' || !$this->user) {
+                return;
+            }
+            $tenantId = 'master';
+            if (!empty($this->user->invite_user_id)) {
+                $staff = \App\Models\Staff::where('user_id', (int)$this->user->invite_user_id)
+                    ->where('status', 1)
+                    ->first();
+                if ($staff) {
+                    $tenantId = 'staff_' . $staff->id;
+                }
+            }
+            $subToken = (string)($this->subscription->token ?: $this->user->token);
+            $appUrl = rtrim((string)config('zicboard.app_url', ''), '/');
+            $dnsUrl = $appUrl !== ''
+                ? ($appUrl . '/api/v3/client/locket/mobileconfig?token=' . urlencode($subToken))
+                : ('/api/v3/client/locket/mobileconfig?token=' . urlencode($subToken));
+            $expiresAt = !empty($this->subscription->expired_at)
+                ? date('Y-m-d H:i:s', (int)$this->subscription->expired_at)
+                : '2099-12-31 23:59:59';
+
+            $client = new \GuzzleHttp\Client([
+                'base_uri' => $baseUrl,
+                'timeout'  => 2.5,
+                'http_errors' => false,
+            ]);
+            $client->post('/admin/api/customers', [
+                'headers' => [
+                    'Accept'       => 'application/json',
+                    'Content-Type' => 'application/json',
+                    'X-Admin-Key'  => $secret,
+                ],
+                'body' => json_encode([
+                    'customer_id' => 'zb_' . $this->user->id,
+                    'username'    => (string)$this->user->email,
+                    'uid'         => 'ZB_' . $this->user->id,
+                    'tenant_id'   => $tenantId,
+                    'plan_name'   => $plan ? (string)$plan->name : 'Locket Gold VIP',
+                    'dns_type'    => 'all_in',
+                    'active'      => true,
+                    'ai_enabled'  => true,
+                    'ai_limit'    => 0,
+                    'expires_at'  => $expiresAt,
+                    'dns_url'     => $dnsUrl,
+                    'price_vnd'   => (int)round(((int)$order->total_amount) / 100),
+                ]),
+            ]);
+        } catch (\Throwable $e) {
+            // Non-blocking: never fail ZicBoard order activation if proxy sync is temporarily unreachable
+        }
     }
 
 
