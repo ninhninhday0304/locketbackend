@@ -73,10 +73,19 @@ async function apiReq(path, method = 'GET', body = null) {
   return { ok: r.ok, status: r.status, data };
 }
 
+function errMsg(res, fallback) {
+  if (res && (res.status === 401 || res.status === 403)) return 'Chưa kết nối X-Admin-Key (nhập ADMIN_API_SECRET ở góc trên)';
+  return (res && res.data && res.data.error) || fallback;
+}
+
 /* ---------- CKey API Key Control ---------- */
 async function loadCKey() {
-  const { ok, data } = await apiReq('/ckey');
-  if (!ok || !data.ckey) return;
+  const { ok, status, data } = await apiReq('/ckey');
+  if (!ok || !data.ckey) {
+    const hdr = document.getElementById('hdrCkeyBadge');
+    if (hdr && (status === 401 || status === 403)) hdr.textContent = 'Chưa nhập X-Admin-Key';
+    return;
+  }
   const ck = data.ckey;
   document.getElementById('ck_enabled').checked = Boolean(ck.enabled);
   document.getElementById('ck_endpoint').value = ck.endpoint || 'https://api.xah.io/v1/images/generations';
@@ -449,7 +458,7 @@ function updateBadgePreview() {
 }
 
 async function saveBrandPopup() {
-  if (!currentPayload) return;
+  if (!currentPayload) return toast('Chưa kết nối X-Admin-Key (nhập ADMIN_API_SECRET ở góc trên)');
   const g = { ...currentPayload.global };
   g.popup_welcome = {
     ...(g.popup_welcome || {}),
@@ -461,13 +470,13 @@ async function saveBrandPopup() {
     button_text: document.getElementById('br_btn').value,
     banner_url: document.getElementById('br_banner').value,
   };
-  const { ok } = await apiReq('/locket-settings', 'POST', g);
-  toast(ok ? 'Đã lưu cấu hình Popup Badge' : 'Lỗi lưu cấu hình');
-  loadSettings();
+  const res = await apiReq('/locket-settings', 'POST', g);
+  toast(res.ok ? 'Đã lưu cấu hình Popup Badge' : errMsg(res, 'Lỗi lưu cấu hình'));
+  if (res.ok) loadSettings();
 }
 
 async function savePaymentConfig() {
-  if (!currentPayload) return;
+  if (!currentPayload) return toast('Chưa kết nối X-Admin-Key (nhập ADMIN_API_SECRET ở góc trên)');
   const g = { ...currentPayload.global };
   g.payment_config = {
     payos_client_id: document.getElementById('pm_client').value.trim(),
@@ -477,9 +486,9 @@ async function savePaymentConfig() {
     bank_account_no: document.getElementById('pm_accno').value.trim(),
     bank_account_name: document.getElementById('pm_accname').value.trim(),
   };
-  const { ok } = await apiReq('/locket-settings', 'POST', g);
-  toast(ok ? 'Đã lưu cấu hình PayOS / VietQR' : 'Lỗi lưu thanh toán');
-  loadSettings();
+  const res = await apiReq('/locket-settings', 'POST', g);
+  toast(res.ok ? 'Đã lưu cấu hình PayOS / VietQR' : errMsg(res, 'Lỗi lưu thanh toán'));
+  if (res.ok) loadSettings();
 }
 
 async function loadSettings() {
@@ -534,9 +543,9 @@ async function saveLocketSettings() {
   g.quick_caption = { ...(g.quick_caption || {}), enabled: document.getElementById('s_qc_enabled').checked, text: document.getElementById('s_qc_text').value };
   g.enabled_vn_apps = {};
   document.querySelectorAll('.vn-app-chk').forEach(el => { g.enabled_vn_apps[el.dataset.app] = el.checked; });
-  const { ok } = await apiReq('/locket-settings', 'POST', g);
-  toast(ok ? 'Đã lưu Locket Settings & VN Apps' : 'Lỗi lưu cấu hình');
-  loadSettings();
+  const res = await apiReq('/locket-settings', 'POST', g);
+  toast(res.ok ? 'Đã lưu Locket Settings & VN Apps' : errMsg(res, 'Lỗi lưu cấu hình'));
+  if (res.ok) loadSettings();
 }
 
 async function loadTelemetry() {
