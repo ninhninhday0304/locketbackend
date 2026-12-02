@@ -1150,14 +1150,15 @@ func TestJayTeamUserGateAndWelcomePopup(t *testing.T) {
 	}
 
 	// Verify RewriteLocketAPIForUser applies custom badge
-	apiOut := handler.RewriteLocketAPIForUser([]byte(`{"result":{"uid":"u1"}}`), &store.Snapshot().Global, &gate)
+	snapGlobal := store.Snapshot().Global
+	apiOut := handler.RewriteLocketAPIForUser([]byte(`{"result":{"uid":"u1"}}`), &snapGlobal, &gate)
 	if !strings.Contains(string(apiOut), "JayTeam VIP") {
 		t.Fatalf("expected custom badge in Locket API output, got %s", string(apiOut))
 	}
 
 	// Verify InjectFirebaseForUser applies custom welcome popup & disables AI filter flags
 	fbIn := []byte(`{"entries":{"cache_ttl_seconds":"3600"},"state":"UPDATE"}`)
-	fbOut, err := handler.InjectFirebaseForUser(fbIn, &store.Snapshot().Global, &gate)
+	fbOut, err := handler.InjectFirebaseForUser(fbIn, nil, nil, &snapGlobal, &gate)
 	if err != nil {
 		t.Fatalf("InjectFirebaseForUser failed: %v", err)
 	}
