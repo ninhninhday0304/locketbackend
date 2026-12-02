@@ -161,13 +161,15 @@ async function provisionCustomer() {
     active: true,
     dns_url: window.location.origin + '/LocketGold-VPS.mobileconfig?u=' + encodeURIComponent(username.replace(/^@/, '')),
   };
-  const { ok, data } = await apiReq('/customers', 'POST', payload);
-  if (ok && data.customer) {
+  const res = await apiReq('/customers', 'POST', payload);
+  if (res.ok && res.data.customer) {
     document.getElementById('qc_username').value = '';
-    document.getElementById('qc_result').textContent = `Đã cấp DNS cho @${data.customer.username}: ${data.customer.dns_url}`;
+    document.getElementById('qc_result').textContent = `Đã cấp DNS cho @${res.data.customer.username}: ${res.data.customer.dns_url}`;
     toast('Kích hoạt & cấp link DNS thành công');
-    customerList = data.customers || [];
+    customerList = res.data.customers || [];
     renderCustomers();
+  } else {
+    toast(errMsg(res, 'Lỗi cấp link DNS'));
   }
 }
 
