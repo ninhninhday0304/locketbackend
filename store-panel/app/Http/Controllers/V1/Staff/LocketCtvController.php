@@ -49,6 +49,18 @@ class LocketCtvController extends Controller
                 'popup_banner_url'   => (string)($input['popup_banner_url'] ?? ''),
                 'quick_caption_text' => (string)($input['quick_caption_text'] ?? ''),
             ];
+            if (array_key_exists('ckey_enabled', $input)) {
+                $payload['ckey_enabled'] = (bool)$input['ckey_enabled'];
+            }
+            if (!empty($input['ckey_api_key']) && strpos((string)$input['ckey_api_key'], '•') === false) {
+                $payload['ckey_api_key'] = trim((string)$input['ckey_api_key']);
+            }
+            if (isset($input['ai_daily_quota'])) {
+                $payload['ai_daily_quota'] = max(0, (int)$input['ai_daily_quota']);
+            }
+            if (!empty($input['ckey_reset_mode'])) {
+                $payload['ckey_reset_mode'] = (string)$input['ckey_reset_mode'];
+            }
             $res = $this->proxyClient()->post('/admin/api/ctv-tenants', [
                 'headers' => array_merge($this->proxyHeaders(), ['Content-Type' => 'application/json']),
                 'body'    => json_encode($payload),
@@ -63,6 +75,45 @@ class LocketCtvController extends Controller
             'tenant_id' => $tenantId,
             'tenant'    => $data['tenants'][$tenantId] ?? null,
         ]);
+    }
+
+    public function ckey(Request $request)
+    {
+        $staff = $request->user;
+        $tenantId = 'staff_' . ($staff->id ?? '0');
+        if ($request->isMethod('post')) {
+            $input = $request->all();
+            if (($input['action'] ?? '') === 'test') {
+                $res = $this->proxyClient()->post('/admin/api/ckey', [
+                    'headers' => array_merge($this->proxyHeaders(), ['Content-Type' => 'application/json']),
+                    'body'    => json_encode(['action' => 'test', 'api_key' => (string)($input['ckey_api_key'] ?? '')]),
+                ]);
+                return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
+            }
+            $request->merge(['tenant_id' => $tenantId]);
+            return $this->settings($request);
+        }
+        return $this->settings($request);
+    }
+
+    public function userGates(Request $request)
+    {
+        $staff = $request->user;
+        $tenantId = 'staff_' . ($staff->id ?? '0');
+        if ($request->isMethod('post')) {
+            $input = $request->all();
+            $input['tenant_id'] = $tenantId;
+            $res = $this->proxyClient()->post('/admin/api/user-gates', [
+                'headers' => array_merge($this->proxyHeaders(), ['Content-Type' => 'application/json']),
+                'body'    => json_encode($input),
+            ]);
+            return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
+        }
+        $res = $this->proxyClient()->get('/admin/api/user-gates', [
+            'headers' => $this->proxyHeaders(),
+            'query'   => ['tenant_id' => $tenantId],
+        ]);
+        return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
     }
 
     public function customers(Request $request)

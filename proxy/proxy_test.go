@@ -1048,3 +1048,142 @@ func TestTopupCreditsAndPartnerOpenAPI(t *testing.T) {
 		t.Fatalf("expected CheckAndConsumeAICredit allowed, got %s", reason)
 	}
 }
+
+func TestStrictMasterVsWebConCKeyIsolation(t *testing.T) {
+	store := handler.NewLocketSettingsStore(t.TempDir() + "/settings.json")
+
+	// Enable Web Me CKey with 100 daily limit
+	g := store.Snapshot().Global
+	g.CKey.Enabled = true
+	g.CKey.APIKey = "sk-master-key-001"
+	g.CKey.DailyLimit = 100
+	if err := store.UpdateGlobal(g); err != nil {
+		t.Fatalf("UpdateGlobal failed: %v", err)
+	}
+
+	// Create Web Con without CKey -> must refuse AI credit (never fall back to Web Me)
+	if err := store.UpsertTenant(handler.CTVTenantConfig{
+		TenantID:     "ctv_nokey",
+		Name:         "CTV No Key",
+		Active:       true,
+		AIDailyQuota: 10,
+	}); err != nil {
+		t.Fatalf("UpsertTenant ctv_nokey failed: %v", err)
+	}
+	if ok, reason := store.CheckAndConsumeAICredit("anon_user", "ctv_nokey"); ok || reason != "tenant_ckey_missing" {
+		t.Fatalf("expected tenant_ckey_missing when Web Con has no CKey, got ok=%v reason=%q", ok, reason)
+	}
+
+	// Create Web Con WITH its own CKey -> must deduct ONLY Web Con counters, leaving Web Me at 0
+	ckOn := true
+	if err := store.UpsertTenant(handler.CTVTenantConfig{
+		TenantID:      "ctv_shop1",
+		Name:          "CTV Shop 1",
+		Active:        true,
+		AIDailyQuota:  5,
+		CKeyEnabled:   &ckOn,
+		CKeyAPIKey:    "sk-ctv-shop1-key",
+		CKeyResetMode: "daily_00",
+	}); err != nil {
+		t.Fatalf("UpsertTenant ctv_shop1 failed: %v", err)
+	}
+
+	if ok, reason := store.CheckAndConsumeAICredit("cust_shop1", "ctv_shop1"); !ok {
+		t.Fatalf("expected Web Con AI credit allowed, got %s", reason)
+	}
+	snapAfterWebCon := store.Snapshot()
+	if snapAfterWebCon.Global.CKey.TotalAIShots != 0 || snapAfterWebCon.Global.CKey.TodayAIShots != 0 {
+		t.Fatalf("Web Con shot leaked into Web Me counters: %+v", snapAfterWebCon.Global.CKey)
+	}
+	if snapAfterWebCon.Tenants["ctv_shop1"].CKeyTotalShots != 1 || snapAfterWebCon.Tenants["ctv_shop1"].CKeyTodayShots != 1 {
+		t.Fatalf("expected Web Con shots=1, got %+v", snapAfterWebCon.Tenants["ctv_shop1"])
+	}
+
+	// Web Me customer deducts ONLY Web Me counters, leaving Web Con untouched at 1
+	if ok, reason := store.CheckAndConsumeAICredit("cust_master", "master"); !ok {
+		t.Fatalf("expected Web Me AI credit allowed, got %s", reason)
+	}
+	snapFinal := store.Snapshot()
+	if snapFinal.Global.CKey.TotalAIShots != 1 || snapFinal.Tenants["ctv_shop1"].CKeyTotalShots != 1 {
+		t.Fatalf("expected isolated counters (master=1, ctv_shop1=1), got master=%d ctv=%d",
+			snapFinal.Global.CKey.TotalAIShots, snapFinal.Tenants["ctv_shop1"].CKeyTotalShots)
+	}
+}
+
+func TestJayTeamUserGateAndWelcomePopup(t *testing.T) {
+	store := handler.NewLocketSettingsStore(t.TempDir() + "/settings.json")
+	shield := handler.NewAikoShield(100, 10, time.Minute)
+	defer shield.Close()
+	srv := &proxyServer{
+		cfg:      &config.Config{Service: "test-svc", Version: "1.0.0", AdminAPISecret: "sec-123"},
+		settings: store,
+		shield:   shield,
+	}
+	h := srv.newStaticHandler()
+
+	// 1. Admin sets per-user setgate with custom welcome popup + badge via /admin/api/user-gates
+	req := httptest.NewRequest(http.MethodPost, "/admin/api/user-gates", strings.NewReader(`{
+		"user_key":"@vip_jay",
+		"tenant_id":"master",
+		"mode":"block_ai",
+		"custom_badge_label":"JayTeam VIP",
+		"welcome_enabled":true,
+		"welcome_tag_pill":"JAYTEAM VIP",
+		"welcome_title":"Chào VIP Jay",
+		"welcome_body":"Đã kích hoạt cấu hình riêng.",
+		"welcome_button_text":"Bắt đầu",
+		"welcome_banner_url":"https://cdn.example.com/vip.png"
+	}`))
+	req.Header.Set("X-Admin-Key", "sec-123")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST /admin/api/user-gates failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	gate := store.ResolveUserGate("@vip_jay", "master")
+	if !gate.AllowedGold || gate.AllowedAI || gate.GateBlocked {
+		t.Fatalf("unexpected block_ai gate decision: %+v", gate)
+	}
+	if gate.CustomBadgeLabel != "JayTeam VIP" || gate.Popup == nil || gate.Popup.Title != "Chào VIP Jay" {
+		t.Fatalf("expected custom badge & popup override, got %+v", gate)
+	}
+
+	// Verify RewriteLocketAPIForUser applies custom badge
+	apiOut := handler.RewriteLocketAPIForUser([]byte(`{"result":{"uid":"u1"}}`), &store.Snapshot().Global, &gate)
+	if !strings.Contains(string(apiOut), "JayTeam VIP") {
+		t.Fatalf("expected custom badge in Locket API output, got %s", string(apiOut))
+	}
+
+	// Verify InjectFirebaseForUser applies custom welcome popup & disables AI filter flags
+	fbIn := []byte(`{"entries":{"cache_ttl_seconds":"3600"},"state":"UPDATE"}`)
+	fbOut, err := handler.InjectFirebaseForUser(fbIn, &store.Snapshot().Global, &gate)
+	if err != nil {
+		t.Fatalf("InjectFirebaseForUser failed: %v", err)
+	}
+	fbStr := string(fbOut)
+	if !strings.Contains(fbStr, "Chào VIP Jay") || !strings.Contains(fbStr, `"ai_filters_enabled":"false"`) {
+		t.Fatalf("expected custom welcome & ai_filters_enabled=false, got %s", fbStr)
+	}
+
+	// 2. Global whitelist_only blocks unknown user while bulk setgate allows batch update
+	if err := store.SetGlobalGate("whitelist_only", "Cần kích hoạt từ admin"); err != nil {
+		t.Fatalf("SetGlobalGate failed: %v", err)
+	}
+	stranger := store.ResolveUserGate("unknown_user_99", "master")
+	if !stranger.GateBlocked || stranger.AllowedGold {
+		t.Fatalf("expected unknown user blocked under whitelist_only, got %+v", stranger)
+	}
+	allowedVIP := store.ResolveUserGate("vip_jay", "master")
+	if allowedVIP.GateBlocked {
+		t.Fatalf("expected whitelisted user allowed under whitelist_only, got %+v", allowedVIP)
+	}
+
+	if n, err := store.BulkUserGateAction("blocked", []string{"vip_jay"}, ""); err != nil || n != 1 {
+		t.Fatalf("BulkUserGateAction blocked failed: n=%d err=%v", n, err)
+	}
+	blockedVIP := store.ResolveUserGate("vip_jay", "master")
+	if !blockedVIP.GateBlocked || blockedVIP.AllowedGold {
+		t.Fatalf("expected vip_jay blocked after bulk action, got %+v", blockedVIP)
+	}
+}

@@ -199,14 +199,15 @@ if (!function_exists('resolveCkeyRuntimeConfig')) {
                 if (!empty($ck['endpoint']) && is_string($ck['endpoint'])) $cfg['endpoint'] = trim($ck['endpoint']);
                 if (!empty($ck['model']) && is_string($ck['model'])) $cfg['model'] = trim($ck['model']);
             }
-            if ($tenantId !== '' && !empty($decoded['tenants'][$tenantId]) && is_array($decoded['tenants'][$tenantId])) {
+            if ($tenantId !== '' && $tenantId !== 'master' && !empty($decoded['tenants'][$tenantId]) && is_array($decoded['tenants'][$tenantId])) {
+                // Strict Web Con isolation: never leak or burn Web Me CKey for Web Con customers.
                 $t = $decoded['tenants'][$tenantId];
-                if (array_key_exists('ckey_enabled', $t) && $t['ckey_enabled'] !== null) {
-                    $cfg['enabled'] = (bool) $t['ckey_enabled'];
-                }
-                if (!empty($t['ckey_api_key']) && is_string($t['ckey_api_key'])) {
-                    $cfg['api_key'] = trim($t['ckey_api_key']);
-                }
+                $cfg['enabled'] = array_key_exists('ckey_enabled', $t) && $t['ckey_enabled'] !== null
+                    ? (bool) $t['ckey_enabled']
+                    : true;
+                $cfg['api_key'] = (!empty($t['ckey_api_key']) && is_string($t['ckey_api_key']))
+                    ? trim($t['ckey_api_key'])
+                    : '';
             }
             break;
         }

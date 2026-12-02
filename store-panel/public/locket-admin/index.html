@@ -87,6 +87,7 @@
   <div class="nav-group">VẬN HÀNH</div>
   <button class="nav-btn active" onclick="switchTab('quick', this)">⚡ Kích Hoạt Nhanh &amp; C-Key</button>
   <button class="nav-btn" onclick="switchTab('customers', this)">👥 Khách Hàng DNS (Đa Tác)</button>
+  <button class="nav-btn" onclick="switchTab('usergates', this)">🚦 Kiểm Soát User (SetGate)</button>
   <div class="nav-group">QUẢN LÝ ĐẠI LÝ</div>
   <button class="nav-btn" onclick="switchTab('ctv2orders', this)">🧾 Duyệt Đơn CTV2</button>
   <button class="nav-btn" onclick="switchTab('tenants', this)">🤝 Quản Trị CTV Cấp 2</button>
@@ -253,7 +254,7 @@
     <section id="tab-tenants" class="tab">
       <div class="grid-2">
         <div class="card">
-          <h3>Tạo / Cập Nhật Web Con (CTV Cấp 2)</h3>
+          <h3>Tạo / Cập Nhật Web Con (CTV Cấp 2) &amp; C-Key Riêng</h3>
           <div class="form-grid">
             <label class="field">Tenant ID (vd: staff_1)<input id="t_id" placeholder="staff_1" /></label>
             <label class="field">Tên Web Con / CTV<input id="t_name" placeholder="Shop Locket CTV A" /></label>
@@ -262,7 +263,27 @@
             <label class="field">Badge Label riêng<input id="t_badge" placeholder="CTV VIP Gold" /></label>
             <label class="field">Widget Frame riêng<input id="t_frame" placeholder="daily hoặc frame_id" /></label>
             <label class="field">Quick Caption riêng<input id="t_qc" placeholder="Team CTV ✨" /></label>
-            <label class="field">AI Daily Quota riêng<input id="t_quota" type="number" value="25" /></label>
+            <label class="field">AI Daily Quota riêng (0 = vô hạn)<input id="t_quota" type="number" value="25" /></label>
+            <label class="field">C-Key API Key Riêng (api.xah.io)<input id="t_ckey_apikey" type="password" placeholder="sk-... (khách web con trừ key này)" /></label>
+            <label class="field">Chế độ reset C-Key Web Con
+              <select id="t_ckey_resetmode">
+                <option value="daily_00">Reset theo ngày (00:00)</option>
+                <option value="total">Tính theo tổng lượt</option>
+              </select>
+            </label>
+            <label class="field">Gate Mode Web Con (SetGate)
+              <select id="t_gate_mode">
+                <option value="">Kế thừa Web Mẹ (Global)</option>
+                <option value="open">open (Mở toàn bộ)</option>
+                <option value="welcome_only">welcome_only (Chỉ Welcome Popup)</option>
+                <option value="whitelist_only">whitelist_only (Chỉ UID duyệt)</option>
+                <option value="maintenance">maintenance (Bảo trì)</option>
+              </select>
+            </label>
+            <div class="toggle-row" style="margin-top:6px">
+              <span>Bật C-Key Riêng Web Con</span>
+              <input type="checkbox" id="t_ckey_enabled" checked />
+            </div>
           </div>
           <label class="field" style="margin-top:10px">Popup Title riêng<input id="t_ptitle" /></label>
           <label class="field" style="margin-top:10px">Popup Body riêng<textarea id="t_pbody" rows="2"></textarea></label>
@@ -278,7 +299,7 @@
             </div>
           </h3>
           <table>
-            <thead><tr><th><input type="checkbox" onchange="toggleTenantChecks(this.checked)" style="width:16px" /></th><th>Tenant ID</th><th>Tên / Domain</th><th>Trạng thái</th><th>Badge / AI Quota</th><th>Xóa</th></tr></thead>
+            <thead><tr><th><input type="checkbox" onchange="toggleTenantChecks(this.checked)" style="width:16px" /></th><th>Tenant ID</th><th>Tên / Domain</th><th>Trạng thái</th><th>C-Key Riêng &amp; Shot</th><th>Badge / AI Quota</th><th>Thao tác</th></tr></thead>
             <tbody id="tenantTable"></tbody>
           </table>
         </div>
@@ -510,6 +531,79 @@
           </div>
         </h3>
         <div class="log-box"><table><thead><tr><th>Time</th><th>Svc</th><th>IP</th><th>Method</th><th>Host/Path</th><th>Action</th><th>Status</th><th>Latency</th></tr></thead><tbody id="logTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 12: KIEM SOAT USER · JAYTEAM SETGATE & WELCOME -->
+    <section id="tab-usergates" class="tab">
+      <div class="card">
+        <h3>
+          <span>🚦 Chế Độ Gate Hệ Thống (JayTeam SetGate)</span>
+          <span class="pill blue" id="ug_globalPill">open</span>
+        </h3>
+        <div class="form-grid" style="align-items:end">
+          <label class="field">Chế độ Global Gate
+            <select id="ug_globalMode">
+              <option value="open">open — Mở bình thường (Tự động Gold + Welcome)</option>
+              <option value="welcome_only">welcome_only — Hiện Welcome, tắt Gold/AI</option>
+              <option value="whitelist_only">whitelist_only — Chỉ UID/User có rule allow</option>
+              <option value="maintenance">maintenance — Bảo trì toàn cổng</option>
+            </select>
+          </label>
+          <label class="field">Thông điệp Gate (khi khóa / bảo trì)
+            <input id="ug_globalMsg" placeholder="Hệ thống đang bảo trì hoặc chưa cấp quyền" />
+          </label>
+          <div><button class="gold" onclick="saveGlobalGate()">💾 Lưu Global Gate</button></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>🎯 SetGate &amp; Welcome Riêng Từng User</h3>
+          <div class="form-grid">
+            <label class="field">User Key (UID, @username hoặc *)<input id="ug_userKey" placeholder="vd: @minh_gold hoặc *" /></label>
+            <label class="field">Thuộc Web (Tenant ID)<input id="ug_tenant" placeholder="master hoặc staff_1" value="master" /></label>
+            <label class="field">Chế độ SetGate
+              <select id="ug_mode">
+                <option value="allow">allow — Cho phép Full Gold + AI</option>
+                <option value="welcome_only">welcome_only — Chỉ hiện Welcome, tắt Gold/AI</option>
+                <option value="block_ai">block_ai — Cho Gold, khóa AI Filter</option>
+                <option value="blocked">blocked — Khóa hoàn toàn Gate</option>
+              </select>
+            </label>
+            <label class="field">Badge Label riêng (User)<input id="ug_badge" placeholder="VIP Gold" /></label>
+            <label class="field">Tag Pill Welcome<input id="ug_wpill" placeholder="LOCKET VIP SHOP" /></label>
+            <label class="field">Chữ nút bấm Welcome<input id="ug_wbtn" placeholder="Xong" /></label>
+          </div>
+          <label class="field" style="margin-top:10px">Tiêu đề Welcome (dưới badge)<input id="ug_wtitle" placeholder="Chào mừng bạn đến với Locket Gold" /></label>
+          <label class="field" style="margin-top:10px">Nội dung Welcome<textarea id="ug_wbody" rows="2" placeholder="Mở camera để chọn khung ảnh và sử dụng AI Filter."></textarea></label>
+          <div class="form-grid" style="margin-top:10px">
+            <label class="field">Ảnh Banner Badge URL<input id="ug_wbanner" placeholder="https://..." /></label>
+            <label class="field">Ghi chú<input id="ug_note" placeholder="Lý do setgate..." /></label>
+          </div>
+          <div class="switch-row" style="margin-top:10px">
+            <span>Bật Welcome Popup riêng cho User này</span>
+            <input type="checkbox" id="ug_wenabled" checked />
+          </div>
+          <div style="margin-top:12px"><button onclick="saveUserGate()">💾 Lưu Rule SetGate</button></div>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>Danh Sách Rule SetGate (Đa Tác)</span>
+            <div class="btn-row">
+              <button class="green" onclick="runUserGateBulk('allow')">Allow</button>
+              <button class="secondary" onclick="runUserGateBulk('welcome_only')">Welcome Only</button>
+              <button class="secondary" onclick="runUserGateBulk('block_ai')">Block AI</button>
+              <button class="danger" onclick="runUserGateBulk('blocked')">Blocked</button>
+              <button class="danger" onclick="runUserGateBulk('delete')">Xóa</button>
+            </div>
+          </h3>
+          <table>
+            <thead><tr><th><input type="checkbox" onchange="toggleUGChecks(this.checked)" style="width:16px" /></th><th>User Key</th><th>Web</th><th>Mode</th><th>Badge / Welcome</th><th>Thao tác</th></tr></thead>
+            <tbody id="ugTable"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>

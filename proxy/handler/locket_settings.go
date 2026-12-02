@@ -133,6 +133,8 @@ type GlobalLocketSettings struct {
 	PopupWelcome        PopupWelcomeConfig      `json:"popup_welcome"`
 	CKey                CKeyConfig              `json:"ckey_config"`
 	PaymentConfig       WhiteLabelPaymentConfig `json:"payment_config"`
+	GateMode            string                  `json:"gate_mode,omitempty"`    // open | welcome_only | whitelist_only | maintenance
+	GateMessage         string                  `json:"gate_message,omitempty"` // notice when gated
 	DisabledAIPrompts   map[string]bool         `json:"disabled_ai_prompts,omitempty"`
 	EnabledVNApps       map[string]bool         `json:"enabled_vn_apps"`
 	UpdatedAt           string                  `json:"updated_at"`
@@ -160,6 +162,10 @@ type CTVTenantConfig struct {
 	AIDailyQuota     int    `json:"ai_daily_quota"`
 	CKeyEnabled      *bool  `json:"ckey_enabled,omitempty"`
 	CKeyAPIKey       string `json:"ckey_api_key,omitempty"`
+	CKeyResetMode    string `json:"ckey_reset_mode,omitempty"` // daily_00 | total
+	CKeyTotalShots   int    `json:"ckey_total_shots"`
+	CKeyTodayShots   int    `json:"ckey_today_shots"`
+	GateMode         string `json:"gate_mode,omitempty"`
 	UpdatedAt        string `json:"updated_at"`
 }
 
@@ -170,6 +176,7 @@ type SettingsPayload struct {
 	Customers     map[string]ProvisionedCustomer `json:"customers"`
 	PartnerKeys   map[string]PartnerAPIKey       `json:"partner_keys"`
 	CTV2Orders    map[string]CTV2OrderRecord     `json:"ctv2_orders"`
+	UserGates     map[string]UserGateRule        `json:"user_gates"`
 	TopupPackages []CreditPackage                `json:"topup_packages"`
 	TopupOrders   map[string]TopupOrderRecord    `json:"topup_orders"`
 	LastResetDate string                         `json:"last_reset_date,omitempty"`
@@ -254,6 +261,7 @@ func DefaultLocketSettings() SettingsPayload {
 		Customers:     map[string]ProvisionedCustomer{},
 		PartnerKeys:   map[string]PartnerAPIKey{},
 		CTV2Orders:    map[string]CTV2OrderRecord{},
+		UserGates:     map[string]UserGateRule{},
 		TopupPackages: DefaultCreditPackages(),
 		TopupOrders:   map[string]TopupOrderRecord{},
 	}
@@ -282,6 +290,9 @@ func NewLocketSettingsStore(filePath string) *LocketSettingsStore {
 			}
 			if parsed.CTV2Orders == nil {
 				parsed.CTV2Orders = map[string]CTV2OrderRecord{}
+			}
+			if parsed.UserGates == nil {
+				parsed.UserGates = map[string]UserGateRule{}
 			}
 			if parsed.TopupOrders == nil {
 				parsed.TopupOrders = map[string]TopupOrderRecord{}
@@ -336,6 +347,11 @@ func (s *LocketSettingsStore) Snapshot() SettingsPayload {
 		orders[k] = v
 	}
 	out.CTV2Orders = orders
+	gates := make(map[string]UserGateRule, len(s.data.UserGates))
+	for k, v := range s.data.UserGates {
+		gates[k] = v
+	}
+	out.UserGates = gates
 	topupOrders := make(map[string]TopupOrderRecord, len(s.data.TopupOrders))
 	for k, v := range s.data.TopupOrders {
 		topupOrders[k] = v
@@ -384,7 +400,7 @@ func (s *LocketSettingsStore) UpdateGlobal(g GlobalLocketSettings) error {
 	return s.saveLocked()
 }
 
-// UpsertTenant creates or updates a Web Con (CTV) tenant override.
+// UpsertTenant creates or updates a Web Con (CTV) tenant override while preserving secrets and counters.
 func (s *LocketSettingsStore) UpsertTenant(t CTVTenantConfig) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -395,6 +411,20 @@ func (s *LocketSettingsStore) UpsertTenant(t CTVTenantConfig) error {
 	t.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 	if s.data.Tenants == nil {
 		s.data.Tenants = map[string]CTVTenantConfig{}
+	}
+	if prev, ok := s.data.Tenants[t.TenantID]; ok {
+		if strings.TrimSpace(t.CKeyAPIKey) == "" || strings.Contains(t.CKeyAPIKey, "•") {
+			t.CKeyAPIKey = prev.CKeyAPIKey
+		}
+		if t.CKeyTotalShots == 0 && prev.CKeyTotalShots > 0 {
+			t.CKeyTotalShots = prev.CKeyTotalShots
+		}
+		if t.CKeyTodayShots == 0 && prev.CKeyTodayShots > 0 {
+			t.CKeyTodayShots = prev.CKeyTodayShots
+		}
+		if t.CKeyResetMode == "" {
+			t.CKeyResetMode = prev.CKeyResetMode
+		}
 	}
 	s.data.Tenants[t.TenantID] = t
 	return s.saveLocked()
@@ -457,6 +487,9 @@ func (s *LocketSettingsStore) EffectiveForHost(tenantOrDomain string) GlobalLock
 			}
 			if t.AIDailyQuota > 0 {
 				g.AIDailyQuota = t.AIDailyQuota
+			}
+			if t.GateMode != "" {
+				g.GateMode = t.GateMode
 			}
 			break
 		}

@@ -301,15 +301,43 @@ async function seedDemoOrder() {
 
 /* ---------- Tenants (CTV2 Web Con) ---------- */
 function renderTenants(tenants) {
-  document.getElementById('tenantTable').innerHTML = Object.values(tenants || {}).map(t => `
+  document.getElementById('tenantTable').innerHTML = Object.values(tenants || {}).map(t => {
+    const ckBadge = t.ckey_enabled && t.ckey_api_key
+      ? `<span class="tag ok">Riêng</span>`
+      : `<span class="tag warn">Chưa key</span>`;
+    return `
     <tr>
       <td><input type="checkbox" class="ten-chk" value="${esc(t.tenant_id)}" style="width:16px" /></td>
       <td><b>${esc(t.tenant_id)}</b></td>
       <td>${esc(t.name)}<div style="font-size:11px;color:var(--muted)">${esc(t.domain)}</div></td>
       <td><span class="tag ${t.active ? 'ok' : 'err'}">${t.active ? 'Hoạt động' : 'Tạm khóa'}</span></td>
+      <td>${ckBadge}<div style="font-size:11px;color:var(--muted)">Hôm nay: ${Number(t.ckey_today_shots || 0)} · Tổng: ${Number(t.ckey_total_shots || 0)}</div></td>
       <td>${esc(t.badge_label || '-')} (${t.ai_daily_quota || 0}/ngày)</td>
-      <td><button class="danger" onclick="deleteTenant('${esc(t.tenant_id)}')">Xóa</button></td>
-    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">Chưa có Web Con (CTV)</td></tr>';
+      <td class="btn-row">
+        <button class="secondary" onclick="editTenant('${esc(t.tenant_id)}')">Sửa</button>
+        <button class="danger" onclick="deleteTenant('${esc(t.tenant_id)}')">Xóa</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" style="color:var(--muted)">Chưa có Web Con (CTV)</td></tr>';
+}
+function editTenant(id) {
+  const t = currentPayload?.tenants?.[id];
+  if (!t) return;
+  document.getElementById('t_id').value = t.tenant_id || '';
+  document.getElementById('t_name').value = t.name || '';
+  document.getElementById('t_domain').value = t.domain || '';
+  document.getElementById('t_key').value = '';
+  document.getElementById('t_badge').value = t.badge_label || '';
+  document.getElementById('t_frame').value = t.widget_frame_id || '';
+  document.getElementById('t_qc').value = t.quick_caption_text || '';
+  document.getElementById('t_quota').value = t.ai_daily_quota ?? 25;
+  document.getElementById('t_ckey_enabled').checked = Boolean(t.ckey_enabled);
+  document.getElementById('t_ckey_apikey').value = '';
+  document.getElementById('t_ckey_resetmode').value = t.ckey_reset_mode || 'daily_00';
+  document.getElementById('t_gate_mode').value = t.gate_mode || '';
+  document.getElementById('t_ptitle').value = t.popup_title || '';
+  document.getElementById('t_pbody').value = t.popup_body || '';
+  toast('Đã nạp cấu hình ' + id + ' (để trống API key nếu giữ nguyên)');
 }
 function toggleTenantChecks(v) { document.querySelectorAll('.ten-chk').forEach(x => x.checked = v); }
 async function runTenantBulk(action) {
@@ -330,6 +358,10 @@ async function saveTenant() {
     widget_frame_id: document.getElementById('t_frame').value.trim(),
     quick_caption_text: document.getElementById('t_qc').value.trim(),
     ai_daily_quota: Number(document.getElementById('t_quota').value || 25),
+    ckey_enabled: document.getElementById('t_ckey_enabled').checked,
+    ckey_api_key: document.getElementById('t_ckey_apikey').value.trim(),
+    ckey_reset_mode: document.getElementById('t_ckey_resetmode').value,
+    gate_mode: document.getElementById('t_gate_mode').value,
     popup_title: document.getElementById('t_ptitle').value.trim(),
     popup_body: document.getElementById('t_pbody').value.trim(),
   };
@@ -607,6 +639,7 @@ function refreshAll() {
   loadCKey();
   loadCredits();
   loadCustomers();
+  loadUserGates();
   loadOrders();
   loadPartnerKeys();
   loadAIPrompts();
@@ -614,6 +647,93 @@ function refreshAll() {
   loadTelemetry();
   loadLogs();
   loadAntiDDoS();
+}
+
+/* ---------- JayTeam User Gates (SetGate & Welcome) ---------- */
+let ugList = [];
+async function loadUserGates() {
+  const { ok, data } = await apiReq('/user-gates');
+  if (!ok) return;
+  const gm = data.gate_mode || 'open';
+  const elMode = document.getElementById('ug_globalMode');
+  const elMsg = document.getElementById('ug_globalMsg');
+  const elPill = document.getElementById('ug_globalPill');
+  if (elMode) elMode.value = gm;
+  if (elMsg) elMsg.value = data.gate_message || '';
+  if (elPill) elPill.textContent = gm;
+  ugList = data.gates || [];
+  renderUserGates(ugList);
+}
+function renderUserGates(list) {
+  const tbody = document.getElementById('ugTable');
+  if (!tbody) return;
+  tbody.innerHTML = (list || []).map(g => {
+    const tagCls = g.mode === 'allow' ? 'ok' : (g.mode === 'blocked' ? 'err' : 'warn');
+    return `
+      <tr>
+        <td><input type="checkbox" class="ug-chk" value="${esc(g.user_key)}" style="width:16px" /></td>
+        <td><b>${esc(g.user_key)}</b><div style="font-size:11px;color:var(--muted)">${esc(g.note || '')}</div></td>
+        <td>${esc(g.tenant_id || 'master')}</td>
+        <td><span class="tag ${tagCls}">${esc(g.mode)}</span></td>
+        <td>${esc(g.custom_badge_label || '-')}<div style="font-size:11px;color:var(--muted)">${esc(g.welcome_title || '')}</div></td>
+        <td class="btn-row">
+          <button class="secondary" onclick="editUserGate('${esc(g.user_key)}')">Sửa</button>
+          <button class="danger" onclick="deleteUserGate('${esc(g.user_key)}')">Xóa</button>
+        </td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:var(--muted)">Chưa có rule SetGate nào</td></tr>';
+}
+function toggleUGChecks(v) { document.querySelectorAll('.ug-chk').forEach(x => x.checked = v); }
+function editUserGate(key) {
+  const g = (ugList || []).find(x => x.user_key === key);
+  if (!g) return;
+  document.getElementById('ug_userKey').value = g.user_key || '';
+  document.getElementById('ug_tenant').value = g.tenant_id || 'master';
+  document.getElementById('ug_mode').value = g.mode || 'allow';
+  document.getElementById('ug_badge').value = g.custom_badge_label || '';
+  document.getElementById('ug_wpill').value = g.welcome_tag_pill || '';
+  document.getElementById('ug_wbtn').value = g.welcome_button_text || '';
+  document.getElementById('ug_wtitle').value = g.welcome_title || '';
+  document.getElementById('ug_wbody').value = g.welcome_body || '';
+  document.getElementById('ug_wbanner').value = g.welcome_banner_url || '';
+  document.getElementById('ug_note').value = g.note || '';
+  document.getElementById('ug_wenabled').checked = g.welcome_enabled !== false;
+}
+async function saveGlobalGate() {
+  const gate_mode = document.getElementById('ug_globalMode').value;
+  const gate_message = document.getElementById('ug_globalMsg').value.trim();
+  const { ok, data } = await apiReq('/user-gates', 'POST', { action: 'set_global_gate', gate_mode, gate_message });
+  toast(ok ? 'Đã lưu Global Gate: ' + gate_mode : (data.error || 'Lỗi lưu Global Gate'));
+  if (ok) loadUserGates();
+}
+async function saveUserGate() {
+  const body = {
+    user_key: document.getElementById('ug_userKey').value.trim(),
+    tenant_id: document.getElementById('ug_tenant').value.trim() || 'master',
+    mode: document.getElementById('ug_mode').value,
+    custom_badge_label: document.getElementById('ug_badge').value.trim(),
+    welcome_enabled: document.getElementById('ug_wenabled').checked,
+    welcome_tag_pill: document.getElementById('ug_wpill').value.trim(),
+    welcome_button_text: document.getElementById('ug_wbtn').value.trim(),
+    welcome_title: document.getElementById('ug_wtitle').value.trim(),
+    welcome_body: document.getElementById('ug_wbody').value.trim(),
+    welcome_banner_url: document.getElementById('ug_wbanner').value.trim(),
+    note: document.getElementById('ug_note').value.trim(),
+  };
+  const { ok, data } = await apiReq('/user-gates', 'POST', body);
+  toast(ok ? 'Đã lưu SetGate cho ' + body.user_key : (data.error || 'Lỗi lưu SetGate'));
+  if (ok) loadUserGates();
+}
+async function runUserGateBulk(bulk_action) {
+  const keys = Array.from(document.querySelectorAll('.ug-chk:checked')).map(x => x.value);
+  if (!keys.length) return toast('Chọn ít nhất 1 user');
+  const { ok, data } = await apiReq('/user-gates', 'POST', { action: 'bulk', bulk_action, keys });
+  toast(ok ? `Đã áp dụng ${bulk_action} cho ${data.affected || keys.length} user` : (data.error || 'Lỗi bulk SetGate'));
+  if (ok) loadUserGates();
+}
+async function deleteUserGate(key) {
+  const { ok } = await apiReq('/user-gates?user_key=' + encodeURIComponent(key), 'DELETE');
+  if (ok) { toast('Đã xóa rule ' + key); loadUserGates(); }
 }
 
 initStaticLinks();

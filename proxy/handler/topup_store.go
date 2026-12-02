@@ -71,6 +71,12 @@ func (s *LocketSettingsStore) StartDailyCreditResetLoop(stopCh <-chan struct{}) 
 			s.mu.Lock()
 			if s.data.LastResetDate != "" && s.data.LastResetDate != today {
 				s.data.Global.CKey.TodayAIShots = 0
+				for tid, t := range s.data.Tenants {
+					if t.CKeyResetMode == "" || t.CKeyResetMode == "daily_00" {
+						t.CKeyTodayShots = 0
+						s.data.Tenants[tid] = t
+					}
+				}
 				for cid, c := range s.data.Customers {
 					if c.AIMode == "" || c.AIMode == "daily_00" {
 						c.AIUsed = 0
@@ -103,21 +109,23 @@ func (s *LocketSettingsStore) findCustomerLocked(identifier string) (string, *Pr
 	return "", nil
 }
 
-// CheckAndConsumeAICredit checks if a customer/tenant can invoke AI Filter and atomically increments counters.
+// CheckAndConsumeAICredit enforces strict Master vs Web Con (CTV) CKey isolation:
+// Web Con customers ONLY deduct from their Web Con CTVTenantConfig key & counters;
+// Web Mẹ customers ONLY deduct from Global.CKey counters.
 func (s *LocketSettingsStore) CheckAndConsumeAICredit(identifier, tenantID string) (bool, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if !s.data.Global.AICameraEnabled || !s.data.Global.CKey.Enabled {
+	if !s.data.Global.AICameraEnabled {
 		return false, "ai_disabled_global"
-	}
-	if tid := strings.TrimSpace(tenantID); tid != "" {
-		if t, ok := s.data.Tenants[tid]; ok && t.CKeyEnabled != nil && !*t.CKeyEnabled {
-			return false, "ai_disabled_tenant"
-		}
 	}
 
 	cid, cust := s.findCustomerLocked(identifier)
+	effTenant := strings.TrimSpace(tenantID)
+	if effTenant == "" && cust != nil && strings.TrimSpace(cust.TenantID) != "" {
+		effTenant = strings.TrimSpace(cust.TenantID)
+	}
+
 	if cust != nil {
 		if !cust.Active || !cust.AIEnabled {
 			return false, "customer_ai_disabled"
@@ -130,8 +138,45 @@ func (s *LocketSettingsStore) CheckAndConsumeAICredit(identifier, tenantID strin
 		s.data.Customers[cid] = *cust
 	}
 
-	s.data.Global.CKey.TotalAIShots++
-	s.data.Global.CKey.TodayAIShots++
+	// Strict key/quota separation: Web Con customer vs Web Me customer.
+	isWebCon := effTenant != "" && !strings.EqualFold(effTenant, "master")
+	if isWebCon {
+		t, hasTenant := s.data.Tenants[effTenant]
+		if !hasTenant {
+			return false, "tenant_not_found"
+		}
+		if t.CKeyEnabled != nil && !*t.CKeyEnabled {
+			return false, "ai_disabled_tenant"
+		}
+		if strings.TrimSpace(t.CKeyAPIKey) == "" {
+			return false, "tenant_ckey_missing"
+		}
+		usedCount := t.CKeyTodayShots
+		if t.CKeyResetMode == "total" {
+			usedCount = t.CKeyTotalShots
+		}
+		if t.AIDailyQuota > 0 && usedCount >= t.AIDailyQuota {
+			return false, "tenant_ai_quota_exceeded"
+		}
+		t.CKeyTotalShots++
+		t.CKeyTodayShots++
+		t.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+		s.data.Tenants[effTenant] = t
+	} else {
+		if !s.data.Global.CKey.Enabled {
+			return false, "ai_disabled_global_ckey"
+		}
+		usedCount := s.data.Global.CKey.TodayAIShots
+		if s.data.Global.CKey.ResetMode == "total" {
+			usedCount = s.data.Global.CKey.TotalAIShots
+		}
+		if s.data.Global.CKey.DailyLimit > 0 && usedCount >= s.data.Global.CKey.DailyLimit {
+			return false, "master_ai_quota_exceeded"
+		}
+		s.data.Global.CKey.TotalAIShots++
+		s.data.Global.CKey.TodayAIShots++
+	}
+
 	_ = s.saveLocked()
 	return true, ""
 }

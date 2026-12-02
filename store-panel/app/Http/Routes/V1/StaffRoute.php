@@ -42,8 +42,10 @@ class StaffRoute
             $router->post('/order/assign', 'V1\\Staff\\OrderController@assign');
             $router->post('/order/paid', 'V1\\Staff\\OrderController@paid');
             $router->post('/order/cancel', 'V1\\Staff\\OrderController@cancel');
-            // LocketVPS Web Con (CTV) Locket Settings & Customers
+            // LocketVPS Web Con (CTV) Locket Settings, C-Key, User Gate & Customers
             $router->match(['get', 'post', 'put'], '/locket/settings', 'V1\\Staff\\LocketCtvController@settings');
+            $router->match(['get', 'post'], '/locket/ckey', 'V1\\Staff\\LocketCtvController@ckey');
+            $router->match(['get', 'post'], '/locket/user-gates', 'V1\\Staff\\LocketCtvController@userGates');
             $router->get ('/locket/customers', 'V1\\Staff\\LocketCtvController@customers');
         });
     }

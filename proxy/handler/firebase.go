@@ -318,15 +318,65 @@ func InjectFirebase(body []byte, catalog *FrameCatalog, workers []string) ([]byt
 	return InjectFirebaseWithSettings(body, catalog, workers, nil)
 }
 
+func buildPopupWelcomeFromConfig(pw PopupWelcomeConfig, now int64) string {
+	tagPill := pw.TagPill
+	if tagPill == "" {
+		tagPill = "LOCKET GOLD"
+	}
+	btnText := pw.ButtonText
+	if btnText == "" {
+		btnText = "Xong"
+	}
+	topTitle := pw.Subtitle
+	if topTitle == "" {
+		topTitle = pw.Title
+	}
+	so := map[string]any{
+		"tag":          tagPill,
+		"tag_gradient": true,
+		"tag_style":    "gold_gradient",
+		"title":        topTitle,
+		"feature_set": []map[string]any{
+			{
+				"title":    pw.Title,
+				"body":     pw.Body,
+				"imageURL": pw.BannerURL,
+			},
+		},
+		"primary_button_title": btnText,
+		"campaign":             fmt.Sprintf("locketvps_welcome_%d", now),
+		"start_at":             "2020-01-01T00:00:00",
+		"end_at":               "2099-12-31T23:59:59",
+		"use_local_time_zone":  true,
+	}
+	return toJSONString(so)
+}
+
 // InjectFirebaseWithSettings injects Gold flags, camera_filter_config, and catalog frames
 // while honoring live Web Mẹ / Web Con (CTV) LocketSettings overrides.
 func InjectFirebaseWithSettings(body []byte, catalog *FrameCatalog, workers []string, settings *GlobalLocketSettings) ([]byte, error) {
+	return InjectFirebaseForUser(body, catalog, workers, settings, nil)
+}
+
+// InjectFirebaseForUser applies Global/Tenant settings plus per-user JayTeam setgate / welcome rules.
+func InjectFirebaseForUser(body []byte, catalog *FrameCatalog, workers []string, settings *GlobalLocketSettings, gate *GateDecision) ([]byte, error) {
 	root, err := decodeObject(body)
 	if err != nil {
 		return nil, err
 	}
 
 	entries := childObject(root, "entries")
+	if gate != nil && gate.GateBlocked {
+		entries["cache_ttl_seconds"] = "0"
+		entries["subscribed"] = "false"
+		entries["is_gold"] = "false"
+		entries["has_gold"] = "false"
+		entries["ai_filters_enabled"] = "false"
+		if gate.Popup != nil {
+			entries["feature_discovery_popup_config"] = buildPopupWelcomeFromConfig(*gate.Popup, time.Now().Unix())
+		}
+		return json.Marshal(root)
+	}
 
 	// 1) Merge 327 entries thật của Locket (+ B1sTeam overlay) vào entries map.
 	for k, v := range FirebaseRealEntries {
@@ -389,26 +439,20 @@ func InjectFirebaseWithSettings(body []byte, catalog *FrameCatalog, workers []st
 			delete(entries, "streak_config")
 		}
 		if settings.PopupWelcome.Enabled {
-			so := map[string]any{
-				"tag":          "LOCKET GOLD",
-				"tag_gradient": true,
-				"tag_style":    "gold_gradient",
-				"title":        settings.PopupWelcome.Title,
-				"feature_set": []map[string]any{
-					{
-						"title":    settings.PopupWelcome.Title,
-						"body":     settings.PopupWelcome.Body,
-						"imageURL": settings.PopupWelcome.BannerURL,
-					},
-				},
-				"primary_button_title": "Xong",
-				"campaign":             fmt.Sprintf("locketvps_welcome_%d", time.Now().Unix()),
-				"start_at":             "2020-01-01T00:00:00",
-				"end_at":               "2099-12-31T23:59:59",
-				"use_local_time_zone":  true,
-			}
-			entries["feature_discovery_popup_config"] = toJSONString(so)
+			entries["feature_discovery_popup_config"] = buildPopupWelcomeFromConfig(settings.PopupWelcome, time.Now().Unix())
 		} else {
+			delete(entries, "feature_discovery_popup_config")
+		}
+	}
+	if gate != nil {
+		if !gate.AllowedAI {
+			entries["ai_filters_enabled"] = "false"
+			entries["camera_ai_filters_enabled"] = "false"
+			entries["ai_camera_enabled"] = "false"
+		}
+		if gate.Popup != nil && gate.Popup.Enabled {
+			entries["feature_discovery_popup_config"] = buildPopupWelcomeFromConfig(*gate.Popup, time.Now().Unix())
+		} else if gate.Popup != nil && !gate.Popup.Enabled {
 			delete(entries, "feature_discovery_popup_config")
 		}
 	}

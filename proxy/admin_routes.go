@@ -247,4 +247,74 @@ func (s *proxyServer) registerAdminExtendedRoutes(mux *http.ServeMux) {
 		}
 		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 	}))
+
+	// 7. JayTeam User Control: setgate / custom Welcome Popup & Global Gate
+	mux.HandleFunc("/admin/api/user-gates", s.withAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		snap := s.settings.SanitizedSnapshot()
+		switch r.Method {
+		case http.MethodGet:
+			tid := strings.TrimSpace(r.URL.Query().Get("tenant_id"))
+			writeJSON(w, map[string]any{
+				"ok":           true,
+				"gate_mode":    snap.Global.GateMode,
+				"gate_message": snap.Global.GateMessage,
+				"gates":        s.settings.ListUserGates(tid),
+			})
+		case http.MethodPost:
+			var raw map[string]any
+			if !decodeJSONBody(w, r, 256*1024, &raw) {
+				return
+			}
+			action, _ := raw["action"].(string)
+			switch action {
+			case "set_global_gate":
+				gm, _ := raw["gate_mode"].(string)
+				gmsg, _ := raw["gate_message"].(string)
+				if err := s.settings.SetGlobalGate(gm, gmsg); err != nil {
+					writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+					return
+				}
+				writeJSON(w, map[string]any{"ok": true, "gate_mode": gm, "gate_message": gmsg})
+			case "bulk":
+				bulkAct, _ := raw["bulk_action"].(string)
+				tf, _ := raw["tenant_id"].(string)
+				rawKeys, _ := raw["keys"].([]any)
+				keys := make([]string, 0, len(rawKeys))
+				for _, k := range rawKeys {
+					if ks, ok := k.(string); ok {
+						keys = append(keys, ks)
+					}
+				}
+				n, err := s.settings.BulkUserGateAction(bulkAct, keys, tf)
+				if err != nil {
+					writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+					return
+				}
+				writeJSON(w, map[string]any{"ok": true, "affected": n, "gates": s.settings.ListUserGates("")})
+			default:
+				b, _ := json.Marshal(raw)
+				var rule handler.UserGateRule
+				_ = json.Unmarshal(b, &rule)
+				saved, err := s.settings.UpsertUserGate(rule)
+				if err != nil {
+					writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+					return
+				}
+				writeJSON(w, map[string]any{"ok": true, "gate": saved, "gates": s.settings.ListUserGates("")})
+			}
+		case http.MethodDelete:
+			uk := strings.TrimSpace(r.URL.Query().Get("user_key"))
+			if uk == "" {
+				writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "user_key required"})
+				return
+			}
+			if err := s.settings.DeleteUserGate(uk); err != nil {
+				writeJSONStatus(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "gates": s.settings.ListUserGates("")})
+		default:
+			writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+		}
+	}))
 }

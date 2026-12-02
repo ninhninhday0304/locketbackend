@@ -432,7 +432,12 @@ func (s *proxyServer) modify(resp *http.Response) error {
 	}
 
 	tenantKey := s.resolveTenant(req)
+	userHint := strings.TrimSpace(req.Header.Get("X-Locket-UID"))
+	if userHint == "" {
+		userHint = strings.TrimSpace(req.Header.Get("X-Locket-Username"))
+	}
 	effective := s.settings.EffectiveForHost(tenantKey)
+	gate := s.settings.ResolveUserGate(userHint, tenantKey)
 
 	if vnApp := handler.VNAppHostMatch(host); vnApp != "" {
 		body, err := readAndClose(resp)
@@ -469,7 +474,7 @@ func (s *proxyServer) modify(resp *http.Response) error {
 		if err != nil {
 			return err
 		}
-		out, err := handler.InjectFirebaseWithSettings(body, s.catalog, s.cfg.FrameWorkers, &effective)
+		out, err := handler.InjectFirebaseForUser(body, s.catalog, s.cfg.FrameWorkers, &effective, &gate)
 		if err != nil {
 			replaceBody(resp, body)
 			return nil
@@ -481,6 +486,10 @@ func (s *proxyServer) modify(resp *http.Response) error {
 		body, err := readAndClose(resp)
 		if err != nil {
 			return err
+		}
+		if gate.GateBlocked {
+			replaceBody(resp, body)
+			return nil
 		}
 		out, err := handler.InjectRevenueCat(body)
 		if err != nil {
@@ -498,7 +507,7 @@ func (s *proxyServer) modify(resp *http.Response) error {
 		if err != nil {
 			return err
 		}
-		if handler.IsGetLatestMoment(path) && effective.WidgetFrameEnabled {
+		if handler.IsGetLatestMoment(path) && effective.WidgetFrameEnabled && !gate.GateBlocked {
 			frameURL := ""
 			if s.catalog != nil && len(s.catalog.Frames) > 0 {
 				chosen := handler.DailyWidgetFrame(s.catalog.Frames)
@@ -543,11 +552,13 @@ func (s *proxyServer) modify(resp *http.Response) error {
 			resp.Header.Set("Content-Type", "application/json; charset=utf-8")
 			return nil
 		}
-		switch resp.StatusCode {
-		case http.StatusBadRequest, http.StatusPaymentRequired, http.StatusForbidden:
-			resp.StatusCode = http.StatusOK
+		if !gate.GateBlocked {
+			switch resp.StatusCode {
+			case http.StatusBadRequest, http.StatusPaymentRequired, http.StatusForbidden:
+				resp.StatusCode = http.StatusOK
+			}
 		}
-		out := handler.RewriteLocketAPIWithSettings(body, &effective)
+		out := handler.RewriteLocketAPIForUser(body, &effective, &gate)
 		replaceBody(resp, out)
 		resp.Header.Set("Content-Type", "application/json; charset=utf-8")
 	}
@@ -679,12 +690,28 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Layer 2: changeProfileInfo -> 200 + Gold badge
+	// Layer 2: changeProfileInfo -> 200 + Gold badge (honors JayTeam User Gate + per-user badge)
 	if handler.IsChangeProfileInfo(r.URL.Path) {
+		tenantKey := s.resolveTenant(r)
+		userHint := strings.TrimSpace(r.Header.Get("X-Locket-UID"))
+		if userHint == "" {
+			userHint = strings.TrimSpace(r.Header.Get("X-Locket-Username"))
+		}
+		effective := s.settings.EffectiveForHost(tenantKey)
+		gate := s.settings.ResolveUserGate(userHint, tenantKey)
+		if gate.GateBlocked {
+			action = "gate-blocked"
+			cw.Header().Set("Content-Type", "application/json; charset=utf-8")
+			cw.Header().Set("X-LocketVPS-User-Gate", gate.Mode)
+			cw.WriteHeader(http.StatusForbidden)
+			_, _ = cw.Write([]byte(`{"ok":false,"error":"gate_blocked"}`))
+			return
+		}
 		action = "gold-badge"
+		out := handler.RewriteLocketAPIForUser(handler.ChangeProfileInfoMockResponse(), &effective, &gate)
 		cw.Header().Set("Content-Type", "application/json; charset=utf-8")
 		cw.WriteHeader(http.StatusOK)
-		_, _ = cw.Write(handler.ChangeProfileInfoMockResponse())
+		_, _ = cw.Write(out)
 		return
 	}
 
@@ -697,7 +724,24 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 			r.Body = io.NopCloser(bytes.NewReader(body))
 			photoURL, filterID := handler.ExtractPhotoURLAndFilterID(body)
 			tenantKey := s.resolveTenant(r)
+			userHint := strings.TrimSpace(r.Header.Get("X-Locket-UID"))
+			if userHint == "" {
+				userHint = strings.TrimSpace(r.Header.Get("X-Locket-Username"))
+			}
 			effective := s.settings.EffectiveForHost(tenantKey)
+			gate := s.settings.ResolveUserGate(userHint, tenantKey)
+
+			if gate.GateBlocked {
+				action = "gate-blocked"
+				if photoURL != "" {
+					mock := handler.BuildMockFilterResponse(photoURL)
+					cw.Header().Set("Content-Type", "application/json; charset=utf-8")
+					cw.Header().Set("X-LocketVPS-User-Gate", gate.Mode)
+					cw.WriteHeader(http.StatusOK)
+					_, _ = cw.Write(mock)
+					return
+				}
+			}
 
 			if photoURL != "" && handler.IsOverlayOrPhotoboothFilter(filterID) {
 				action = "frame-png-2048"
@@ -725,8 +769,18 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
-			if effective.AICameraEnabled && s.cfg.AIFilterURL != "" {
-				uidHint := strings.TrimSpace(r.Header.Get("X-Locket-UID"))
+			if !gate.AllowedAI && photoURL != "" {
+				action = "gate-ai-blocked"
+				mock := handler.BuildMockFilterResponse(photoURL)
+				cw.Header().Set("Content-Type", "application/json; charset=utf-8")
+				cw.Header().Set("X-LocketVPS-User-Gate", gate.Mode)
+				cw.WriteHeader(http.StatusOK)
+				_, _ = cw.Write(mock)
+				return
+			}
+
+			if effective.AICameraEnabled && gate.AllowedAI && s.cfg.AIFilterURL != "" {
+				uidHint := userHint
 				if uidHint == "" {
 					uidHint = ip
 				}

@@ -24,6 +24,15 @@ class AdminRoute
             $router->post('/plan/drop', 'V1\\Admin\\PlanController@drop');
             $router->post('/plan/update', 'V1\\Admin\\PlanController@update');
             $router->post('/plan/sort', 'V1\\Admin\\PlanController@sort');
+            // Server Group / Route / Manage
+            $router->get ('/server/group/fetch', 'V1\\Admin\\Server\\GroupController@fetch');
+            $router->post('/server/group/save', 'V1\\Admin\\Server\\GroupController@save');
+            $router->post('/server/group/drop', 'V1\\Admin\\Server\\GroupController@drop');
+            $router->get ('/server/route/fetch', 'V1\\Admin\\Server\\RouteController@fetch');
+            $router->post('/server/route/save', 'V1\\Admin\\Server\\RouteController@save');
+            $router->post('/server/route/drop', 'V1\\Admin\\Server\\RouteController@drop');
+            $router->get ('/server/manage/getNodes', 'V1\\Admin\\Server\\ManageController@getNodes');
+            $router->post('/server/manage/sort', 'V1\\Admin\\Server\\ManageController@sort');
             // Order
             $router->get ('/order/fetch', 'V1\\Admin\\OrderController@fetch');
             $router->post('/order/update', 'V1\\Admin\\OrderController@update');
@@ -127,7 +136,7 @@ class AdminRoute
             $router->match(['get', 'post', 'put', 'delete'], '/locket/tenants', 'V1\\Admin\\LocketAdminController@tenants');
             $router->get ('/locket/overview', 'V1\\Admin\\LocketAdminController@overview');
             $router->match(['get', 'post', 'put', 'delete'], '/locket/proxy/{subpath}', 'V1\\Admin\\LocketAdminController@forwardProxy')
-                ->where('subpath', '(ckey|credits|antiddos|customers|customers/bulk|ctv-tenants/bulk|partner-keys|ctv2-orders|ai-prompts)');
+                ->where('subpath', '(ckey|credits|antiddos|user-gates|customers|customers/bulk|ctv-tenants/bulk|partner-keys|ctv2-orders|ai-prompts)');
         });
     }
 }

@@ -139,15 +139,34 @@ func RewriteLocketAPI(body []byte) []byte {
 
 // RewriteLocketAPIWithSettings unlocks paywalls/blurred moments and attaches configured badges.
 func RewriteLocketAPIWithSettings(body []byte, settings *GlobalLocketSettings) []byte {
+	return RewriteLocketAPIForUser(body, settings, nil)
+}
+
+// RewriteLocketAPIForUser enforces per-user setgate blocking & custom badge overrides on Locket API responses.
+func RewriteLocketAPIForUser(body []byte, settings *GlobalLocketSettings, gate *GateDecision) []byte {
 	if len(body) == 0 {
 		return body
+	}
+	if gate != nil && gate.GateBlocked {
+		return body
+	}
+	eff := settings
+	if gate != nil && gate.CustomBadgeLabel != "" {
+		var copied GlobalLocketSettings
+		if settings != nil {
+			copied = *settings
+		} else {
+			copied = DefaultLocketSettings().Global
+		}
+		copied.BadgeLabel = gate.CustomBadgeLabel
+		eff = &copied
 	}
 	var root any
 	if err := json.Unmarshal(body, &root); err != nil {
 		return body
 	}
 
-	rewriteLocketNode(root, settings)
+	rewriteLocketNode(root, eff)
 
 	cleaned, err := json.Marshal(root)
 	if err != nil {

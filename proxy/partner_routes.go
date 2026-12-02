@@ -436,4 +436,110 @@ func (s *proxyServer) registerTopupAndPartnerRoutes(mux *http.ServeMux) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(handler.ManifestJSON())
 	}))
+
+	// Partner C-Key Management (Web Con manages its own api.xah.io key independently of Web Mẹ)
+	mux.HandleFunc("/api/v1/partner/ckey", s.withPartnerAuth(func(w http.ResponseWriter, r *http.Request, pk handler.PartnerAPIKey) {
+		snap := s.settings.SanitizedSnapshot()
+		t, has := snap.Tenants[pk.KeyID]
+		if r.Method == http.MethodGet {
+			en := true
+			if t.CKeyEnabled != nil {
+				en = *t.CKeyEnabled
+			}
+			writeJSON(w, map[string]any{
+				"ok":               true,
+				"tenant_id":        pk.KeyID,
+				"ckey_enabled":     en,
+				"has_ckey_api_key": has && t.CKeyAPIKey != "",
+				"ckey_masked":      t.CKeyAPIKey,
+				"ckey_total_shots": t.CKeyTotalShots,
+				"ckey_today_shots": t.CKeyTodayShots,
+				"ai_daily_quota":   t.AIDailyQuota,
+				"ckey_reset_mode":  t.CKeyResetMode,
+			})
+			return
+		}
+		if r.Method == http.MethodPost {
+			var req struct {
+				CKeyEnabled   *bool  `json:"ckey_enabled"`
+				CKeyAPIKey    string `json:"ckey_api_key"`
+				CKeyResetMode string `json:"ckey_reset_mode"`
+				AIDailyQuota  *int   `json:"ai_daily_quota"`
+				Action        string `json:"action"`
+			}
+			if !decodeJSONBody(w, r, 64*1024, &req) {
+				return
+			}
+			if req.Action == "test" {
+				keyToTest := strings.TrimSpace(req.CKeyAPIKey)
+				if keyToTest == "" || strings.Contains(keyToTest, "•") {
+					rawSnap := s.settings.Snapshot()
+					keyToTest = rawSnap.Tenants[pk.KeyID].CKeyAPIKey
+				}
+				code, msg := s.settings.TestCKeyConnectivity(r.Context(), keyToTest)
+				writeJSON(w, map[string]any{"ok": code >= 200 && code < 300, "status": code, "msg": msg})
+				return
+			}
+			cur := s.settings.Snapshot().Tenants[pk.KeyID]
+			cur.TenantID = pk.KeyID
+			if cur.Name == "" {
+				cur.Name = pk.Partner
+			}
+			cur.Active = true
+			if req.CKeyEnabled != nil {
+				cur.CKeyEnabled = req.CKeyEnabled
+			}
+			if k := strings.TrimSpace(req.CKeyAPIKey); k != "" && !strings.Contains(k, "•") {
+				cur.CKeyAPIKey = k
+			}
+			if req.CKeyResetMode == "daily_00" || req.CKeyResetMode == "total" {
+				cur.CKeyResetMode = req.CKeyResetMode
+			}
+			if req.AIDailyQuota != nil && *req.AIDailyQuota >= 0 {
+				cur.AIDailyQuota = *req.AIDailyQuota
+			}
+			if err := s.settings.UpsertTenant(cur); err != nil {
+				writeJSONStatus(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+				return
+			}
+			san := s.settings.SanitizedSnapshot().Tenants[pk.KeyID]
+			writeJSON(w, map[string]any{"ok": true, "ckey_masked": san.CKeyAPIKey, "ckey_enabled": san.CKeyEnabled, "ai_daily_quota": san.AIDailyQuota})
+			return
+		}
+		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+	}))
+
+	// Partner Open setgate / Welcome Endpoint (strictly scoped to partner tenant)
+	mux.HandleFunc("/api/v1/partner/user-gates", s.withPartnerAuth(func(w http.ResponseWriter, r *http.Request, pk handler.PartnerAPIKey) {
+		switch r.Method {
+		case http.MethodGet:
+			writeJSON(w, map[string]any{"ok": true, "gates": s.settings.ListUserGates(pk.KeyID)})
+		case http.MethodPost:
+			var rule handler.UserGateRule
+			if !decodeJSONBody(w, r, 128*1024, &rule) {
+				return
+			}
+			rule.TenantID = pk.KeyID
+			saved, err := s.settings.UpsertUserGate(rule)
+			if err != nil {
+				writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "gate": saved})
+		case http.MethodDelete:
+			uk := strings.TrimSpace(r.URL.Query().Get("user_key"))
+			if uk == "" {
+				writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "user_key required"})
+				return
+			}
+			_, err := s.settings.BulkUserGateAction("delete", []string{uk}, pk.KeyID)
+			if err != nil {
+				writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true})
+		default:
+			writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+		}
+	}))
 }
