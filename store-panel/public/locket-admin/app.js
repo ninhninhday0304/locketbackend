@@ -1,6 +1,9 @@
 'use strict';
 
-const API_BASE = '/proxy-admin-api';
+const _qp = new URLSearchParams(window.location.search);
+const ZIC_BASE = _qp.get('zic_base') || '';
+const IS_EMBED = _qp.get('embed') === '1' || Boolean(ZIC_BASE);
+const API_BASE = ZIC_BASE ? ZIC_BASE.replace(/\/+$/, '') : '/proxy-admin-api';
 let currentPayload = null;
 let customerList = [];
 let selectedCustomers = new Set();
@@ -21,6 +24,10 @@ const VN_APP_LABELS = {
 };
 
 function headers() {
+  if (ZIC_BASE) {
+    const auth = localStorage.getItem('auth_data') || '';
+    return auth ? { 'Authorization': auth, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+  }
   const k = localStorage.getItem('locketvps_admin_key') || '';
   return k ? { 'X-Admin-Key': k, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
 }
@@ -635,7 +642,14 @@ async function shieldCmd(action, ip = '', extra = {}) {
 }
 
 function initStaticLinks() {
-  document.getElementById('adminKey').value = localStorage.getItem('locketvps_admin_key') || '';
+  const keyEl = document.getElementById('adminKey');
+  if (keyEl) keyEl.value = localStorage.getItem('locketvps_admin_key') || '';
+  if (ZIC_BASE) {
+    const authBar = document.querySelector('.auth-bar');
+    if (authBar) {
+      authBar.innerHTML = '<span class="pill ok">🟢 Đã liên kết ZicBoard Admin</span>';
+    }
+  }
   const origin = window.location.origin;
   document.getElementById('provMobile').value = origin + '/LocketGold-VPS.mobileconfig';
   document.getElementById('provDoh').value = origin + '/dns-query';

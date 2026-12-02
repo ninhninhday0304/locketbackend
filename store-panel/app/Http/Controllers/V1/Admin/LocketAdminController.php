@@ -83,11 +83,14 @@ class LocketAdminController extends Controller
     public function forwardProxy(Request $request, string $subpath)
     {
         $clean = ltrim($subpath, '/');
-        $res = $this->proxyClient()->request($request->method(), '/admin/api/' . $clean, [
+        $opts = [
             'headers' => array_merge($this->proxyHeaders(), ['Content-Type' => 'application/json']),
             'query'   => $request->query(),
-            'body'    => $request->getContent(),
-        ]);
+        ];
+        if (!in_array(strtoupper($request->method()), ['GET', 'HEAD'], true)) {
+            $opts['body'] = $request->getContent();
+        }
+        $res = $this->proxyClient()->request($request->method(), '/admin/api/' . $clean, $opts);
         return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
     }
 
