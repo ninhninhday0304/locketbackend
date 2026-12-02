@@ -209,7 +209,7 @@
         <button type="button" class="lk-btn" id="lkDashSaveBtn">💾 Lưu Username Locket</button>
       </div>
       <div class="lk-row">
-        ${u.active ? `<a class="lk-btn" href="${l.mobileconfig_url || '#'}" target="_blank">📲 Tải Cấu Hình iPhone (.mobileconfig)</a>` : `<a class="lk-btn" href="#/plan">🛒 Mua Gói Để Mở Link Cài iPhone</a>`}
+        ${u.active ? `<a class="lk-btn" href="${l.mobileconfig_url || '#'}" target="_blank">📲 Tải Cấu Hình iPhone (.mobileconfig)</a><button type="button" class="lk-btn sec" id="lkDashCopyMc">📋 Copy Link Cài iPhone</button>` : `<a class="lk-btn" href="#/plan">🛒 Mua Gói Để Mở Link Cài iPhone</a>`}
         <button type="button" class="lk-btn sec" id="lkDashCopyDoh">🔗 Copy Link DoH</button>
         ${u.active ? `<a class="lk-btn sec" href="${l.shadowrocket_url || '#'}" target="_blank">🚀 Shadowrocket (.conf)</a>` : ''}
         <a class="lk-btn warn" href="${l.topup_url || '/topup'}" target="_blank">⚡ Nạp Thêm Lượt AI</a>
@@ -218,6 +218,12 @@
       <div class="lk-feats">${feats}</div>
     `;
 
+    const copyMcBtn = document.getElementById('lkDashCopyMc');
+    if (copyMcBtn) copyMcBtn.onclick = () => {
+      navigator.clipboard?.writeText(l.mobileconfig_url || '');
+      copyMcBtn.textContent = '✅ Đã copy Link iPhone';
+      setTimeout(() => copyMcBtn.textContent = '📋 Copy Link Cài iPhone', 2000);
+    };
     const copyBtn = document.getElementById('lkDashCopyDoh');
     if (copyBtn) copyBtn.onclick = () => {
       navigator.clipboard?.writeText(l.doh_url || '');

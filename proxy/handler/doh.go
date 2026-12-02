@@ -54,7 +54,7 @@ func extractDoHTenant(r *http.Request) string {
 func (d *DoHHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if d.Binder != nil {
 		if tenant := extractDoHTenant(r); tenant != "" {
-			d.Binder.Bind(ClientIP(r.RemoteAddr), tenant)
+			d.Binder.Bind(ClientIPFromRequest(r), tenant)
 		}
 	}
 	w.Header().Set("Access-Control-Allow-Origin", "*")
@@ -71,6 +71,14 @@ func (d *DoHHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// JSON DoH API (?name=example.com&type=A)
 	if r.Method == http.MethodGet && (r.URL.Query().Get("name") != "" || strings.Contains(accept, "application/dns-json")) && r.URL.Query().Get("dns") == "" {
 		d.handleJSON(w, r)
+		return
+	}
+
+	// Friendly browser check when someone opens /dns-query?token=... directly in a browser
+	if r.Method == http.MethodGet && r.URL.Query().Get("dns") == "" && r.URL.Query().Get("name") == "" && !strings.Contains(accept, "application/dns-message") {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"ok":true,"service":"LocketVPS DoH Gateway","status":"ready","note":"Đây là endpoint DNS-over-HTTPS (RFC 8484). Hãy tải file .mobileconfig hoặc dán link này vào Cài đặt DNS iOS / AdGuard / Shadowrocket."}`))
 		return
 	}
 
