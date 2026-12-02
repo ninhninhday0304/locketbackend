@@ -531,16 +531,81 @@ async function loadLogs() {
     <tr><td>${esc((l.ts || '').replace('T', ' ').slice(0, 19))}</td><td><span class="tag">${esc(l.service)}</span></td><td>${esc(l.ip)}</td><td>${esc(l.method)}</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.host + l.path)}</td><td>${esc(l.action)}</td><td><span class="tag ${l.status >= 400 ? 'err' : 'ok'}">${l.status}</span></td><td>${l.latency_ms}ms</td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted)">Chưa có log</td></tr>';
 }
 
+/* ---------- Credit Manager, Topup Orders & Anti-DDoS ---------- */
+async function loadCredits() {
+  const { ok, data } = await apiReq('/credits');
+  if (!ok) return;
+  const pkgs = data.packages || [];
+  document.getElementById('cr_pkgTable').innerHTML = pkgs.map(p => `
+    <tr>
+      <td><code>${esc(p.id)}</code></td>
+      <td>${esc(p.name)}</td>
+      <td>${p.shots === 0 ? 'Vô hạn (' + (p.days_valid || 30) + 'd)' : p.shots + ' lượt'}</td>
+      <td>${Number(p.price_vnd || 0).toLocaleString('vi-VN')} đ</td>
+      <td><span class="tag ${p.active ? 'ok' : 'err'}">${p.active ? 'BẬT' : 'TẮT'}</span></td>
+    </tr>`).join('');
+
+  const orders = data.orders || [];
+  document.getElementById('cr_orderTable').innerHTML = orders.map(o => `
+    <tr>
+      <td><b>${esc(o.order_code)}</b></td>
+      <td>@${esc(o.username)}</td>
+      <td>${esc(o.package_name)}</td>
+      <td>${Number(o.amount_vnd || 0).toLocaleString('vi-VN')} đ</td>
+      <td><span class="tag ${o.status === 'paid' ? 'ok' : 'warn'}">${esc(o.status)}</span></td>
+      <td>${o.status === 'pending' ? `<button class="green" onclick="approveTopup('${esc(o.order_code)}')">Duyệt + Cộng lượt</button>` : esc((o.paid_at || '').slice(0, 19))}</td>
+    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">Chưa có đơn nạp lượt nào. Cổng nạp khách: <code>/topup</code></td></tr>';
+}
+
+async function approveTopup(code) {
+  const { ok } = await apiReq('/credits', 'POST', { action: 'approve_order', order_code: code, payment_ref: 'ADMIN_MANUAL' });
+  toast(ok ? 'Đã duyệt & cộng lượt AI cho đơn ' + code : 'Lỗi duyệt đơn');
+  loadCredits();
+  loadCustomers();
+}
+
+async function loadAntiDDoS() {
+  const { ok, data } = await apiReq('/antiddos');
+  if (!ok || !data.shield) return;
+  const sh = data.shield;
+  document.getElementById('dd_blocked').textContent = sh.blocked_hits ?? 0;
+  document.getElementById('dd_banned').textContent = sh.banned_count ?? 0;
+  document.getElementById('dd_tracked').textContent = sh.tracked_ips ?? 0;
+  document.getElementById('dd_underAttack').checked = Boolean(sh.under_attack);
+  document.getElementById('dd_table').innerHTML = (sh.top_violators || []).map(v => `
+    <tr>
+      <td><code>${esc(v.ip)}</code></td>
+      <td>${v.strikes}</td>
+      <td><span class="tag ${v.banned ? 'err' : 'warn'}">${v.banned ? 'BANNED' : 'Theo dõi'}</span></td>
+      <td>${esc(v.reason || '')}</td>
+      <td>
+        <button class="secondary" onclick="shieldCmd('unban','${esc(v.ip)}')">Gỡ Ban</button>
+        <button class="secondary" onclick="shieldCmd('whitelist','${esc(v.ip)}')">Whitelist</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted)">Chưa có IP bất thường</td></tr>';
+}
+
+async function shieldCmd(action, ip = '', extra = {}) {
+  const { ok } = await apiReq('/antiddos', 'POST', { action, ip, ...extra });
+  toast(ok ? 'Đã cập nhật Aiko Anti-DDoS: ' + action : 'Lỗi Anti-DDoS');
+  loadAntiDDoS();
+}
+
 function initStaticLinks() {
   document.getElementById('adminKey').value = localStorage.getItem('locketvps_admin_key') || '';
   const origin = window.location.origin;
   document.getElementById('provMobile').value = origin + '/LocketGold-VPS.mobileconfig';
   document.getElementById('provDoh').value = origin + '/dns-query';
   document.getElementById('provSr').value = origin + '/api/v3/client/locket/shadowrocket?token=<USER_TOKEN>';
+  const topupEl = document.getElementById('cr_portalUrl');
+  if (topupEl) topupEl.value = origin + '/topup';
+  const partnerBaseEl = document.getElementById('pk_apiBase');
+  if (partnerBaseEl) partnerBaseEl.value = origin + '/api/v1/partner';
 }
 
 function refreshAll() {
   loadCKey();
+  loadCredits();
   loadCustomers();
   loadOrders();
   loadPartnerKeys();
@@ -548,6 +613,7 @@ function refreshAll() {
   loadSettings();
   loadTelemetry();
   loadLogs();
+  loadAntiDDoS();
 }
 
 initStaticLinks();

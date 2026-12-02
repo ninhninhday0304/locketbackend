@@ -24,6 +24,7 @@ const dohTTL = 60
 type DoHHandler struct {
 	cfg    *config.Config
 	client *http.Client
+	Binder *TenantSessionBinder
 }
 
 // NewDoHHandler creates a VPS DoH gateway handler.
@@ -36,8 +37,26 @@ func NewDoHHandler(cfg *config.Config) *DoHHandler {
 	}
 }
 
-// ServeHTTP handles /dns-query, /fly/dns-query, and /<profile>/dns-query requests.
+func extractDoHTenant(r *http.Request) string {
+	if t := strings.TrimSpace(r.URL.Query().Get("tenant")); t != "" {
+		return t
+	}
+	p := strings.TrimPrefix(r.URL.Path, "/fly")
+	if strings.HasPrefix(p, "/dns-query/") {
+		rest := strings.TrimPrefix(p, "/dns-query/")
+		rest = strings.SplitN(rest, "/", 2)[0]
+		return strings.TrimSpace(rest)
+	}
+	return ""
+}
+
+// ServeHTTP handles /dns-query, /dns-query/<tenant>, /fly/dns-query, and JSON queries.
 func (d *DoHHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if d.Binder != nil {
+		if tenant := extractDoHTenant(r); tenant != "" {
+			d.Binder.Bind(ClientIP(r.RemoteAddr), tenant)
+		}
+	}
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "accept, content-type")

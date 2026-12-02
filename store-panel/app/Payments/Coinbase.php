@@ -87,6 +87,13 @@ class Coinbase {
         if (empty($out_trade_no) || empty($pay_trade_no)) {
             return false;
         }
+        $paidAmount = $json_param['event']['data']['pricing']['local']['amount'] ?? null;
+        if ($paidAmount !== null && class_exists(\App\Models\Order::class)) {
+            $order = \App\Models\Order::where('trade_no', $out_trade_no)->first();
+            if ($order && (float) $paidAmount + 0.01 < round($order->total_amount / 100, 2)) {
+                return false;
+            }
+        }
         return [
             'trade_no' => $out_trade_no,
             'callback_no' => $pay_trade_no

@@ -944,3 +944,107 @@ func TestBulkCustomerPartnerAndAIPromptsMultiActions(t *testing.T) {
 		t.Fatalf("expected ai_natural_window and group_ai_prompts in RC camera_filter_config")
 	}
 }
+
+func TestAikoShieldAndDoHTenantBinder(t *testing.T) {
+	// 1. AikoShield auto-bans flooder IP after strike threshold
+	shield := handler.NewAikoShield(100, 3, 2*time.Minute)
+	defer shield.Close()
+
+	if ok, _ := shield.Allow("203.0.113.5", 10); !ok {
+		t.Fatal("fresh IP should be allowed")
+	}
+	shield.RecordStrike("203.0.113.5", "rate_flood")
+	shield.RecordStrike("203.0.113.5", "rate_flood")
+	banned := shield.RecordStrike("203.0.113.5", "rate_flood")
+	if !banned {
+		t.Fatal("expected IP to be auto-banned on 3rd strike")
+	}
+	if ok, reason := shield.Allow("203.0.113.5", 10); ok || reason != "aiko_ip_banned" {
+		t.Fatalf("expected banned IP rejection, got ok=%v reason=%s", ok, reason)
+	}
+	shield.UnbanIP("203.0.113.5")
+	if ok, _ := shield.Allow("203.0.113.5", 10); !ok {
+		t.Fatal("unbanned IP should be allowed again")
+	}
+
+	// 2. DoH TenantSessionBinder binds ClientIP from scoped DoH path /dns-query/<tenant>
+	binder := handler.NewTenantSessionBinder(5 * time.Minute)
+	doh := handler.NewDoHHandler(config.Load())
+	doh.Binder = binder
+
+	req := httptest.NewRequest(http.MethodGet, "/dns-query/pk_partner_1?name=api.revenuecat.com&type=A", nil)
+	req.RemoteAddr = "198.51.100.42:54321"
+	rec := httptest.NewRecorder()
+	doh.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("DoH request failed: %d", rec.Code)
+	}
+	if got := binder.Lookup("198.51.100.42"); got != "pk_partner_1" {
+		t.Fatalf("expected bound tenant pk_partner_1, got %q", got)
+	}
+}
+
+func TestTopupCreditsAndPartnerOpenAPI(t *testing.T) {
+	store := handler.NewLocketSettingsStore(t.TempDir() + "/settings.json")
+	shield := handler.NewAikoShield(100, 10, time.Minute)
+	defer shield.Close()
+	srv := &proxyServer{
+		cfg:      &config.Config{Service: "test-svc", Version: "1.0.0", AdminAPISecret: "sec-123", PublicBaseURL: "https://locket.test"},
+		settings: store,
+		shield:   shield,
+	}
+	h := srv.newStaticHandler()
+
+	// 1. Create a Partner Key via Admin API
+	pk, err := store.UpsertPartnerKey(handler.PartnerAPIKey{
+		KeyID:    "pk_bot1",
+		Partner:  "TeleBot CTV",
+		Token:    "kg_sec_bot_test_token",
+		Active:   true,
+		QuotaMax: 5,
+	})
+	if err != nil {
+		t.Fatalf("UpsertPartnerKey failed: %v", err)
+	}
+
+	// 2. Partner creates a customer independently via Open API v1
+	rProv := httptest.NewRequest(http.MethodPost, "/api/v1/partner/customers", strings.NewReader(`{"username":"khach_bot","plan_name":"VIP 1Y","ai_limit":10}`))
+	rProv.Header.Set("X-Partner-Key", pk.Token)
+	wProv := httptest.NewRecorder()
+	h.ServeHTTP(wProv, rProv)
+	if wProv.Code != http.StatusOK || !strings.Contains(wProv.Body.String(), "khach_bot") {
+		t.Fatalf("partner provision failed: %d %s", wProv.Code, wProv.Body.String())
+	}
+
+	// 3. Customer topups 50 AI shots via public /api/topup/orders + PayOS webhook HMAC
+	g := store.Snapshot().Global
+	g.PaymentConfig.PayOSChecksumKey = "payos_test_checksum_key"
+	_ = store.UpdateGlobal(g)
+
+	rOrd := httptest.NewRequest(http.MethodPost, "/api/topup/orders", strings.NewReader(`{"username":"khach_bot","package_id":"pack_50"}`))
+	wOrd := httptest.NewRecorder()
+	h.ServeHTTP(wOrd, rOrd)
+	if wOrd.Code != http.StatusOK {
+		t.Fatalf("create topup order failed: %d %s", wOrd.Code, wOrd.Body.String())
+	}
+	var ordResp struct {
+		OK    bool                     `json:"ok"`
+		Order handler.TopupOrderRecord `json:"order"`
+	}
+	_ = json.Unmarshal(wOrd.Body.Bytes(), &ordResp)
+	if ordResp.Order.OrderCode == "" || ordResp.Order.Shots != 50 {
+		t.Fatalf("unexpected topup order: %+v", ordResp.Order)
+	}
+
+	// 4. Approve topup order via Admin Credits API (simulating confirmed payment) and verify AI quota increased (10 + 50 = 60)
+	if _, err := store.ApproveTopupOrder(ordResp.Order.OrderCode, "PAY_REF_1", ordResp.Order.AmountVND); err != nil {
+		t.Fatalf("ApproveTopupOrder failed: %v", err)
+	}
+	view := store.GetCustomerCreditView("khach_bot")
+	if view["ai_limit"] != 60 {
+		t.Fatalf("expected updated ai_limit=60 after pack_50 topup, got %v", view)
+	}
+	if ok, reason := store.CheckAndConsumeAICredit("khach_bot", "pk_bot1"); !ok {
+		t.Fatalf("expected CheckAndConsumeAICredit allowed, got %s", reason)
+	}
+}

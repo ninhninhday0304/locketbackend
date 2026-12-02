@@ -103,6 +103,10 @@ type Config struct {
 	SettingsFile        string
 	AdminAPISecret      string
 	MaxConnsPerIP       int
+	MaxGlobalConns      int
+	AntiDDoSStrikeLimit int
+	AntiDDoSBanSec      int
+	LocalRCAssetsDir    string
 
 	MITMBurst          int
 	MITMRefillPerMin   int
@@ -168,9 +172,13 @@ func Load() *Config {
 		AIFilterURL:      envString("AI_FILTER_URL", "http://127.0.0.1:8088/generateFilteredImage"),
 		WidgetFrameSize:  envInt("WIDGET_FRAME_SIZE", 2048),
 		WidgetCacheDir:   envString("WIDGET_CACHE_DIR", "uploads/widget_framed"),
-		SettingsFile:     envString("LOCKET_SETTINGS_FILE", "data/locket_settings.json"),
-		AdminAPISecret:   envString("ADMIN_API_SECRET", ""),
-		MaxConnsPerIP:    envInt("MAX_CONNS_PER_IP", 64),
+		SettingsFile:        envString("LOCKET_SETTINGS_FILE", "data/locket_settings.json"),
+		AdminAPISecret:      envString("ADMIN_API_SECRET", ""),
+		MaxConnsPerIP:       envInt("MAX_CONNS_PER_IP", 64),
+		MaxGlobalConns:      envInt("MAX_GLOBAL_CONNS", 4096),
+		AntiDDoSStrikeLimit: envInt("ANTIDDOS_STRIKE_LIMIT", 15),
+		AntiDDoSBanSec:      envInt("ANTIDDOS_BAN_SEC", 300),
+		LocalRCAssetsDir:    envString("LOCAL_RC_ASSETS_DIR", "assets/rc"),
 
 		MITMBurst:          envInt("RATE_MITM_BURST", 300),
 		MITMRefillPerMin:   envInt("RATE_MITM_REFILL_PER_MIN", 600),

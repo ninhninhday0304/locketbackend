@@ -72,17 +72,19 @@ func (w *statusCaptureWriter) Flush() {
 }
 
 type proxyServer struct {
-	cfg        *config.Config
-	log        *slog.Logger
-	ca         *tlspkg.CA
-	cache      *tlspkg.CertCache
-	frames     *handler.FramePool
-	catalog    *handler.FrameCatalog
-	doh        *handler.DoHHandler
-	aiko       *handler.AikoScheduler
-	settings   *handler.LocketSettingsStore
-	proxy      *httputil.ReverseProxy
-	mediaProxy *httputil.ReverseProxy
+	cfg          *config.Config
+	log          *slog.Logger
+	ca           *tlspkg.CA
+	cache        *tlspkg.CertCache
+	frames       *handler.FramePool
+	catalog      *handler.FrameCatalog
+	doh          *handler.DoHHandler
+	aiko         *handler.AikoScheduler
+	shield       *handler.AikoShield
+	tenantBinder *handler.TenantSessionBinder
+	settings     *handler.LocketSettingsStore
+	proxy        *httputil.ReverseProxy
+	mediaProxy   *httputil.ReverseProxy
 
 	mitmLimiter   *handler.Limiter
 	staticLimiter *handler.Limiter
@@ -148,14 +150,22 @@ func main() {
 	}
 
 	var dohHandler *handler.DoHHandler
+	tenantBinder := handler.NewTenantSessionBinder(45 * time.Minute)
 	if cfg.EnableBuiltInDoH {
 		dohHandler = handler.NewDoHHandler(cfg)
+		dohHandler.Binder = tenantBinder
 	}
 
 	aiko := handler.NewAikoScheduler(cfg.MaxConnsPerIP, 500)
 	defer aiko.Close()
 
+	shield := handler.NewAikoShield(cfg.MaxGlobalConns, cfg.AntiDDoSStrikeLimit, time.Duration(cfg.AntiDDoSBanSec)*time.Second)
+	defer shield.Close()
+
 	settingsStore := handler.NewLocketSettingsStore(cfg.SettingsFile)
+	resetStop := make(chan struct{})
+	go settingsStore.StartDailyCreditResetLoop(resetStop)
+	defer close(resetStop)
 
 	srv := &proxyServer{
 		cfg:           cfg,
@@ -166,6 +176,8 @@ func main() {
 		catalog:       catalog,
 		doh:           dohHandler,
 		aiko:          aiko,
+		shield:        shield,
+		tenantBinder:  tenantBinder,
 		settings:      settingsStore,
 		mitmLimiter:   handler.NewLimiter(cfg.MITMBurst, cfg.MITMRefillPerMin),
 		staticLimiter: handler.NewLimiter(cfg.StaticBurst, cfg.StaticRefillPerMin),
@@ -377,6 +389,21 @@ func (s *proxyServer) direct(req *http.Request) {
 	}
 }
 
+func (s *proxyServer) resolveTenant(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+	if t := strings.TrimSpace(r.Header.Get("X-Locket-Tenant")); t != "" {
+		return t
+	}
+	if s.tenantBinder != nil {
+		if t := s.tenantBinder.Lookup(handler.ClientIP(r.RemoteAddr)); t != "" {
+			return t
+		}
+	}
+	return ""
+}
+
 func (s *proxyServer) modify(resp *http.Response) error {
 	req := resp.Request
 	if req == nil {
@@ -404,7 +431,7 @@ func (s *proxyServer) modify(resp *http.Response) error {
 		return nil
 	}
 
-	tenantKey := req.Header.Get("X-Locket-Tenant")
+	tenantKey := s.resolveTenant(req)
 	effective := s.settings.EffectiveForHost(tenantKey)
 
 	if vnApp := handler.VNAppHostMatch(host); vnApp != "" {
@@ -569,7 +596,16 @@ func isMediaUploadOrStream(host string, r *http.Request) bool {
 
 func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 	ip := handler.ClientIP(r.RemoteAddr)
+	if s.shield != nil {
+		if ok, reason := s.shield.Allow(ip, s.aiko.TotalActiveConns()); !ok {
+			handler.WriteAikoBlocked(w, reason)
+			return
+		}
+	}
 	if !s.mitmLimiter.Allow(ip) {
+		if s.shield != nil {
+			s.shield.RecordStrike(ip, "mitm_rate_limit")
+		}
 		handler.WriteRateLimited(w)
 		return
 	}
@@ -587,6 +623,9 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 	service := classifyService(host)
 
 	if !s.aiko.AcquireConn(ip, service) {
+		if s.shield != nil {
+			s.shield.RecordStrike(ip, "aiko_conn_limit")
+		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(http.StatusTooManyRequests)
 		_, _ = w.Write([]byte(`{"ok":false,"error":"aiko_conn_limit_exceeded"}`))
@@ -657,7 +696,8 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 		} else {
 			r.Body = io.NopCloser(bytes.NewReader(body))
 			photoURL, filterID := handler.ExtractPhotoURLAndFilterID(body)
-			effective := s.settings.EffectiveForHost(r.Header.Get("X-Locket-Tenant"))
+			tenantKey := s.resolveTenant(r)
+			effective := s.settings.EffectiveForHost(tenantKey)
 
 			if photoURL != "" && handler.IsOverlayOrPhotoboothFilter(filterID) {
 				action = "frame-png-2048"
@@ -686,7 +726,22 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 			}
 
 			if effective.AICameraEnabled && s.cfg.AIFilterURL != "" {
-				if aiOut, aiStatus, aiErr := handler.CallAIFilterEngine(r.Context(), s.cfg.AIFilterURL, r.Header, body); aiErr == nil && aiStatus == http.StatusOK {
+				uidHint := strings.TrimSpace(r.Header.Get("X-Locket-UID"))
+				if uidHint == "" {
+					uidHint = ip
+				}
+				allowedCredit, denyReason := s.settings.CheckAndConsumeAICredit(uidHint, tenantKey)
+				if !allowedCredit {
+					action = "ai-" + denyReason
+					if photoURL != "" {
+						mock := handler.BuildMockFilterResponse(photoURL)
+						cw.Header().Set("Content-Type", "application/json; charset=utf-8")
+						cw.Header().Set("X-LocketVPS-AI-Credit", denyReason)
+						cw.WriteHeader(http.StatusOK)
+						_, _ = cw.Write(mock)
+						return
+					}
+				} else if aiOut, aiStatus, aiErr := handler.CallAIFilterEngineWithTenant(r.Context(), s.cfg.AIFilterURL, r.Header, body, tenantKey); aiErr == nil && aiStatus == http.StatusOK {
 					action = "ai-filter"
 					cw.Header().Set("Content-Type", "application/json; charset=utf-8")
 					cw.Header().Set("Content-Length", strconv.Itoa(len(aiOut)))

@@ -112,6 +112,11 @@ func (s *AikoScheduler) Close() {
 	}
 }
 
+// TotalActiveConns returns current global active connections across all lanes.
+func (s *AikoScheduler) TotalActiveConns() int64 {
+	return s.totalActive.Load()
+}
+
 // AcquireConn checks per-IP active connection limits (non-blocking) and increments counters.
 func (s *AikoScheduler) AcquireConn(ip, service string) bool {
 	now := time.Now().Unix()

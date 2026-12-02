@@ -85,7 +85,7 @@ func InjectRevenueCat(body []byte) ([]byte, error) {
 		"type":        "info",
 		"title":       "B1sTeam — LocketGold",
 		"body":        "Chúc mừng! Bạn đã nâng cấp Locket Gold vĩnh viễn — B1sTeam (b1s.id.vn · @b1steam).",
-		"icon":        "https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main/assets/locket_gold.jpg",
+		"icon":        "https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main/assets/locket_gold.jpg",
 		"dismissible": false,
 		"show_once":   false,
 		"version":     "4.0.0",

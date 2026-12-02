@@ -12,7 +12,7 @@ workers_dev = true
 # Không route qua domain b1s.id.vn: /apply-frame & /frame-raw đều yêu cầu x-b1s-proxy-key
 # hoặc license hợp lệ — không được public tay trắng.
 [vars]
-ASSET_RAW_BASE = "https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main"
+ASSET_RAW_BASE = "https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main"
 VERIFY_BASE = "https://locket.b1s.id.vn/api/v2/locketgold/verify"
 
 [[rules]]

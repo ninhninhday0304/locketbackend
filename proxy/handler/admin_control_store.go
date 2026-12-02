@@ -44,6 +44,12 @@ func (s *LocketSettingsStore) SanitizedSnapshot() SettingsPayload {
 	if snap.Global.CKey.APIKey != "" {
 		snap.Global.CKey.APIKey = MaskAPIKey(snap.Global.CKey.APIKey)
 	}
+	for id, t := range snap.Tenants {
+		if t.CKeyAPIKey != "" {
+			t.CKeyAPIKey = MaskAPIKey(t.CKeyAPIKey)
+			snap.Tenants[id] = t
+		}
+	}
 	return snap
 }
 

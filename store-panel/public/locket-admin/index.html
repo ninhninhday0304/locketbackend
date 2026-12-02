@@ -91,13 +91,14 @@
   <button class="nav-btn" onclick="switchTab('ctv2orders', this)">🧾 Duyệt Đơn CTV2</button>
   <button class="nav-btn" onclick="switchTab('tenants', this)">🤝 Quản Trị CTV Cấp 2</button>
   <div class="nav-group">HỆ THỐNG &amp; DOANH THU</div>
-  <button class="nav-btn" onclick="switchTab('partnerkeys', this)">🔑 API Key &amp; Lượt Kick</button>
+  <button class="nav-btn" onclick="switchTab('credits', this)">💰 Quản Lý Credit &amp; Nạp Lượt</button>
+  <button class="nav-btn" onclick="switchTab('partnerkeys', this)">🔑 API Key &amp; Open API v1</button>
   <button class="nav-btn" onclick="switchTab('aiprompts', this)">🎨 42 AI Prompt Filters</button>
   <button class="nav-btn" onclick="switchTab('payments', this)">💳 Gói Cước &amp; VietQR / PayOS</button>
   <button class="nav-btn" onclick="switchTab('brand', this)">✨ Thương Hiệu &amp; Badge iPhone</button>
   <div class="nav-group">CORE PROXY &amp; ENGINE</div>
   <button class="nav-btn" onclick="switchTab('locket', this)">⚙️ Locket Flags &amp; VN Apps</button>
-  <button class="nav-btn" onclick="switchTab('telemetry', this)">📊 Aiko Telemetry &amp; Logs</button>
+  <button class="nav-btn" onclick="switchTab('telemetry', this)">🛡️ Anti-DDoS &amp; Aiko Logs</button>
   <div class="aside-foot">LocketVPS v8 · Fail-closed Auth · 42 AI Prompts / 21 Nhóm</div>
 </aside>
 
@@ -284,7 +285,30 @@
       </div>
     </section>
 
-    <!-- TAB 5: PARTNER API KEYS -->
+    <!-- TAB 5: CREDIT MANAGER & TOPUP ORDERS -->
+    <section id="tab-credits" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <h3>💰 Cổng Nạp Lượt Filter &amp; Gói Credit AI</h3>
+          <label class="field" style="margin-bottom:10px">Link Cổng Nạp Cho Khách Hàng (VietQR / PayOS tự động)
+            <input readonly id="cr_portalUrl" />
+          </label>
+          <table>
+            <thead><tr><th>Mã gói</th><th>Tên gói</th><th>Lượt AI</th><th>Giá bán</th><th>Trạng thái</th></tr></thead>
+            <tbody id="cr_pkgTable"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>🧾 Đơn Nạp Lượt AI Filter Từ Khách Hàng</h3>
+          <table>
+            <thead><tr><th>Mã đơn</th><th>Khách</th><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="cr_orderTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5b: PARTNER API KEYS & OPEN API v1 DOCS -->
     <section id="tab-partnerkeys" class="tab">
       <div class="grid-2">
         <div class="card">
@@ -310,6 +334,17 @@
             <thead><tr><th><input type="checkbox" onchange="togglePkChecks(this.checked)" style="width:16px" /></th><th>Đối tác</th><th>API Key</th><th>Lượt dùng</th><th>Trạng thái</th></tr></thead>
             <tbody id="pkTable"></tbody>
           </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📡 Open Integration API v1 (Cho CTV Tự Build Web App / Bot Telegram / Discord Độc Lập)</h3>
+        <label class="field" style="margin-bottom:10px">Base URL API Đấu Nối (Header: <code>X-Partner-Key: kg_sec_...</code>)<input readonly id="pk_apiBase" /></label>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">
+          • <code>GET /api/v1/partner/me</code> — Kiểm tra số dư kick còn lại, DoH URL &amp; MobileConfig URL riêng của CTV.<br/>
+          • <code>POST /api/v1/partner/customers</code> — Tự động kích hoạt khách mới + nhận link <code>.mobileconfig</code> &amp; <code>/topup</code> qua Bot/Web App.<br/>
+          • <code>POST /api/v1/partner/customers/bulk</code> — Đa tác hàng loạt khách của riêng CTV (<code>enable_dns</code>, <code>disable_dns</code>, <code>extend_days</code>, <code>add_ai_quota</code>, <code>unlock_device</code>).<br/>
+          • <code>POST /api/v1/partner/topup</code> — Nạp thêm lượt AI Filter cho khách qua Bot/API.<br/>
+          • <code>GET /api/v1/partner/ai-prompts</code> &amp; <code>GET /api/v1/partner/frames</code> — Kéo danh sách 42 AI Prompts &amp; Khung ảnh.
         </div>
       </div>
     </section>
@@ -430,7 +465,7 @@
       </div>
     </section>
 
-    <!-- TAB 10: AIKO TELEMETRY & LIVE LOGS -->
+    <!-- TAB 10: AIKO ANTI-DDOS, TELEMETRY & LIVE LOGS -->
     <section id="tab-telemetry" class="tab">
       <div class="grid-4">
         <div class="card"><div class="kpi-label">Active Connections</div><div class="kpi-val" id="kpiActive">0</div><div class="kpi-sub" id="kpiOnlineIPs">0 IPs online</div></div>
@@ -438,6 +473,29 @@
         <div class="card"><div class="kpi-label">Download (VPS → Client)</div><div class="kpi-val" id="kpiDown">0 MB</div></div>
         <div class="card"><div class="kpi-label">Cert Cache / Uptime</div><div class="kpi-val" id="kpiUptime">0s</div><div class="kpi-sub" id="kpiCerts">0 certs</div></div>
       </div>
+
+      <div class="card">
+        <h3>
+          <span>🛡️ Aiko Anti-DDoS Shield (L4/L7 Auto-Ban &amp; Load Shedding)</span>
+          <div class="btn-row">
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input type="checkbox" id="dd_underAttack" onchange="shieldCmd('under_attack','',{on:this.checked})" style="width:16px" />
+              <b>Under-Attack Mode</b>
+            </label>
+            <button class="secondary" onclick="loadAntiDDoS()">Làm mới Shield</button>
+          </div>
+        </h3>
+        <div class="grid-3" style="margin-bottom:12px">
+          <div class="cust-card"><span class="kpi-label">Request Bị Chặn (Dropped)</span><span class="kpi-val" id="dd_blocked">0</span></div>
+          <div class="cust-card"><span class="kpi-label">IP Đang Bị Ban</span><span class="kpi-val" id="dd_banned">0</span></div>
+          <div class="cust-card"><span class="kpi-label">IP Đang Theo Dõi</span><span class="kpi-val" id="dd_tracked">0</span></div>
+        </div>
+        <table>
+          <thead><tr><th>IP Address</th><th>Strikes</th><th>Trạng thái</th><th>Lý do</th><th>Thao tác</th></tr></thead>
+          <tbody id="dd_table"></tbody>
+        </table>
+      </div>
+
       <div class="card">
         <h3><span>Aiko Atomic Counters</span><button class="secondary" onclick="loadTelemetry()">Làm mới</button></h3>
         <table><thead><tr><th>Service</th><th>Requests</th><th>Active</th><th>Errors</th><th>Tx</th><th>Rx</th></tr></thead><tbody id="svcTable"></tbody></table>

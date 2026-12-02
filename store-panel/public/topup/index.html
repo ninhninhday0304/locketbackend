@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nạp Lượt AI Filter · Locket Gold</title>
+  <style>
+    :root { --bg: #070b14; --panel: #101829; --panel-2: #162138; --border: #23304d; --text: #e2e8f0; --muted: #94a3b8; --gold: #fbbf24; --green: #22c55e; --blue: #3b82f6; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at top, #131e38, var(--bg) 55%); color: var(--text); min-height: 100vh; padding: 24px 16px 60px; }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    .hero { text-align: center; margin-bottom: 24px; }
+    .hero h1 { margin: 0 0 8px; color: var(--gold); font-size: 26px; }
+    .hero p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input { flex: 1; min-width: 210px; background: #09101f; color: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 11px 12px; font-size: 14px; }
+    button { background: var(--gold); color: #090d16; border: 0; border-radius: 9px; padding: 11px 18px; font-weight: 700; cursor: pointer; font-size: 13.5px; }
+    button.blue { background: var(--blue); color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 12px; }
+    .pkg { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: .15s; }
+    .pkg:hover, .pkg.active { border-color: var(--gold); transform: translateY(-2px); }
+    .pkg-badge { font-size: 10.5px; font-weight: 700; color: var(--green); text-transform: uppercase; }
+    .pkg-name { font-weight: 700; margin: 6px 0; font-size: 14px; }
+    .pkg-price { font-size: 20px; font-weight: 800; color: var(--gold); }
+    .qr-box { text-align: center; background: #0c1324; border: 1px dashed var(--gold); border-radius: 12px; padding: 18px; margin-top: 14px; display: none; }
+    .qr-box img { max-width: 240px; border-radius: 10px; background: #fff; padding: 8px; }
+    .status-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(251,191,36,.15); color: var(--gold); }
+    .status-pill.paid { background: rgba(34,197,94,.2); color: var(--green); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>✨ Nạp Lượt Chụp AI Filter Locket Gold</h1>
+    <p>Hỗ trợ 42 Preset AI (Nano-Banana-2) · Tự động cộng lượt tức thì sau chuyển khoản VietQR / PayOS</p>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px">1. Nhập Username Locket (hoặc UID) để kiểm tra &amp; cộng lượt:</div>
+    <div class="row">
+      <input id="uInput" placeholder="vd: quangvinhdzai (không cần @)" />
+      <button class="blue" onclick="checkCustomer()">Kiểm tra số dư</button>
+    </div>
+    <div id="balanceInfo" style="margin-top:10px;font-size:13px;color:var(--green)"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;color:var(--muted)">2. Chọn gói lượt AI Filter muốn nạp:</div>
+    <div id="pkgGrid" class="grid"></div>
+    <div style="margin-top:16px">
+      <button style="width:100%" onclick="createOrder()">💳 Tạo Mã QR Thanh Toán Tự Động</button>
+    </div>
+
+    <div id="qrBox" class="qr-box">
+      <div class="status-pill" id="ordStatus">Đang chờ chuyển khoản...</div>
+      <h3 id="ordTitle" style="margin:10px 0 6px"></h3>
+      <p id="ordMemo" style="font-size:13px;color:var(--muted);margin:0 0 12px"></p>
+      <img id="ordQR" src="" alt="VietQR" style="display:none" />
+      <div id="bankText" style="font-size:12.5px;margin-top:10px;color:#cbd5e1"></div>
+    </div>
+  </div>
+</div>
+<script>
+const qs = new URLSearchParams(location.search);
+let selectedPkg = '';
+let currentOrder = '';
+let pollTimer = null;
+
+if (qs.get('u')) document.getElementById('uInput').value = qs.get('u');
+
+async function checkCustomer() {
+  const u = document.getElementById('uInput').value.trim();
+  const r = await fetch('/api/topup/packages?username=' + encodeURIComponent(u));
+  const d = await r.json();
+  if (!d.ok) return;
+  renderPackages(d.packages || []);
+  if (d.customer) {
+    document.getElementById('balanceInfo').textContent = d.customer.found
+      ? `Tài khoản @${d.customer.username} · Còn lại: ${d.customer.remaining} (đã dùng ${d.customer.ai_used})`
+      : `Tài khoản mới @${d.customer.username} — sau khi nạp sẽ tự động kích hoạt luồng AI.`;
+  }
+}
+
+function renderPackages(pkgs) {
+  if (!selectedPkg && pkgs.length) selectedPkg = pkgs[0].id;
+  document.getElementById('pkgGrid').innerHTML = pkgs.map(p => `
+    <div class="pkg ${p.id === selectedPkg ? 'active' : ''}" onclick="selectedPkg='${p.id}';renderPackages(lastPkgs)">
+      <div class="pkg-badge">${p.badge_text || 'AI Filter'}</div>
+      <div class="pkg-name">${p.name}</div>
+      <div class="pkg-price">${Number(p.price_vnd).toLocaleString('vi-VN')} đ</div>
+    </div>`).join('');
+  window.lastPkgs = pkgs;
+}
+
+async function createOrder() {
+  const username = document.getElementById('uInput').value.trim();
+  if (!username) return alert('Vui lòng nhập username Locket');
+  if (!selectedPkg) return alert('Vui lòng chọn gói');
+  const r = await fetch('/api/topup/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, package_id: selectedPkg, tenant_id: qs.get('tenant') || 'master', pay_method: 'vietqr' })
+  });
+  const d = await r.json();
+  if (!d.ok) return alert(d.error || 'Lỗi tạo đơn');
+  const o = d.order;
+  currentOrder = o.order_code;
+  document.getElementById('qrBox').style.display = 'block';
+  document.getElementById('ordStatus').className = 'status-pill';
+  document.getElementById('ordStatus').textContent = 'Đang chờ chuyển khoản...';
+  document.getElementById('ordTitle').textContent = `${o.package_name} · ${Number(o.amount_vnd).toLocaleString('vi-VN')} đ`;
+  document.getElementById('ordMemo').textContent = `Nội dung CK bắt buộc: ${o.order_code}`;
+  const img = document.getElementById('ordQR');
+  if (o.qr_url) { img.src = o.qr_url; img.style.display = 'inline-block'; } else { img.style.display = 'none'; }
+  document.getElementById('bankText').textContent = o.qr_url ? 'Quét VietQR bằng app ngân hàng, hệ thống tự động cộng lượt ngay khi nhận tiền.' : 'Liên hệ admin để xác nhận mã đơn: ' + o.order_code;
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollOrder, 3000);
+}
+
+async function pollOrder() {
+  if (!currentOrder) return;
+  const r = await fetch('/api/topup/orders/status?code=' + encodeURIComponent(currentOrder));
+  const d = await r.json();
+  if (d.ok && d.order?.status === 'paid') {
+    clearInterval(pollTimer);
+    document.getElementById('ordStatus').className = 'status-pill paid';
+    document.getElementById('ordStatus').textContent = '✓ Đã thanh toán & cộng lượt AI thành công!';
+    checkCustomer();
+  }
+}
+
+checkCustomer();
+</script>
+</body>
+</html>

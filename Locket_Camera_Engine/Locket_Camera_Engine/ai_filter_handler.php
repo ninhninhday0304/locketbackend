@@ -170,7 +170,7 @@ if (file_exists(__DIR__ . '/ai_prompts_catalog.php')) {
 }
 
 if (!function_exists('resolveCkeyRuntimeConfig')) {
-    function resolveCkeyRuntimeConfig(): array {
+    function resolveCkeyRuntimeConfig(string $tenantId = ''): array {
         $envKey = trim((string) (getenv('XAH_API_KEY') ?: getenv('CKEY_API_KEY') ?: ($_ENV['XAH_API_KEY'] ?? $_ENV['CKEY_API_KEY'] ?? $_SERVER['XAH_API_KEY'] ?? $_SERVER['CKEY_API_KEY'] ?? '')));
         $envUrl = trim((string) (getenv('XAH_API_URL') ?: ($_ENV['XAH_API_URL'] ?? 'https://api.xah.io/v1/images/generations'))) ?: 'https://api.xah.io/v1/images/generations';
         $cfg = [
@@ -179,6 +179,9 @@ if (!function_exists('resolveCkeyRuntimeConfig')) {
             'endpoint' => $envUrl,
             'model'    => 'wowztools/Nano-Banana-2',
         ];
+        if ($tenantId === '') {
+            $tenantId = trim((string) ($_SERVER['HTTP_X_INTERNAL_TENANT_ID'] ?? $_SERVER['HTTP_X_LOCKET_TENANT'] ?? ''));
+        }
         $candidates = array_filter([
             trim((string) (getenv('LOCKET_SETTINGS_FILE') ?: '')),
             '/app/data/locket_settings.json',
@@ -190,22 +193,53 @@ if (!function_exists('resolveCkeyRuntimeConfig')) {
             if (!is_string($raw) || trim($raw) === '') continue;
             $decoded = @json_decode($raw, true);
             $ck = $decoded['global']['ckey_config'] ?? null;
-            if (!is_array($ck)) break;
-            if (array_key_exists('enabled', $ck)) {
-                $cfg['enabled'] = (bool) $ck['enabled'];
+            if (is_array($ck)) {
+                if (array_key_exists('enabled', $ck)) $cfg['enabled'] = (bool) $ck['enabled'];
+                if (!empty($ck['api_key']) && is_string($ck['api_key'])) $cfg['api_key'] = trim($ck['api_key']);
+                if (!empty($ck['endpoint']) && is_string($ck['endpoint'])) $cfg['endpoint'] = trim($ck['endpoint']);
+                if (!empty($ck['model']) && is_string($ck['model'])) $cfg['model'] = trim($ck['model']);
             }
-            if (!empty($ck['api_key']) && is_string($ck['api_key'])) {
-                $cfg['api_key'] = trim($ck['api_key']);
-            }
-            if (!empty($ck['endpoint']) && is_string($ck['endpoint'])) {
-                $cfg['endpoint'] = trim($ck['endpoint']);
-            }
-            if (!empty($ck['model']) && is_string($ck['model'])) {
-                $cfg['model'] = trim($ck['model']);
+            if ($tenantId !== '' && !empty($decoded['tenants'][$tenantId]) && is_array($decoded['tenants'][$tenantId])) {
+                $t = $decoded['tenants'][$tenantId];
+                if (array_key_exists('ckey_enabled', $t) && $t['ckey_enabled'] !== null) {
+                    $cfg['enabled'] = (bool) $t['ckey_enabled'];
+                }
+                if (!empty($t['ckey_api_key']) && is_string($t['ckey_api_key'])) {
+                    $cfg['api_key'] = trim($t['ckey_api_key']);
+                }
             }
             break;
         }
         return $cfg;
+    }
+
+    function ckeyBreakerPath(): string {
+        $dir = (is_dir('/app/data') && is_writable('/app/data')) ? '/app/data' : sys_get_temp_dir();
+        return rtrim($dir, '/') . '/ckey_breaker.json';
+    }
+
+    function isCkeyBreakerOpen(): bool {
+        $fp = ckeyBreakerPath();
+        if (!@is_file($fp)) return false;
+        $st = @json_decode((string) @file_get_contents($fp), true);
+        return is_array($st) && !empty($st['open_until']) && time() < (int) $st['open_until'];
+    }
+
+    function recordCkeyBreaker(int $httpCode): void {
+        $fp = ckeyBreakerPath();
+        $st = @is_file($fp) ? (@json_decode((string) @file_get_contents($fp), true) ?: []) : [];
+        if ($httpCode === 200) {
+            $st = ['fails' => 0, 'open_until' => 0];
+        } elseif ($httpCode === 402) {
+            $st['fails'] = ((int) ($st['fails'] ?? 0)) + 1;
+            $st['open_until'] = time() + 60;
+        } else {
+            $st['fails'] = ((int) ($st['fails'] ?? 0)) + 1;
+            if ($st['fails'] >= 3) {
+                $st['open_until'] = time() + 45;
+            }
+        }
+        @file_put_contents($fp, json_encode($st), LOCK_EX);
     }
 }
 
@@ -331,17 +365,31 @@ function callCkeyGeminiFilter($imageInput, $filterId, $userPrompt = '') {
 
     $dataUri = 'data:image/jpeg;base64,' . base64_encode($scaledJpeg);
 
-    // 4. Singleflight / Cache
-    $userKey = !empty($jwtUid) ? $jwtUid : (!empty($clientIp) ? $clientIp : 'guest');
+    // 4. Singleflight + 15m Dedup Cache + Circuit Breaker
     $imgHash = substr(md5($scaledJpeg), 0, 16);
-    $cacheKey = 'ckey_i2i_' . md5($userKey . '_' . $imgHash . '_' . $filterId);
+    $cacheKey = 'ckey_i2i_' . md5($imgHash . '_' . $filterId . '_' . md5($fullPrompt));
     $cacheDir = sys_get_temp_dir() . '/locket_ai_cache';
     if (!is_dir($cacheDir)) @mkdir($cacheDir, 0777, true);
     $cacheFile = $cacheDir . '/' . $cacheKey . '.txt';
 
-    if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 60) {
+    if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 900) {
         $cachedUrl = trim(@file_get_contents($cacheFile));
         if (!empty($cachedUrl)) return $cachedUrl;
+    }
+    if (isCkeyBreakerOpen()) {
+        @file_put_contents(__DIR__ . '/ckey_debug.log', date('[Y-m-d H:i:s] ') . "I2I Filter: $filterId | CIRCUIT OPEN: skip CKey call\n", FILE_APPEND);
+        return null;
+    }
+
+    $lockFp = @fopen($cacheFile . '.lock', 'c+');
+    if ($lockFp) {
+        @flock($lockFp, LOCK_EX);
+        if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 900) {
+            $cachedUrl = trim(@file_get_contents($cacheFile));
+            @flock($lockFp, LOCK_UN);
+            @fclose($lockFp);
+            if (!empty($cachedUrl)) return $cachedUrl;
+        }
     }
 
     // 5. Gửi request đến CKEY với đúng model wowztools/Nano-Banana-2 VÀ TRUYỀN ẢNH GỐC ('image' => $dataUri)
@@ -395,16 +443,21 @@ function callCkeyGeminiFilter($imageInput, $filterId, $userPrompt = '') {
     $curlErr = curl_error($ch);
     curl_close($ch);
 
+    recordCkeyBreaker((int) $httpCode);
     $dur = round(microtime(true) - $t0, 2);
     @file_put_contents(__DIR__ . '/ckey_debug.log', date('[Y-m-d H:i:s] ') . "I2I Filter: $filterId | HTTP: $httpCode | Dur: {$dur}s | Err: $curlErr\n", FILE_APPEND);
 
     if ($httpCode !== 200 || empty($resp)) {
+        if ($lockFp) { @flock($lockFp, LOCK_UN); @fclose($lockFp); }
         return null;
     }
 
     $dec = json_decode($resp, true);
     $respData = $dec['data'][0] ?? null;
-    if (!$respData) return null;
+    if (!$respData) {
+        if ($lockFp) { @flock($lockFp, LOCK_UN); @fclose($lockFp); }
+        return null;
+    }
 
     $mediaData = '';
     if (!empty($respData['url'])) {
@@ -424,6 +477,7 @@ function callCkeyGeminiFilter($imageInput, $filterId, $userPrompt = '') {
     }
 
     if (empty($mediaData) || strlen($mediaData) < 100) {
+        if ($lockFp) { @flock($lockFp, LOCK_UN); @fclose($lockFp); }
         return null;
     }
 
@@ -463,6 +517,7 @@ function callCkeyGeminiFilter($imageInput, $filterId, $userPrompt = '') {
     $publicUrl = $proto . $hHost . "/uploads/ai_filters/{$fileName}";
 
     @file_put_contents($cacheFile, $publicUrl);
+    if ($lockFp) { @flock($lockFp, LOCK_UN); @fclose($lockFp); }
     return $publicUrl;
 }
 

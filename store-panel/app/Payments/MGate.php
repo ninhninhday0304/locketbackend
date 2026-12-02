@@ -102,6 +102,12 @@ class MGate {
         if ($tradeStatus !== 'TRADE_SUCCESS' && $tradeStatus !== 'SUCCESS') {
             return false;
         }
+        if (isset($params['total_amount']) && class_exists(\App\Models\Order::class)) {
+            $order = \App\Models\Order::where('trade_no', $params['out_trade_no'] ?? '')->first();
+            if ($order && (int) $params['total_amount'] < (int) $order->total_amount) {
+                return false;
+            }
+        }
         return [
             'trade_no' => $params['out_trade_no'],
             'callback_no' => $params['trade_no']

@@ -54,10 +54,12 @@ func (s *proxyServer) newStaticHandler() http.Handler {
 	})
 	mux.HandleFunc("/robots.txt", robotsHandler)
 
-	// Built-in VPS DoH Gateway (RFC 8484 wire + JSON)
+	// Built-in VPS DoH Gateway (RFC 8484 wire + JSON + tenant-scoped /dns-query/<tenant>)
 	if s.doh != nil {
 		mux.Handle("/dns-query", s.doh)
+		mux.Handle("/dns-query/", s.doh)
 		mux.Handle("/fly/dns-query", s.doh)
+		mux.Handle("/fly/dns-query/", s.doh)
 	}
 
 	// Local VPS frame catalog & PNG asset endpoints
@@ -297,14 +299,39 @@ func (s *proxyServer) newStaticHandler() http.Handler {
 		}
 	}))
 
+	s.registerTopupAndPartnerRoutes(mux)
+
 	serveMobileConfig := func(w http.ResponseWriter, r *http.Request) {
+		if s.shield != nil {
+			var active int64
+			if s.aiko != nil {
+				active = s.aiko.TotalActiveConns()
+			}
+			if ok, reason := s.shield.Allow(handler.ClientIP(r.RemoteAddr), active); !ok {
+				handler.WriteAikoBlocked(w, reason)
+				return
+			}
+		}
 		if !s.staticLimiter.Allow(handler.ClientIP(r.RemoteAddr)) {
+			if s.shield != nil {
+				s.shield.RecordStrike(handler.ClientIP(r.RemoteAddr), "static_rate_limit")
+			}
 			writeStaticRateLimited(w)
 			return
 		}
-		body, err := os.ReadFile(s.cfg.MobileConfigPath)
-		if err != nil {
-			body = buildMobileConfig(s.ca.RootDER(), s.cfg.DoHURL, s.cfg.AllowedHosts)
+		tenant := strings.TrimSpace(r.URL.Query().Get("tenant"))
+		dohURL := s.cfg.DoHURL
+		if tenant != "" {
+			dohURL = strings.TrimRight(dohURL, "/") + "/" + tenant
+		}
+		var body []byte
+		if tenant == "" {
+			if b, err := os.ReadFile(s.cfg.MobileConfigPath); err == nil {
+				body = b
+			}
+		}
+		if len(body) == 0 {
+			body = buildMobileConfig(s.ca.RootDER(), dohURL, s.cfg.AllowedHosts)
 		}
 		setSecurityHeaders(w)
 		w.Header().Set("Content-Type", "application/x-apple-aspen-config")

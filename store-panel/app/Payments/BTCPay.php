@@ -110,6 +110,12 @@ class BTCPay {
         if (empty($out_trade_no)) {
             return false;
         }
+        if (isset($invoiceDetail['amount']) && class_exists(\App\Models\Order::class)) {
+            $order = \App\Models\Order::where('trade_no', $out_trade_no)->first();
+            if ($order && (float) $invoiceDetail['amount'] + 0.01 < round($order->total_amount / 100, 2)) {
+                return false;
+            }
+        }
         return [
             'trade_no' => $out_trade_no,
             'callback_no' => $pay_trade_no

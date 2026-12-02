@@ -6,7 +6,7 @@ compatibility_date = "2026-11-14"
 workers_dev = true
 
 [vars]
-ASSET_RAW_BASE = "https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main"
+ASSET_RAW_BASE = "https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main"
 VERIFY_BASE = "https://locket.b1s.id.vn/api/v2/locketgold/verify"
 
 [[rules]]

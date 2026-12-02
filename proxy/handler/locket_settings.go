@@ -158,16 +158,21 @@ type CTVTenantConfig struct {
 	RVMapEnabled     *bool  `json:"rv_map_enabled,omitempty"`
 	TagMentionEnabled *bool `json:"tag_mention_enabled,omitempty"`
 	AIDailyQuota     int    `json:"ai_daily_quota"`
+	CKeyEnabled      *bool  `json:"ckey_enabled,omitempty"`
+	CKeyAPIKey       string `json:"ckey_api_key,omitempty"`
 	UpdatedAt        string `json:"updated_at"`
 }
 
 // SettingsPayload is persisted atomically on disk for Web Mẹ & Web Con management.
 type SettingsPayload struct {
-	Global      GlobalLocketSettings           `json:"global"`
-	Tenants     map[string]CTVTenantConfig     `json:"tenants"`
-	Customers   map[string]ProvisionedCustomer `json:"customers"`
-	PartnerKeys map[string]PartnerAPIKey       `json:"partner_keys"`
-	CTV2Orders  map[string]CTV2OrderRecord     `json:"ctv2_orders"`
+	Global        GlobalLocketSettings           `json:"global"`
+	Tenants       map[string]CTVTenantConfig     `json:"tenants"`
+	Customers     map[string]ProvisionedCustomer `json:"customers"`
+	PartnerKeys   map[string]PartnerAPIKey       `json:"partner_keys"`
+	CTV2Orders    map[string]CTV2OrderRecord     `json:"ctv2_orders"`
+	TopupPackages []CreditPackage                `json:"topup_packages"`
+	TopupOrders   map[string]TopupOrderRecord    `json:"topup_orders"`
+	LastResetDate string                         `json:"last_reset_date,omitempty"`
 }
 
 // LocketSettingsStore manages thread-safe runtime Locket settings and CTV tenants.
@@ -212,7 +217,7 @@ func DefaultLocketSettings() SettingsPayload {
 				Enabled:   true,
 				Title:     "LocketVPS Gold 💛",
 				Body:      "Kích hoạt Locket Gold, AI Filter, Photobooth, Khung Widget 2048px & App VIP thành công.",
-				BannerURL:      "https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main/assets/welcome_banner_wide.jpg",
+				BannerURL:      "https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main/assets/welcome_banner_wide.jpg",
 				TagPill:        "LOCKET VIP SHOP",
 				Subtitle:       "Cấu hình đã sẵn sàng",
 				ButtonText:     "Xong",
@@ -245,10 +250,12 @@ func DefaultLocketSettings() SettingsPayload {
 			},
 			UpdatedAt: time.Now().UTC().Format(time.RFC3339),
 		},
-		Tenants:     map[string]CTVTenantConfig{},
-		Customers:   map[string]ProvisionedCustomer{},
-		PartnerKeys: map[string]PartnerAPIKey{},
-		CTV2Orders:  map[string]CTV2OrderRecord{},
+		Tenants:       map[string]CTVTenantConfig{},
+		Customers:     map[string]ProvisionedCustomer{},
+		PartnerKeys:   map[string]PartnerAPIKey{},
+		CTV2Orders:    map[string]CTV2OrderRecord{},
+		TopupPackages: DefaultCreditPackages(),
+		TopupOrders:   map[string]TopupOrderRecord{},
 	}
 }
 
@@ -275,6 +282,12 @@ func NewLocketSettingsStore(filePath string) *LocketSettingsStore {
 			}
 			if parsed.CTV2Orders == nil {
 				parsed.CTV2Orders = map[string]CTV2OrderRecord{}
+			}
+			if parsed.TopupOrders == nil {
+				parsed.TopupOrders = map[string]TopupOrderRecord{}
+			}
+			if len(parsed.TopupPackages) == 0 {
+				parsed.TopupPackages = DefaultCreditPackages()
 			}
 			if parsed.Global.DisabledAIPrompts == nil {
 				parsed.Global.DisabledAIPrompts = map[string]bool{}
@@ -323,6 +336,14 @@ func (s *LocketSettingsStore) Snapshot() SettingsPayload {
 		orders[k] = v
 	}
 	out.CTV2Orders = orders
+	topupOrders := make(map[string]TopupOrderRecord, len(s.data.TopupOrders))
+	for k, v := range s.data.TopupOrders {
+		topupOrders[k] = v
+	}
+	out.TopupOrders = topupOrders
+	pkgs := make([]CreditPackage, len(s.data.TopupPackages))
+	copy(pkgs, s.data.TopupPackages)
+	out.TopupPackages = pkgs
 	return out
 }
 

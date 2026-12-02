@@ -17,6 +17,11 @@ var aiClient = &http.Client{
 // CallAIFilterEngine routes non-overlay AI filter requests (Nano-Banana-2 / muse2api / Flux)
 // to the local VPS Locket_Camera_Engine PHP service (`AI_FILTER_URL`).
 func CallAIFilterEngine(ctx context.Context, endpoint string, origHeaders http.Header, rawBody []byte) ([]byte, int, error) {
+	return CallAIFilterEngineWithTenant(ctx, endpoint, origHeaders, rawBody, "")
+}
+
+// CallAIFilterEngineWithTenant forwards AI filter execution along with resolved Web Con tenant ID.
+func CallAIFilterEngineWithTenant(ctx context.Context, endpoint string, origHeaders http.Header, rawBody []byte, tenantID string) ([]byte, int, error) {
 	endpoint = strings.TrimSpace(endpoint)
 	if endpoint == "" {
 		return nil, 0, http.ErrNotSupported
@@ -27,6 +32,9 @@ func CallAIFilterEngine(ctx context.Context, endpoint string, origHeaders http.H
 		return nil, 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if strings.TrimSpace(tenantID) != "" {
+		req.Header.Set("X-Internal-Tenant-ID", strings.TrimSpace(tenantID))
+	}
 	if auth := origHeaders.Get("Authorization"); auth != "" {
 		req.Header.Set("Authorization", auth)
 	}

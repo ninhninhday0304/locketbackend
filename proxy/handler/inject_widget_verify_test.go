@@ -24,9 +24,9 @@ func TestDailyWidgetInjectionOutput(t *testing.T) {
 	cat := entries["b1s_frame_catalog"].(string)
 
 	for _, want := range []string{
-		"https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main/assets/rc/frames/b1s_locketvip_sakura_tho_meo_torii.png",
-		"https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main/assets/rc/frames/b1s_locketvip_shinchan_neon.png",
-		"https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main/assets/rc/frames/b1s_locketvip_dragonball_rainbow.png",
+		"https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main/assets/rc/frames/b1s_locketvip_sakura_tho_meo_torii.png",
+		"https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main/assets/rc/frames/b1s_locketvip_shinchan_neon.png",
+		"https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main/assets/rc/frames/b1s_locketvip_dragonball_rainbow.png",
 	} {
 		if !strings.Contains(cat, want) {
 			t.Errorf("catalog missing raw URL %s", want)

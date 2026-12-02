@@ -127,7 +127,7 @@ class AdminRoute
             $router->match(['get', 'post', 'put', 'delete'], '/locket/tenants', 'V1\\Admin\\LocketAdminController@tenants');
             $router->get ('/locket/overview', 'V1\\Admin\\LocketAdminController@overview');
             $router->match(['get', 'post', 'put', 'delete'], '/locket/proxy/{subpath}', 'V1\\Admin\\LocketAdminController@forwardProxy')
-                ->where('subpath', '(ckey|customers|customers/bulk|ctv-tenants/bulk|partner-keys|ctv2-orders|ai-prompts)');
+                ->where('subpath', '(ckey|credits|antiddos|customers|customers/bulk|ctv-tenants/bulk|partner-keys|ctv2-orders|ai-prompts)');
         });
     }
 }

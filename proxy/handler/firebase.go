@@ -213,7 +213,7 @@ func buildPopupWelcome(now int64) string {
 			{
 				"title": "Locket Gold — B1sTeam",
 				"body":  "Chúc mừng! Bạn đã nâng cấp Locket Gold thành công bởi B1sTeam — Nguyễn Hoàng Bách · b1s.id.vn · @b1steam.",
-				"imageURL": "https://raw.githubusercontent.com/nhb-1201/public_b1s_locket/main/assets/welcome_banner_wide.jpg",
+				"imageURL": "https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main/assets/welcome_banner_wide.jpg",
 			},
 		},
 		"primary_button_title": "Xong",
