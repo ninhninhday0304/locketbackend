@@ -180,6 +180,26 @@
               });
             }
 
+            // Hide VPN-only server management items so Admin stays clean for Locket Gold
+            navList.querySelectorAll('.nav-group').forEach((grpEl) => {
+              if (grpEl.id === 'locketNavGroup') return;
+              const links = Array.from(grpEl.querySelectorAll('a.nav-item'));
+              if (!links.length) return;
+              let visibleCount = 0;
+              links.forEach((a) => {
+                const href = (a.getAttribute('href') || '').toLowerCase();
+                const isVpnOnly = href.includes('/server/manage') || href.includes('/server/route') || href.includes('/server/group');
+                if (isVpnOnly) {
+                  a.style.display = 'none';
+                } else {
+                  visibleCount++;
+                }
+              });
+              if (visibleCount === 0) {
+                grpEl.style.display = 'none';
+              }
+            });
+
             if (!document.getElementById('locketNavGroup')) {
               const grp = document.createElement('div');
               grp.id = 'locketNavGroup';

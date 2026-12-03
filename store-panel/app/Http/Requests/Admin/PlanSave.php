@@ -16,8 +16,8 @@ class PlanSave extends FormRequest
         return [
             'name' => 'required',
             'content' => '',
-            'group_id' => 'required',
-            'transfer_enable' => 'required',
+            'group_id' => 'nullable|integer',
+            'transfer_enable' => 'nullable|numeric',
             'device_limit' => 'nullable|integer',
             'month_price' => 'nullable|integer',
             'quarter_price' => 'nullable|integer',

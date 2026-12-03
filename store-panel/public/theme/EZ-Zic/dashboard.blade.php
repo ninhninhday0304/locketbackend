@@ -102,6 +102,8 @@
 <div id="app"></div>
 <div class="app-version">ZicBoard V{{ $assetVersion }}</div>
 <style>
+  /* Hide VPN-only client download cards (iOS Clash/Shadowrocket/V2Ray/OpenWrt) */
+  .download-card { display: none !important; }
   #locketCheckoutCard, #locketDashInline {
     margin: 14px 0; padding: 18px 20px; border-radius: 16px;
     background: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e4dfd6);
@@ -283,6 +285,11 @@
   function injectStorefrontEnhancements() {
     const auth = localStorage.getItem('auth_data') || '';
     if (auth && (location.hash === '' || location.hash === '#/' || location.hash.includes('/dashboard'))) {
+      document.querySelectorAll('#app button, #app a').forEach((el) => {
+        if (/nhập đăng ký|import subscription/i.test(el.textContent || '')) {
+          el.style.display = 'none';
+        }
+      });
       const dlCard = document.querySelector('.download-card');
       if (dlCard && dlCard.parentElement && !document.getElementById('locketDashInline')) {
         const box = document.createElement('div');
@@ -320,8 +327,13 @@
     }
   }
 
-  new MutationObserver(injectStorefrontEnhancements).observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('hashchange', injectStorefrontEnhancements);
+  let rafId = 0;
+  function scheduleInject() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => { rafId = 0; injectStorefrontEnhancements(); });
+  }
+  new MutationObserver(scheduleInject).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('hashchange', scheduleInject);
   injectStorefrontEnhancements();
 })();
 </script>

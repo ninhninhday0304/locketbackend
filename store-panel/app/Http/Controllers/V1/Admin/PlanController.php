@@ -34,6 +34,16 @@ class PlanController extends Controller
     public function save(PlanSave $request)
     {
         $params = $request->validated();
+        if (empty($params['group_id'])) {
+            $grp = \App\Models\ServerGroup::first();
+            if (!$grp) {
+                $grp = \App\Models\ServerGroup::create(['name' => 'Locket Gold']);
+            }
+            $params['group_id'] = (int)$grp->id;
+        }
+        if (!isset($params['transfer_enable']) || $params['transfer_enable'] === '' || $params['transfer_enable'] === null) {
+            $params['transfer_enable'] = 100;
+        }
         if ($request->input('id')) {
             $plan = Plan::find($request->input('id'));
             if (!$plan) {

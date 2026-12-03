@@ -787,4 +787,8 @@ fetch('/frames').then(r => r.json()).then(d => {
   const sel = document.getElementById('s_widget_frame_id');
   (d.frames || []).forEach(f => { const o = document.createElement('option'); o.value = f.id; o.textContent = `${f.name} (${f.id})`; sel.appendChild(o); });
 }).catch(() => {}).finally(refreshAll);
-setInterval(() => { loadTelemetry(); }, 5000);
+setInterval(() => {
+  if (document.visibilityState === 'visible' && document.getElementById('tab-telemetry')?.classList.contains('active')) {
+    loadTelemetry();
+  }
+}, 15000);
