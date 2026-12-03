@@ -50,7 +50,7 @@
 <div class="wrap">
   <div class="hdr">
     <div>
-      <h1>⚡ Quản Lý Gói Locket Gold &amp; Lấy Link DNS</h1>
+      <h1 style="display:flex;align-items:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Quản Lý Gói Locket Gold &amp; Lấy Link DNS</h1>
       <div style="font-size:12.5px;color:var(--muted)" id="subEmail">Đang tải thông tin tài khoản...</div>
     </div>
     <span class="pill" id="statusPill">Đang kiểm tra</span>
@@ -63,26 +63,25 @@
   </div>
 
   <div class="card">
-    <h3><span>👤 Tài khoản Locket liên kết</span></h3>
+    <h3><span>Tài khoản Locket liên kết</span></h3>
     <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">Điền username Locket của bạn (không cần dấu @) để đồng bộ huy hiệu Gold, AI Filter và link nạp lượt riêng.</p>
     <div class="row">
       <input id="locketUser" placeholder="vd: minh_gold" />
-      <button onclick="saveUsername()">💾 Lưu Username Locket</button>
+      <button onclick="saveUsername()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Lưu Username Locket</button>
     </div>
   </div>
 
   <div class="card" id="dnsBox">
-    <h3><span>📲 Cài Đặt DNS &amp; Hồ Sơ Locket Gold</span></h3>
+    <h3><span>Cài Đặt DNS &amp; Hồ Sơ Locket Gold</span></h3>
     <div class="row" style="margin-bottom:12px">
-      <a class="btn" id="btnMobileconfig" href="#" target="_blank">📲 Tải Cấu Hình iPhone (.mobileconfig)</a>
-      <button class="sec" onclick="copyText('mcUrl', 'Đã copy Link Cài iPhone')">📋 Copy Link Cài iPhone</button>
-      <button class="sec" onclick="showPortalQR()">📱 Tạo QR Cài iPhone</button>
-      <button class="sec" onclick="copyText('dohUrl', 'Đã copy DoH URL')">🔗 Copy Link DoH</button>
-      <a class="btn sec" id="btnShadowrocket" href="#" target="_blank">🚀 Tải Shadowrocket (.conf)</a>
-      <a class="btn warn" id="btnTopup" href="/topup" target="_blank">⚡ Nạp Thêm Lượt AI</a>
+      <a class="btn" id="btnMobileconfig" href="#" target="_blank"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Tải Cấu Hình iPhone (.mobileconfig)</a>
+      <button class="sec" onclick="copyText('mcUrl', 'Đã copy Link Cài iPhone')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy Link Cài iPhone</button>
+      <button class="sec" onclick="showPortalQR()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>Tạo QR Cài iPhone</button>
+      <button class="sec" onclick="copyText('dohUrl', 'Đã copy DoH URL')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy Link DoH</button>
+      <a class="btn warn" id="btnTopup" href="/topup" target="_blank"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Nạp Thêm Lượt AI</a>
     </div>
     <div id="portalQrBox" style="display:none;margin-bottom:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);text-align:center">
-      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px">📱 Dùng Camera iPhone khác quét mã QR để mở link cài</div>
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px">Dùng Camera iPhone khác quét mã QR để mở link cài</div>
       <div id="portalQrSvg" style="display:inline-block;padding:8px;background:#fff;border-radius:10px;border:1px solid var(--line)"></div>
     </div>
     <div class="grid-2">
@@ -98,12 +97,12 @@
   </div>
 
   <div class="card">
-    <h3><span>✨ Tính Năng Đang Kích Hoạt</span></h3>
+    <h3><span>Tính Năng Đang Kích Hoạt</span></h3>
     <div class="feat-grid" id="featGrid"></div>
   </div>
 
   <div class="card">
-    <h3><span>📖 Hướng Dẫn Cài Đặt Nhanh Trên iPhone / iPad</span></h3>
+    <h3><span>Hướng Dẫn Cài Đặt Nhanh Trên iPhone / iPad</span></h3>
     <ol class="steps">
       <li>Mở bằng <b>Safari</b> → bấm nút <b>Tải Cấu Hình iPhone (.mobileconfig)</b> ở trên → chọn <b>Cho phép (Allow)</b>.</li>
       <li>Vào <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b> (nhập mật khẩu máy để cài DoH Gateway + Root CA).</li>
@@ -180,7 +179,8 @@ async function loadPortal() {
   document.getElementById('dohUrl').value = l.doh_url || '';
   document.getElementById('mcUrl').value = l.mobileconfig_url || '';
   document.getElementById('btnMobileconfig').href = u.active ? (l.mobileconfig_url || '#') : '#';
-  document.getElementById('btnShadowrocket').href = u.active ? (l.shadowrocket_url || '#') : '#';
+  const srEl = document.getElementById('btnShadowrocket');
+  if (srEl) srEl.href = u.active ? (l.shadowrocket_url || '#') : '#';
   document.getElementById('btnTopup').href = l.topup_url || '/topup';
 
   const fg = document.getElementById('featGrid');

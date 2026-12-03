@@ -148,7 +148,7 @@
 </style>
 <div id="lkQrModal" onclick="if(event.target===this)this.classList.remove('open')">
   <div id="lkQrCard">
-    <div style="font-weight:700;font-size:15px">📱 Quét QR Bằng Camera iPhone</div>
+    <div style="font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>Quét QR Bằng Camera iPhone</div>
     <div style="font-size:12px;color:#71716d;margin-top:4px">Dùng Camera iPhone khác quét để mở link cài hồ sơ DNS</div>
     <div id="lkQrSvgWrap"></div>
     <div id="lkQrUrl" style="font-size:11px;color:#71716d;word-break:break-all;margin-bottom:12px"></div>
@@ -202,26 +202,47 @@
     return null;
   }
 
+  function lkIco(d, sz) {
+    const s = sz || 15;
+    return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">${d}</svg>`;
+  }
+  const ICONS = {
+    zap: lkIco('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
+    download: lkIco('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>'),
+    copy: lkIco('<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'),
+    qr: lkIco('<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>'),
+    link: lkIco('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
+    save: lkIco('<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>'),
+    book: lkIco('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
+    user: lkIco('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+    cart: lkIco('<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'),
+    check: lkIco('<polyline points="20 6 9 17 4 12"/>', 13),
+  };
+
   function renderInlineDashboard(card, d) {
     const u = (d && d.user) || {};
     const l = (d && d.links) || {};
     const f = (d && d.features) || {};
     const aiText = u.ai_enabled ? (u.ai_limit > 0 ? `${u.ai_used}/${u.ai_limit} lượt` : `${u.ai_used} / ∞`) : 'Đang tắt';
     const feats = [
-      ['gold_badge', '👑 Locket Gold'],
-      ['ai_camera', '🎨 42 AI Prompts'],
-      ['photobooth', '📸 Photobooth 4-Cut'],
-      ['video_60s', '🎥 Video 60s'],
-      ['dazz_cam', '🎞️ Dazz Cam'],
-      ['rv_map', '📍 RV Map'],
-      ['tag_mention', '🏷️ Tag Mention'],
-      ['widget_frame', '🖼️ Widget 2048px']
-    ].filter(([k]) => f[k] !== false).map(([, lbl]) => `<span class="lk-feat">${lbl}</span>`).join('');
+      ['gold_badge', 'Locket Gold'],
+      ['ai_camera', '42 AI Prompts'],
+      ['photobooth', 'Photobooth 4-Cut'],
+      ['video_60s', 'Video 60s'],
+      ['dazz_cam', 'Dazz Cam'],
+      ['rv_map', 'RV Map'],
+      ['tag_mention', 'Tag Mention'],
+      ['widget_frame', 'Widget 2048px']
+    ].filter(([k]) => f[k] !== false).map(([, lbl]) => `<span class="lk-feat" style="display:inline-flex;align-items:center;gap:4px">${ICONS.check}${lbl}</span>`).join('');
 
     card.innerHTML = `
       <div class="lk-hdr">
-        <h2>⚡ Gói Locket Gold &amp; Link DNS Của Bạn</h2>
-        <span class="lk-pill ${u.active ? '' : 'off'}">${u.active ? '🟢 Đang kích hoạt' : '⚪ Chưa có gói hoạt động'}</span>
+        <h2 style="display:flex;align-items:center;gap:8px">${ICONS.zap}<span>Locket Gold &amp; DNS Dashboard</span></h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="lk-pill ${u.active ? '' : 'off'}">${u.active ? 'Đang kích hoạt' : 'Chưa có gói hoạt động'}</span>
+          <a class="lk-btn sec" style="padding:5px 10px;font-size:12px" href="#/plan">${ICONS.cart}<span>${u.active ? 'Gia hạn / Đổi gói' : 'Mua gói'}</span></a>
+          <a class="lk-btn sec" style="padding:5px 10px;font-size:12px" href="#/ticket">${ICONS.book}<span>Hỗ trợ</span></a>
+        </div>
       </div>
       <div class="lk-kpis">
         <div class="lk-kpi"><div class="lk-kpi-l">Gói cước</div><div class="lk-kpi-v">${u.plan_name || 'Chưa có gói'}</div></div>
@@ -230,14 +251,13 @@
       </div>
       <div class="lk-row">
         <input id="lkDashUserInp" style="flex:1;min-width:200px" placeholder="Nhập username Locket (vd: minh_gold, không cần @)" value="${(u.locket_username || '').replace(/"/g, '&quot;')}" />
-        <button type="button" class="lk-btn" id="lkDashSaveBtn">💾 Lưu Username Locket</button>
+        <button type="button" class="lk-btn" id="lkDashSaveBtn">${ICONS.save}<span>Lưu Username Locket</span></button>
       </div>
       <div class="lk-row">
-        ${u.active ? `<a class="lk-btn" href="${l.mobileconfig_url || '#'}" target="_blank">📲 Tải Cấu Hình iPhone (.mobileconfig)</a><button type="button" class="lk-btn sec" id="lkDashCopyMc">📋 Copy Link Cài iPhone</button><button type="button" class="lk-btn sec" id="lkDashQrBtn">📱 Tạo QR Cài iPhone</button>` : `<a class="lk-btn" href="#/plan">🛒 Mua Gói Để Mở Link Cài iPhone</a>`}
-        <button type="button" class="lk-btn sec" id="lkDashCopyDoh">🔗 Copy Link DoH</button>
-        ${u.active ? `<a class="lk-btn sec" href="${l.shadowrocket_url || '#'}" target="_blank">🚀 Shadowrocket (.conf)</a>` : ''}
-        <a class="lk-btn warn" href="${l.topup_url || '/topup'}" target="_blank">⚡ Nạp Thêm Lượt AI</a>
-        <a class="lk-btn sec" href="/locket-portal/?auth_data=${encodeURIComponent(localStorage.getItem('auth_data') || '')}" target="_blank">📋 Chi tiết &amp; Hướng dẫn iOS</a>
+        ${u.active ? `<a class="lk-btn" href="${l.mobileconfig_url || '#'}" target="_blank">${ICONS.download}<span>Tải Cấu Hình iPhone (.mobileconfig)</span></a><button type="button" class="lk-btn sec" id="lkDashCopyMc">${ICONS.copy}<span>Copy Link Cài iPhone</span></button><button type="button" class="lk-btn sec" id="lkDashQrBtn">${ICONS.qr}<span>Tạo QR Cài iPhone</span></button>` : `<a class="lk-btn" href="#/plan">${ICONS.cart}<span>Mua Gói Để Mở Link Cài iPhone</span></a>`}
+        <button type="button" class="lk-btn sec" id="lkDashCopyDoh">${ICONS.link}<span>Copy Link DoH</span></button>
+        <a class="lk-btn warn" href="${l.topup_url || '/topup'}" target="_blank">${ICONS.zap}<span>Nạp Thêm Lượt AI</span></a>
+        <a class="lk-btn sec" href="/locket-portal/?auth_data=${encodeURIComponent(localStorage.getItem('auth_data') || '')}" target="_blank">${ICONS.book}<span>Hướng dẫn iOS</span></a>
       </div>
       <div class="lk-feats">${feats}</div>
     `;
@@ -245,8 +265,8 @@
     const copyMcBtn = document.getElementById('lkDashCopyMc');
     if (copyMcBtn) copyMcBtn.onclick = () => {
       navigator.clipboard?.writeText(l.mobileconfig_url || '');
-      copyMcBtn.textContent = '✅ Đã copy Link iPhone';
-      setTimeout(() => copyMcBtn.textContent = '📋 Copy Link Cài iPhone', 2000);
+      copyMcBtn.innerHTML = `${ICONS.check}<span>Đã copy Link iPhone</span>`;
+      setTimeout(() => copyMcBtn.innerHTML = `${ICONS.copy}<span>Copy Link Cài iPhone</span>`, 2000);
     };
     const qrBtn = document.getElementById('lkDashQrBtn');
     if (qrBtn) qrBtn.onclick = () => {
@@ -259,8 +279,8 @@
     const copyBtn = document.getElementById('lkDashCopyDoh');
     if (copyBtn) copyBtn.onclick = () => {
       navigator.clipboard?.writeText(l.doh_url || '');
-      copyBtn.textContent = '✅ Đã copy DoH URL';
-      setTimeout(() => copyBtn.textContent = '🔗 Copy Link DoH', 2000);
+      copyBtn.innerHTML = `${ICONS.check}<span>Đã copy DoH URL</span>`;
+      setTimeout(() => copyBtn.innerHTML = `${ICONS.link}<span>Copy Link DoH</span>`, 2000);
     };
     const saveBtn = document.getElementById('lkDashSaveBtn');
     if (saveBtn) saveBtn.onclick = async () => {
@@ -285,21 +305,23 @@
   function injectStorefrontEnhancements() {
     const auth = localStorage.getItem('auth_data') || '';
     if (auth && (location.hash === '' || location.hash === '#/' || location.hash.includes('/dashboard'))) {
-      document.querySelectorAll('#app button, #app a').forEach((el) => {
-        if (/nhập đăng ký|import subscription/i.test(el.textContent || '')) {
-          el.style.display = 'none';
-        }
-      });
       const dlCard = document.querySelector('.download-card');
-      if (dlCard && dlCard.parentElement && !document.getElementById('locketDashInline')) {
-        const box = document.createElement('div');
-        box.id = 'locketDashInline';
-        box.innerHTML = '<div style="font-size:13px;opacity:.7">Đang tải thông tin Locket Gold &amp; DNS...</div>';
-        dlCard.parentElement.insertBefore(box, dlCard);
-        fetchPortal(false).then((d) => {
-          const cur = document.getElementById('locketDashInline');
-          if (cur && d) renderInlineDashboard(cur, d);
+      if (dlCard && dlCard.parentElement) {
+        const hostParent = dlCard.parentElement;
+        // Single unified dashboard: hide legacy VPN dashboard cards inside the same container
+        Array.from(hostParent.children).forEach((ch) => {
+          if (ch.id !== 'locketDashInline') ch.style.display = 'none';
         });
+        if (!document.getElementById('locketDashInline')) {
+          const box = document.createElement('div');
+          box.id = 'locketDashInline';
+          box.innerHTML = '<div style="font-size:13px;opacity:.7">Đang tải thông tin Locket Gold &amp; DNS...</div>';
+          hostParent.insertBefore(box, dlCard);
+          fetchPortal(false).then((d) => {
+            const cur = document.getElementById('locketDashInline');
+            if (cur && d) renderInlineDashboard(cur, d);
+          });
+        }
       }
     }
 
@@ -313,7 +335,7 @@
           card.id = 'locketCheckoutCard';
           const saved = localStorage.getItem('locket_checkout_username') || '';
           card.innerHTML = `
-            <label for="zbLocketUsername">👤 Tài khoản Locket cần kích hoạt (Username)</label>
+            <label for="zbLocketUsername" style="display:flex;align-items:center;gap:6px">${ICONS.user}<span>Tài khoản Locket cần kích hoạt (Username)</span></label>
             <input id="zbLocketUsername" type="text" placeholder="Nhập username Locket của bạn (vd: minh_gold, không cần @)" value="${saved.replace(/"/g, '&quot;')}" />
             <small>Sau khi thanh toán xong, vào <b>Trang chủ</b> để lấy link DNS &amp; file cài iPhone ngay.</small>
           `;
