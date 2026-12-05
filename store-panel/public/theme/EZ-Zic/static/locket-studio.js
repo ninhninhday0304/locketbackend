@@ -113,8 +113,54 @@
   var SAMPLE_IDX = 0;
   var CAP_MODE = 'color';
 
+  function unwrapAuthValue(raw) {
+    if (!raw || raw === 'undefined' || raw === 'null') return '';
+    try {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.value) return String(parsed.value);
+    } catch (e) {}
+    return String(raw);
+  }
+
   function getAuthToken() {
-    return localStorage.getItem('auth_data') || localStorage.getItem('token') || '';
+    var cand = localStorage.getItem('auth_data') || sessionStorage.getItem('auth_data') || window.authDataInStorage || '';
+    var tok = unwrapAuthValue(cand);
+    if (tok) return tok;
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)auth_data=([^;]+)/);
+      if (m && m[1]) {
+        tok = unwrapAuthValue(decodeURIComponent(m[1]));
+        if (tok) return tok;
+      }
+    } catch (e) {}
+    return unwrapAuthValue(localStorage.getItem('cookie_auth_data') || '');
+  }
+
+  var _redirectingLogin = false;
+  function clearSessionAndRedirectLogin() {
+    if (_redirectingLogin) return;
+    _redirectingLogin = true;
+    try {
+      window.isUserLoggedIn = false;
+      window.authDataInStorage = null;
+      ['token', 'auth_data', 'cookie_auth_data', 'userInfo', 'is_admin', 'vuex', 'user', 'auth'].forEach(function (k) {
+        localStorage.removeItem(k);
+        sessionStorage.removeItem(k);
+      });
+      ['auth_data', 'token', 'XSRF-TOKEN', 'laravel_session'].forEach(function (c) {
+        ['/', '/panel', '/dashboard', '/user'].forEach(function (p) {
+          document.cookie = c + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=' + p + ';';
+        });
+      });
+      var info = parseHashInfo();
+      if (info.path.indexOf('/studio') === 0) {
+        sessionStorage.setItem('lk_pending_studio_sub', info.qp.get('sub') || ACTIVE_STUDIO_SUB || 'frames');
+      }
+      if (!/^\/(login|register|forgot-password|landing)/.test(info.path)) {
+        var loginUrl = (window.location.pathname.indexOf('/panel') === 0 ? '/panel' : '') + '#/login';
+        window.location.replace(loginUrl);
+      }
+    } catch (e) {}
   }
 
   function captureRouteIntent() {
@@ -201,21 +247,27 @@
     if (bar) bar.classList.toggle('open', STUDIO_DIRTY);
   }
 
+  var lastPortalErr = '';
   async function apiReq(path, opts) {
     var auth = getAuthToken();
     if (!auth) throw new Error('Chưa đăng nhập');
     var headers = Object.assign({ Authorization: auth, Accept: 'application/json' }, (opts && opts.headers) || {});
     var r = await fetch(path, Object.assign({}, opts, { headers: headers }));
     var d = await r.json().catch(function () { return {}; });
-    if (!r.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + r.status));
+    if (r.status === 401 || (r.status === 403 && /đăng nhập|hết hạn|chua dang nhap|unauthenticated/i.test(String(d.message || d.error || '')))) {
+      clearSessionAndRedirectLogin();
+      throw new Error(d.message || d.error || 'Phiên đăng nhập đã hết hạn');
+    }
+    if (!r.ok || d.ok === false) throw new Error(d.error || d.message || ('HTTP ' + r.status));
     return d;
   }
 
   async function fetchPortal(force) {
     var auth = getAuthToken();
-    if (!auth) return null;
+    if (!auth) { lastPortalErr = 'Chưa đăng nhập'; return null; }
     if (!force && portalData && portalLoadedForToken === auth) return portalData;
     try {
+      lastPortalErr = '';
       var d = await apiReq('/api/v3/user/locket/portal');
       portalLoadedForToken = auth;
       portalData = d;
@@ -231,8 +283,26 @@
         ];
       }
       return d;
-    } catch (e) {}
+    } catch (e) {
+      lastPortalErr = (e && e.message) || 'Không thể tải dữ liệu từ máy chủ';
+    }
     return null;
+  }
+
+  function renderPortalError(el, title, reloadFn) {
+    if (!el) return;
+    el.innerHTML =
+      '<div class="lk-card" style="text-align:center;padding:28px 18px">' +
+      '<div style="font-size:16px;font-weight:700;margin-bottom:6px">' + esc(title) + '</div>' +
+      '<div class="lk-mut" style="margin-bottom:16px">' + esc(lastPortalErr || 'Phiên đăng nhập đã hết hạn hoặc máy chủ không phản hồi.') + '</div>' +
+      '<div class="lk-row" style="justify-content:center;gap:10px">' +
+      '<button type="button" class="lk-btn sec sm" data-lk-retry>Thử tải lại</button>' +
+      '<button type="button" class="lk-btn sm" data-lk-relogin>Đăng nhập lại</button>' +
+      '</div></div>';
+    var retryBtn = el.querySelector('[data-lk-retry]');
+    if (retryBtn) retryBtn.addEventListener('click', reloadFn);
+    var reloginBtn = el.querySelector('[data-lk-relogin]');
+    if (reloginBtn) reloginBtn.addEventListener('click', clearSessionAndRedirectLogin);
   }
 
   async function ensureCatalog(host) {
@@ -1168,10 +1238,50 @@
   };
 
   // ===================== MOUNT ORCHESTRATOR =====================
+  function loadDashInto(cur) {
+    if (!cur) return;
+    cur.innerHTML = '<div class="lk-mut">Đang tải ZicBoard Dashboard...</div>';
+    fetchPortal(false).then(function (d) {
+      var target = document.getElementById('locketDashInline');
+      if (!target) return;
+      if (d) renderInlineDashboard(target, d);
+      else renderPortalError(target, 'Không tải được Dashboard', function () {
+        portalData = null;
+        loadDashInto(document.getElementById('locketDashInline'));
+      });
+    });
+  }
+
+  function loadStudioInto(cur) {
+    if (!cur) return;
+    cur.innerHTML = '<div class="lk-mut">Đang tải Locket Personal Studio...</div>';
+    fetchPortal(false).then(function (d) {
+      var target = document.getElementById('locketStudioPage');
+      if (!target) return;
+      if (d) {
+        target.dataset.renderedSub = ACTIVE_STUDIO_SUB;
+        renderStudioPage(target, d);
+      } else {
+        renderPortalError(target, 'Không tải được Locket Studio', function () {
+          portalData = null;
+          loadStudioInto(document.getElementById('locketStudioPage'));
+        });
+      }
+    });
+  }
+
   function injectStorefrontEnhancements() {
+    try {
     captureRouteIntent();
     var auth = getAuthToken();
     var info = parseHashInfo();
+
+    if (!auth && (info.path === '/' || info.path.indexOf('/dashboard') === 0 || info.path.indexOf('/studio') === 0)) {
+      if (localStorage.getItem('token') || sessionStorage.getItem('token')) {
+        clearSessionAndRedirectLogin();
+      }
+      return;
+    }
 
     // 1. Mount Dashboard inside .dashboard-inner (preserve notices & pending alerts!)
     if (auth && (info.path === '/' || info.path.indexOf('/dashboard') === 0)) {
@@ -1184,17 +1294,13 @@
         if (!document.getElementById('locketDashInline')) {
           var box = document.createElement('div');
           box.id = 'locketDashInline';
-          box.innerHTML = '<div class="lk-mut">Đang tải ZicBoard Dashboard...</div>';
           var noticeEl = dashInner.querySelector('.notice-card');
           if (noticeEl && noticeEl.nextSibling) {
             dashInner.insertBefore(box, noticeEl.nextSibling);
           } else {
             dashInner.insertBefore(box, dashInner.firstChild);
           }
-          fetchPortal(false).then(function (d) {
-            var cur = document.getElementById('locketDashInline');
-            if (cur && d) renderInlineDashboard(cur, d);
-          });
+          loadDashInto(box);
         }
       }
     }
@@ -1226,15 +1332,8 @@
           var page = document.createElement('div');
           page.id = 'locketStudioPage';
           page.dataset.renderedSub = ACTIVE_STUDIO_SUB;
-          page.innerHTML = '<div class="lk-mut">Đang tải Locket Personal Studio...</div>';
           studioRoot.appendChild(page);
-          fetchPortal(false).then(function (d) {
-            var cur = document.getElementById('locketStudioPage');
-            if (cur && d) {
-              cur.dataset.renderedSub = ACTIVE_STUDIO_SUB;
-              renderStudioPage(cur, d);
-            }
-          });
+          loadStudioInto(page);
         } else if (existingPage.dataset.renderedSub !== ACTIVE_STUDIO_SUB && portalData) {
           existingPage.dataset.renderedSub = ACTIVE_STUDIO_SUB;
           renderStudioPage(existingPage, portalData);
@@ -1279,6 +1378,7 @@
         }
       }
     }
+    } catch (e) {}
   }
 
   var rafId = 0;
