@@ -18,13 +18,13 @@
       };
       var sub = map[tab] || 'frames';
       var target = tab === 'install'
-        ? '/panel#/dashboard?locket_tab=overview'
-        : ('/panel#/dashboard?locket_tab=studio&sub=' + encodeURIComponent(sub));
+        ? '/panel#/dashboard'
+        : ('/panel#/studio?sub=' + encodeURIComponent(sub));
       location.replace(target);
     })();
   </script>
 </head>
 <body style="font-family:Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;background:#f5f7fa;color:#333">
-  <p>Đang chuyển vào <a href="/panel#/dashboard?locket_tab=studio" style="color:#00947c;font-weight:700">ZicBoard Dashboard Studio</a>...</p>
+  <p>Đang chuyển vào <a href="/panel#/studio" style="color:#00947c;font-weight:700">ZicBoard Locket Studio</a>...</p>
 </body>
 </html>

@@ -608,7 +608,7 @@
           <span id="theme-ico">🌙</span><span id="theme-txt">Tối</span>
         </button>
         <button type="button" class="btn btn-outline btn-sm" id="nav-auth-btn" onclick="goAuthOrDash()">Đăng nhập</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="goPortal('dashboard?locket_tab=studio&sub=frames')">Mở Web Studio →</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="goPortal('studio?sub=frames')">Mở Web Studio →</button>
       </div>
     </header>
   </div>
@@ -625,7 +625,7 @@
         <div class="hero-ctas">
           <button type="button" class="btn btn-primary" onclick="goAuthOrDash()">Đăng nhập &amp; Bắt đầu →</button>
           <a href="#bang-gia" class="btn btn-outline">Xem Bảng Giá Gói</a>
-          <button type="button" class="btn btn-outline" onclick="goPortal('dashboard?locket_tab=studio&sub=frames')">🎨 Khám phá Studio trong Dashboard</button>
+          <button type="button" class="btn btn-outline" onclick="goPortal('studio?sub=frames')">🎨 Khám phá Studio trong Dashboard</button>
         </div>
         <div class="hero-pills">
           <span class="pill ok">⚡ Quản lý tập trung qua Web</span>
@@ -755,7 +755,7 @@
 
           <div style="display:grid;gap:10px">
             <button type="button" class="btn btn-primary" style="width:100%" onclick="goPortal('plan')">Đăng nhập để Mua Gói &amp; Kích Hoạt →</button>
-            <button type="button" class="btn btn-outline" style="width:100%" onclick="goPortal('dashboard?locket_tab=studio&sub=frames')">Đăng nhập Mở Dashboard Studio</button>
+            <button type="button" class="btn btn-outline" style="width:100%" onclick="goPortal('studio?sub=frames')">Đăng nhập Mở Dashboard Studio</button>
           </div>
         </div>
       </div>
@@ -770,7 +770,7 @@
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" onclick="goPortal('dashboard?locket_tab=overview')">🔑 Lấy DNS &amp; Quản Lý Gói (Đăng nhập)</button>
-          <button type="button" class="btn btn-outline" onclick="goPortal('dashboard?locket_tab=studio&sub=frames')">🎛️ Mở Tab Studio (Đăng nhập)</button>
+          <button type="button" class="btn btn-outline" onclick="goPortal('studio?sub=frames')">🎛️ Mở Tab Studio (Đăng nhập)</button>
         </div>
       </div>
     </section>
@@ -782,7 +782,7 @@
           <h2>Kho Khung Viền Widget Độc Quyền</h2>
           <p>Xem trước thư viện khung đang có trên hệ thống — đăng nhập vào Dashboard Studio để gắn khung lên Locket của bạn.</p>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('dashboard?locket_tab=studio&sub=frames')">Tùy chỉnh khung trong Dashboard →</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('studio?sub=frames')">Tùy chỉnh khung trong Dashboard →</button>
       </div>
       <div class="panel">
         <div class="frame-studio">
@@ -793,7 +793,7 @@
             </div>
             <div style="font-size:13.5px;font-weight:700;" id="preview-frame-name">Đang tải khung...</div>
             <div style="font-size:12px;color:var(--muted);margin-bottom:10px;" id="preview-frame-group">—</div>
-            <button type="button" class="btn btn-primary btn-sm" style="width:100%" onclick="goPortal('dashboard?locket_tab=studio&sub=frames')">Đăng nhập để lưu khung này →</button>
+            <button type="button" class="btn btn-primary btn-sm" style="width:100%" onclick="goPortal('studio?sub=frames')">Đăng nhập để lưu khung này →</button>
           </div>
           <div>
             <div class="filter-pills" id="frame-filters"></div>
@@ -857,7 +857,7 @@
         <div class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <h3 style="margin:0">Thử 35 Biểu Tượng Logo Locket</h3>
-            <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('dashboard?locket_tab=studio&sub=logos_themes')">Mở Studio &amp; Lưu →</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('studio?sub=logos_themes')">Mở Studio &amp; Lưu →</button>
           </div>
           <p style="font-size:13px;color:var(--muted);margin-top:0">Bấm chọn 1 mẫu để xem trước giao diện biểu tượng.</p>
           <div class="logo-grid" id="home-logo-grid"><div style="font-size:13px;color:var(--muted)">Đang tải 35 icon...</div></div>
@@ -866,7 +866,7 @@
         <div class="panel" id="themes" style="text-align:center">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <h3 style="margin:0">Thử 14 Chủ Đề Nền Máy Ảnh</h3>
-            <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('dashboard?locket_tab=studio&sub=logos_themes')">Lưu Chủ Đề →</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('studio?sub=logos_themes')">Lưu Chủ Đề →</button>
           </div>
           <div class="theme-card" id="home-theme-card">
             <div class="theme-view" id="home-theme-ring">
@@ -893,8 +893,8 @@
           <div id="home-demo-cap" class="cap-demo-pill" style="background:linear-gradient(135deg,#00947c,#006655)">🚨 TIN NÓNG: Hệ sinh thái Locket Lê Tuấn đồng bộ Studio mới!</div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button type="button" class="btn btn-primary" onclick="goPortal('dashboard?locket_tab=studio&sub=captions')">💬 Tạo Caption trong Studio</button>
-          <button type="button" class="btn btn-outline" onclick="goPortal('dashboard?locket_tab=studio&sub=photobooth')">📸 Xem 550+ Photobooth</button>
+          <button type="button" class="btn btn-primary" onclick="goPortal('studio?sub=captions')">💬 Tạo Caption trong Studio</button>
+          <button type="button" class="btn btn-outline" onclick="goPortal('studio?sub=photobooth')">📸 Xem 550+ Photobooth</button>
         </div>
       </div>
     </section>
@@ -994,7 +994,7 @@
     (function () {
       function savePendingTarget(route) {
         try {
-          if (route.indexOf('dashboard') === 0 && route.indexOf('?') > 0) {
+          if ((route.indexOf('dashboard') === 0 || route.indexOf('studio') === 0) && route.indexOf('?') > 0) {
             sessionStorage.setItem('lk_pending_route', route);
           }
         } catch (e) {}
@@ -1005,7 +1005,7 @@
         savePendingTarget(r);
         var hasAuth = false;
         try { hasAuth = Boolean(localStorage.getItem('auth_data')); } catch (e) {}
-        var target = (!hasAuth && (r.indexOf('dashboard') === 0 || r.indexOf('plan') === 0 || r.indexOf('ticket') === 0))
+        var target = (!hasAuth && (r.indexOf('dashboard') === 0 || r.indexOf('studio') === 0 || r.indexOf('plan') === 0 || r.indexOf('ticket') === 0))
           ? 'login'
           : r;
         if (window.parent && window.parent !== window) {
