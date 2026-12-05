@@ -42,8 +42,9 @@ func TestVNAllAppsDeepUnlock(t *testing.T) {
 		{"soundcloud", "/configuration/ios", `{"plan":{"id":"free"},"features":{"offline_sync":false,"no_audio_ads":false}}`, []string{`"offline_sync":true`}},
 		{"truecaller", "/v2/subscriptions/status", `{"tier":{"id":"free"},"isExpired":true}`, []string{`"isexpired":false`}},
 		{"camscanner", "/api/v1/query_property", `{"data":{"psnl_vip_property":{"vip_type":"none","expiry":"0"}}}`, []string{`"vip_type":"vip"`}},
-		{"alightmotion", "/getAccountStatusAndLicenses", `{"result":{"licenses":[]}}`, []string{`"valid":true`}},
-		{"kinemaster", "/v1/user/subscribe/status", `{"is_valid_device":false,"has_valid_subscription":false}`, []string{`"has_valid_subscription":true`}},
+		{"alightmotion", "/getAccountStatusAndLicenses", `{"error":{"status":"UNAUTHENTICATED","message":"missing token"}}`, []string{`"result":"success"`, `"RemoveWatermark"`, `"MemberEffects"`, `"alightcreative.motion.1y_t60_1w"`, `"autoRenewing":true`, `"linkStatus":"linked-current"`, `"valid":true`}},
+		{"kinemaster", "/v1/user/subscribe/status", `{"is_valid_device":false,"has_valid_subscription":false,"state_code":1001}`, []string{`"has_valid_subscription":true`, `"expiration_date_ms":4071600000000`, `"subscription_product_id":"com.kinemaster.sub.annual.ia2"`, `"is_table_resettable":true`, `"state_code":0`}},
+		{"kinemaster", "/v1/product/verifyReceipt", `{"state_code":403}`, []string{`"has_valid_subscription":true`, `"subscription_product_id":"com.kinemaster.sub.annual.ia2"`}},
 	}
 
 	for _, c := range cases {
@@ -124,11 +125,42 @@ func TestVNAppHostMatchCoverage(t *testing.T) {
 		"api-cn.intsig.net":                              "camscanner",
 		"api.intsig.net":                                 "camscanner",
 		"us-central1-alight-creative.cloudfunctions.net": "alightmotion",
+		"europe-west1-alight-creative.cloudfunctions.net": "alightmotion",
+		"api.alightcreative.com":                         "alightmotion",
 		"api-account.kinemasters.com":                    "kinemaster",
+		"api-asset.kinemasters.com":                      "kinemaster",
+		"api-assetstore.kinemasters.com":                 "kinemaster",
+		"api-kinemaster-assetstore.kinemasters.com":      "kinemaster",
+		"api.kinemaster.com":                             "kinemaster",
 	}
 	for host, want := range pairs {
 		if got := VNAppHostMatch(host); got != want {
 			t.Errorf("VNAppHostMatch(%q)=%q want %q", host, got, want)
 		}
+	}
+}
+
+func TestAlightMotionAndKineMasterExactSchemasAndBypass(t *testing.T) {
+	// Login/token paths on KineMaster & unrelated account deletion paths on AlightMotion stay untouched.
+	loginBody := `{"token":"abc","ok":true}`
+	if out, forceOK := RewriteVNAppResponseEx("kinemaster", "/v1/user/login", []byte(loginBody), nil); forceOK || string(out) != loginBody {
+		t.Fatalf("kinemaster login must remain untouched: forceOK=%v out=%s", forceOK, out)
+	}
+	if out, ok := SynthForApp("alightmotion", "/getAccountStatusAndLicenses"); !ok || !strings.Contains(string(out), `"RemoveWatermark"`) || !strings.Contains(string(out), `"result":"success"`) {
+		t.Fatalf("alightmotion SynthForApp missing canonical fields: ok=%v out=%s", ok, out)
+	}
+	// Error key must be stripped when AlightMotion cloud function responds with error envelope.
+	amErrOut, amOK := RewriteVNAppResponseEx("alightmotion", "/getAccountStatusAndLicenses", []byte(`{"error":{"status":"UNAUTHENTICATED"}}`), nil)
+	if !amOK || strings.Contains(string(amErrOut), `"error"`) || !strings.Contains(string(amErrOut), `"linkStatus":"linked-current"`) {
+		t.Fatalf("alightmotion rewrite did not strip error / keep linkStatus: %s", amErrOut)
+	}
+	// iTunes verifyReceipt restore fallback maps KineMaster & AlightMotion exact SKUs.
+	kmRcp, ok := RewriteNNATResponse("buy.itunes.apple.com", "/verifyReceipt", "KineMaster/7.0", []byte(`{"receipt":{"bundle_id":"com.kinemaster.kios"}}`))
+	if !ok || !strings.Contains(string(kmRcp), `"com.kinemaster.sub.annual.ia2"`) {
+		t.Fatalf("expected KineMaster iTunes SKU mapping, got ok=%v out=%s", ok, kmRcp)
+	}
+	amRcp, ok := RewriteNNATResponse("buy.itunes.apple.com", "/verifyReceipt", "AlightMotion/5.0", []byte(`{"receipt":{"bundle_id":"com.alightcreative.motion"}}`))
+	if !ok || !strings.Contains(string(amRcp), `"alightcreative.motion.1y_t60_1w"`) {
+		t.Fatalf("expected AlightMotion iTunes SKU mapping, got ok=%v out=%s", ok, amRcp)
 	}
 }

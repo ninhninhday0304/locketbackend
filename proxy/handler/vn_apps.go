@@ -55,9 +55,12 @@ func VNAppHostMatch(host string) string {
 		return "camscanner"
 	case strings.HasPrefix(h, "api") && strings.HasSuffix(h, ".intsig.net"):
 		return "camscanner"
-	case h == "us-central1-alight-creative.cloudfunctions.net":
+	case h == "us-central1-alight-creative.cloudfunctions.net" ||
+		strings.HasSuffix(h, "-alight-creative.cloudfunctions.net") ||
+		h == "alightcreative.com" || strings.HasSuffix(h, ".alightcreative.com"):
 		return "alightmotion"
-	case strings.HasPrefix(h, "api") && (strings.HasSuffix(h, ".kinemasters.com") || strings.HasSuffix(h, ".kinemaster.com")):
+	case h == "kinemasters.com" || h == "kinemaster.com" ||
+		(strings.HasPrefix(h, "api") && (strings.HasSuffix(h, ".kinemasters.com") || strings.HasSuffix(h, ".kinemaster.com"))):
 		return "kinemaster"
 	default:
 		return ""
@@ -160,21 +163,49 @@ var vnProfiles = map[string]vnAppProfile{
 		}},
 	},
 	"alightmotion": {
-		paths: vnPaths("getaccountstatusandlicenses", "licen", "subscri", "account", "user", "purchase", "vip"),
+		paths: vnPaths("getaccountstatusandlicenses", "getaccountstatus", "licen", "subscri", "vip", "purchase", "entitle", "verifyreceipt", "accountstatus"),
 		build: vnBuildAlightMotion,
 		synth: map[string]any{"result": map[string]any{
+			"result":               "success",
+			"accountCreatedMillis": nil,
 			"licenses": []any{map[string]any{
-				"type": "subscription", "valid": true, "productId": "alightmotion_pro_1y",
-				"expires": vnFarFutureMs, "autoRenew": true,
+				"benefits": []string{
+					"RemoveWatermark",
+					"MemberEffects",
+					"ProjectPackageSharing",
+					"FutureMemberFeatures",
+					"AdvancedEasing",
+					"CameraObjects",
+					"LayerParenting",
+					"CloudStorageLowTier",
+				},
+				"type":         "subscription",
+				"store":        "apple_app_store",
+				"autoRenewing": true,
+				"orderNumber":  "300001752007005",
+				"productId":    "alightcreative.motion.1y_t60_1w",
+				"period":       "1y",
+				"label":        nil,
+				"details":      nil,
+				"expires":      int64(32662137600000),
+				"valid":        true,
+				"linkStatus":   "linked-current",
 			}},
+			"warnings": []any{},
 		}},
 	},
 	"kinemaster": {
-		paths: vnPaths("subscribe", "subscri", "vip", "licen", "purchase", "user", "account"),
+		paths: vnPaths("subscribe", "subscri", "verifyreceipt", "receipt", "vip", "licen", "purchase", "entitle", "user/info", "user/status", "account/status"),
 		build: vnBuildKinemaster,
 		synth: map[string]any{
-			"is_valid_device": true, "has_valid_subscription": true,
-			"is_premium": true, "expire_date": vnFarFutureISO,
+			"is_valid_device":         true,
+			"has_valid_subscription":  true,
+			"is_premium":              true,
+			"expiration_date_ms":      int64(4071600000000),
+			"expire_date":             vnFarFutureISO,
+			"is_table_resettable":     true,
+			"subscription_product_id": "com.kinemaster.sub.annual.ia2",
+			"state_code":              0,
 		},
 	},
 }
@@ -385,9 +416,34 @@ func vnBuildCamScanner(root map[string]any) {
 
 func vnBuildAlightMotion(root map[string]any) {
 	res := childObject(root, "result")
+	res["result"] = "success"
+	res["msTime"] = time.Now().UnixMilli()
+	if _, hasCreated := res["accountCreatedMillis"]; !hasCreated {
+		res["accountCreatedMillis"] = nil
+	}
+	res["warnings"] = []any{}
 	res["licenses"] = []any{map[string]any{
-		"type": "subscription", "valid": true, "productId": "alightmotion_pro_1y",
-		"expires": vnFarFutureMs, "autoRenew": true,
+		"benefits": []string{
+			"RemoveWatermark",
+			"MemberEffects",
+			"ProjectPackageSharing",
+			"FutureMemberFeatures",
+			"AdvancedEasing",
+			"CameraObjects",
+			"LayerParenting",
+			"CloudStorageLowTier",
+		},
+		"type":         "subscription",
+		"store":        "apple_app_store",
+		"autoRenewing": true,
+		"orderNumber":  "300001752007005",
+		"productId":    "alightcreative.motion.1y_t60_1w",
+		"period":       "1y",
+		"label":        nil,
+		"details":      nil,
+		"expires":      int64(32662137600000),
+		"valid":        true,
+		"linkStatus":   "linked-current",
 	}}
 	root["result"] = res
 }
@@ -396,7 +452,11 @@ func vnBuildKinemaster(root map[string]any) {
 	root["is_valid_device"] = true
 	root["has_valid_subscription"] = true
 	root["is_premium"] = true
+	root["expiration_date_ms"] = int64(4071600000000)
 	root["expire_date"] = vnFarFutureISO
+	root["is_table_resettable"] = true
+	root["subscription_product_id"] = "com.kinemaster.sub.annual.ia2"
+	root["state_code"] = 0
 }
 
 func vnPathHits(p string, subs []string) bool {
@@ -957,6 +1017,14 @@ func RewriteVNAppResponseEx(app, path string, body []byte, enabledApps map[strin
 			changed = true
 		}
 	}
+	// Re-apply canonical builders for Alight Motion & KineMaster so vnDeepUnlock never rewrites
+	// explicit status/product fields like linkStatus="linked-current" or state_code=0.
+	if hit && (app == "alightmotion" || app == "kinemaster") && prof.build != nil {
+		if t, isMap := val.(map[string]any); isMap {
+			prof.build(t)
+			changed = true
+		}
+	}
 	if app == "meitu" && changed {
 		vnClearMeituDenial(val)
 	}
@@ -1013,7 +1081,7 @@ func vnIsStatusKey(lk string) bool {
 
 func vnIsTruthyString(s string) bool {
 	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "true", "1", "yes", "active", "subscriber", "premium", "vip", "gold", "pro", "on":
+	case "true", "1", "yes", "active", "subscriber", "premium", "vip", "gold", "pro", "on", "linked-current":
 		return true
 	}
 	return false
@@ -1248,6 +1316,13 @@ func SynthForApp(app, path string) ([]byte, bool) {
 	}
 	if !vnPathHits(strings.ToLower(path), prof.paths) {
 		return nil, false
+	}
+	if (app == "alightmotion" || app == "kinemaster") && prof.build != nil {
+		m := map[string]any{}
+		prof.build(m)
+		if out, err := json.Marshal(m); err == nil {
+			return out, true
+		}
 	}
 	out, err := json.Marshal(prof.synth)
 	if err != nil {

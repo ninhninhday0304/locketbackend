@@ -1182,6 +1182,12 @@ var itunesBundleMap = map[string]string{
 	"loficam":                       "com.loficam.pro",
 	"com.loficam":                   "com.loficam.pro",
 	"bazaart":                       "Bazaart_Super_Three_Months_v4",
+	"com.kinemaster.kios":           "com.kinemaster.sub.annual.ia2",
+	"com.nexstreaming.app.kinemasterfree": "com.kinemaster.sub.annual.ia2",
+	"kinemaster":                    "com.kinemaster.sub.annual.ia2",
+	"com.alightcreative.motion":     "alightcreative.motion.1y_t60_1w",
+	"alightcreative":                "alightcreative.motion.1y_t60_1w",
+	"alightmotion":                  "alightcreative.motion.1y_t60_1w",
 }
 
 func rewriteITunesReceipt(obj map[string]any, ua string, body []byte) ([]byte, bool) {

@@ -195,21 +195,33 @@
     "pro",
     "vn_pro_yearly"
   ],
+  "com.alightcreative.motion": [
+    "pro",
+    "alightcreative.motion.1y_t60_1w"
+  ],
   "AlightMotion": [
     "pro",
-    "alightmotion_pro_yearly"
+    "alightcreative.motion.1y_t60_1w"
   ],
   "alightmotion": [
     "pro",
-    "alightmotion_pro_yearly"
+    "alightcreative.motion.1y_t60_1w"
+  ],
+  "com.kinemaster.kios": [
+    "premium",
+    "com.kinemaster.sub.annual.ia2"
   ],
   "Kinemaster": [
     "premium",
-    "kinemaster_premium_yearly"
+    "com.kinemaster.sub.annual.ia2"
+  ],
+  "KineMaster": [
+    "premium",
+    "com.kinemaster.sub.annual.ia2"
   ],
   "kinemaster": [
     "premium",
-    "kinemaster_premium_yearly"
+    "com.kinemaster.sub.annual.ia2"
   ],
   "BeautyPlus": [
     "premium",
