@@ -527,6 +527,7 @@ class UserController extends Controller
             abort(500, __('Subscription does not exist'));
         }
         $isPrimarySubscription = $primarySubscription && (int)$primarySubscription->id === (int)$subscription->id;
+        $oldSubToken = (string)$subscription->token;
         $subscription->uuid = Helper::guid(true);
         $subscription->token = Helper::guid();
         if (!$subscription->save()) {
@@ -536,6 +537,7 @@ class UserController extends Controller
             abort(500, __('Reset failed'));
         }
         (new UserDeviceService())->resetSubscription($subscription);
+        \App\Http\Controllers\V1\User\LocketPortalController::syncUserProxyTokens($user, $oldSubToken !== '' ? [$oldSubToken] : []);
         if (!$this->canExposeSubscriptionSubscribeUrl($subscription, $request)) {
             return response([
                 'data' => true,

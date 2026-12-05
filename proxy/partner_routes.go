@@ -257,11 +257,11 @@ func (s *proxyServer) registerTopupAndPartnerRoutes(mux *http.ServeMux) {
 		}
 		if r.Method == http.MethodPost {
 			var req struct {
-				Action string `json:"action"` // under_attack | ban | unban | whitelist
-				IP     string `json:"ip"`
-				Reason string `json:"reason"`
-				Minutes int   `json:"minutes"`
-				On     bool   `json:"on"`
+				Action  string `json:"action"` // under_attack | ban | unban | whitelist
+				IP      string `json:"ip"`
+				Reason  string `json:"reason"`
+				Minutes int    `json:"minutes"`
+				On      bool   `json:"on"`
 			}
 			if !decodeJSONBody(w, r, 64*1024, &req) {
 				return

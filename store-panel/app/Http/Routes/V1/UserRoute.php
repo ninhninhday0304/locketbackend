@@ -77,6 +77,10 @@ class UserRoute
             // LocketVPS Customer DNS & Package Portal
             $router->get ('/locket/portal', 'V1\\User\\LocketPortalController@portal');
             $router->post('/locket/update-username', 'V1\\User\\LocketPortalController@updateUsername');
+            $router->get ('/locket/studio/catalog', 'V1\\User\\LocketPortalController@studioCatalog');
+            $router->post('/locket/studio/save', 'V1\\User\\LocketPortalController@studioSave');
+            $router->post('/locket/studio/upload-asset', 'V1\\User\\LocketPortalController@studioUploadAsset');
+            $router->post('/locket/control', 'V1\\User\\LocketPortalController@control');
         });
     }
 }

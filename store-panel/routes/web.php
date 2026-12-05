@@ -14,7 +14,9 @@ use Illuminate\Http\Request;
 |
 */
 
-Route::get('/', function (Request $request) {
+Route::get('/', function () { return view('zaka_home'); });
+
+Route::get('/panel', function (Request $request) {
     $host = $request->getHost();
     $httpHost = $request->getHttpHost();
     $staff = Helper::activeWebcon($request);

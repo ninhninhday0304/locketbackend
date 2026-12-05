@@ -107,8 +107,7 @@ func (s *AikoShield) Allow(ip string, globalActive int64) (bool, string) {
 		return true, ""
 	}
 	s.mu.RLock()
-	whitelisted := s.whitelist[ip] || isInternalInfraIP(ip)
-	if whitelisted {
+	if s.whitelist[ip] || isInternalInfraIP(ip) {
 		s.mu.RUnlock()
 		return true, ""
 	}
@@ -260,14 +259,14 @@ func (s *AikoShield) Snapshot() map[string]any {
 	sort.Strings(wl)
 
 	return map[string]any{
-		"under_attack":   s.underAttack.Load(),
-		"blocked_hits":   s.blockedHits.Load(),
-		"banned_count":   bannedCount,
-		"max_global":     s.maxGlobal,
-		"strike_limit":   s.strikeLimit,
-		"tracked_ips":    len(s.records),
-		"whitelist":      wl,
-		"top_violators":  rows,
+		"under_attack":  s.underAttack.Load(),
+		"blocked_hits":  s.blockedHits.Load(),
+		"banned_count":  bannedCount,
+		"max_global":    s.maxGlobal,
+		"strike_limit":  s.strikeLimit,
+		"tracked_ips":   len(s.records),
+		"whitelist":     wl,
+		"top_violators": rows,
 	}
 }
 

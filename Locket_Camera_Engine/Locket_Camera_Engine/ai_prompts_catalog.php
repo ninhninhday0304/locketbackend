@@ -98,7 +98,8 @@ $FILTER_PROMPTS_MAP = [
     "tiktok-face-meme-uncanny-smile" => "For this intentional meme transformation only, widen the smile slightly beyond normal and hold both eyes unusually open for a clean uncanny effect. Keep teeth count plausible, preserve identity and avoid gore or horror damage. Preserve the exact facial identity, expression, face proportions, skin texture and head pose. Track the intended facial region precisely, respect hair and hand occlusion, and match the source lighting, perspective, depth, reflections and motion-free photographic detail.",
 ];
 
-$FILTER_CATALOG_META = [
+$FILTER_CATALOG_META = json_decode(<<<'JSON'
+[
   {
     "id": "ai_natural_window",
     "orig_id": "natural-window",
@@ -645,4 +646,5 @@ $FILTER_CATALOG_META = [
     "symbol": "flame",
     "emoji": "🗿"
   }
-];
+]
+JSON, true);

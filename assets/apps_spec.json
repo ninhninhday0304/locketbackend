@@ -1,0 +1,121 @@
+{
+ "version": 2,
+ "note": "One scope = one app = one installable DNS profile (no token). Hosts here are the ONLY hosts pulled to the VPS for that app.",
+ "apps": [
+  {
+   "slug": "wink",
+   "name": "Wink (Meitu)",
+   "hosts": [
+    "api.wink.com",
+    "api-kubernetes.wink.com",
+    "api-sub.meitu.com"
+   ]
+  },
+  {
+   "slug": "meitu",
+   "name": "Meitu / 美图秀秀",
+   "hosts": [
+    "api.xiuxiu.meitu.com",
+    "h5.xiuxiu.meitu.com",
+    "api.meitu.com",
+    "api.account.meitu.com",
+    "api.data.meitu.com",
+    "api.payment.meitu.com",
+    "api.wallet.meitu.com",
+    "api-xiuxiupro.meitu.com",
+    "api.mplus.meitu.com",
+    "*.meitu.com"
+   ]
+  },
+  {
+   "slug": "b612",
+   "name": "B612",
+   "hosts": [
+    "user-kaji-api.b612kaji.com",
+    "api.b612kaji.com",
+    "*.b612kaji.com"
+   ]
+  },
+  {
+   "slug": "snow",
+   "name": "SNOW",
+   "hosts": [
+    "user-snow-api.snow.me"
+   ]
+  },
+  {
+   "slug": "beautyplus",
+   "name": "BeautyPlus",
+   "hosts": [
+    "newbeee-api.beautyplus.com",
+    "api.mr.pixocial.com",
+    "api.bg.pixocial.com",
+    "api.data.beautyplus.com"
+   ]
+  },
+  {
+   "slug": "picsart",
+   "name": "PicsArt",
+   "hosts": [
+    "api.us-east1.picsart.com"
+   ]
+  },
+  {
+   "slug": "lightroom",
+   "name": "Adobe Lightroom",
+   "hosts": [
+    "lr.adobe.io",
+    "photos.adobe.io",
+    "cc-api-cp.adobe.io"
+   ]
+  },
+  {
+   "slug": "soundcloud",
+   "name": "SoundCloud",
+   "hosts": [
+    "api-mobile.soundcloud.com",
+    "api-v2.soundcloud.com"
+   ]
+  },
+  {
+   "slug": "truecaller",
+   "name": "Truecaller",
+   "hosts": [
+    "premium.truecaller.com",
+    "payments.truecaller.com",
+    "promo-pay.truecaller.com"
+   ]
+  },
+  {
+   "slug": "camscanner",
+   "name": "CamScanner",
+   "hosts": [
+    "api.intsig.net",
+    "api-skinai-us.camscanner.com"
+   ]
+  },
+  {
+   "slug": "alightmotion",
+   "name": "Alight Motion",
+   "hosts": [
+    "us-central1-alight-creative.cloudfunctions.net"
+   ]
+  },
+  {
+   "slug": "kinemaster",
+   "name": "KineMaster",
+   "hosts": [
+    "api.kinemaster.com",
+    "api-account.kinemaster.com"
+   ]
+  },
+  {
+   "slug": "duolingo",
+   "name": "Duolingo",
+   "hosts": [
+    "api.duolingo.com",
+    "ios-api-cdn.duolingo.com"
+   ]
+  }
+ ]
+}

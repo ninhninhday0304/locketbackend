@@ -1,0 +1,60 @@
+#!name=Locket VIP - locketgoldletuan.click
+#!desc=Gold + filter AI + photobooth + video 60s - host rieng locketgoldletuan.click, khong phu thuoc repo/worker ngoai. Ver 2.0
+#!author=Private build
+#!icon=https://locketgoldletuan.click/vip/icon.png
+#!system=ios
+#!url=https://locketgoldletuan.click/vip/LocketVIP.module
+
+[Rule]
+# Ep Locket di TCP (ne QUIC/UDP) de MITM luon bat duoc
+AND,((DOMAIN,firebaseremoteconfig.googleapis.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,api.revenuecat.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,api.rc-backup.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,api.locketcamera.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN-SUFFIX,locketcamera.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,us-central1-locket-4252a.cloudfunctions.net),(PROTOCOL,UDP)),REJECT
+
+# Chan kenh realtime ghi de config + Sentry
+DOMAIN,firebaseremoteconfigrealtime.googleapis.com,REJECT
+DOMAIN-SUFFIX,sentry.io,REJECT
+DOMAIN-SUFFIX,ingest.sentry.io,REJECT
+
+[Header Rewrite]
+# RevenueCat (+ domain du phong)
+^https?:\/\/(api\.revenuecat\.com|api\.rc-backup\.com)\/.+\/(receipts|subscribers) header-del x-revenuecat-etag
+^https?:\/\/(api\.revenuecat\.com|api\.rc-backup\.com)\/.+\/(receipts|subscribers) header-del X-RevenueCat-ETag
+^https?:\/\/(api\.revenuecat\.com|api\.rc-backup\.com)\/.+\/(receipts|subscribers) header-del if-none-match
+^https?:\/\/(api\.revenuecat\.com|api\.rc-backup\.com)\/.+\/(receipts|subscribers) header-del if-modified-since
+# Firebase Remote Config
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/locket-4252a\/.+ header-del if-none-match
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/locket-4252a\/.+ header-del if-modified-since
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/locket-4252a\/.+ header-del x-goog-if-none-match
+# Locket API
+^https?:\/\/api\.locketcamera\.com\/.+ header-del if-none-match
+^https?:\/\/api\.locketcamera\.com\/.+ header-del if-modified-since
+
+[Script]
+# 1. Xoa header cache -> server khong tra 304
+clearCache = type=http-request,pattern=^https?:\/\/(api\.revenuecat\.com|api\.rc-backup\.com)\/.+\/(receipts|subscribers)|^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/locket-4252a\/.+,script-path=https://locketgoldletuan.click/vip/js/cache.js?v=15614e3f,timeout=30
+
+# 2. RevenueCat: gia subscriber Gold
+subGold = type=http-response,pattern=^https?:\/\/(api\.revenuecat\.com|api\.rc-backup\.com)\/.+\/(receipts|subscribers),script-path=https://locketgoldletuan.click/vip/js/sub.js?v=e724ddf0,requires-body=true,max-size=-1,timeout=30
+
+# 3. Firebase Remote Config: gold + mo khoa filter + video 60s
+remoteCfg = type=http-response,pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/locket-4252a\/.+,script-path=https://locketgoldletuan.click/vip/js/cfg.js?v=50f32d4e,requires-body=true,max-size=-1,timeout=60
+
+# 4. Ho so: huy hieu + mo khoa
+profileBadge = type=http-response,pattern=^https?:\/\/api\.locketcamera\.com\/changeProfileInfo,script-path=https://locketgoldletuan.click/vip/js/profile.js?v=15a8b462,requires-body=true,max-size=-1,timeout=30
+
+# 5. Filter/post: go khoa, unblur, huy hieu ban VIP
+filterResp = type=http-response,pattern=^https?:\/\/api\.locketcamera\.com\/(v[0-9]+\/)?(filter|post),script-path=https://locketgoldletuan.click/vip/js/filters.js?v=dfc7e048,requires-body=true,max-size=-1,timeout=30
+
+# 6. Photobooth / AI filter: render qua engine rieng cua locketgoldletuan.click
+pbReq = type=http-request,pattern=^https?:\/\/(us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/generateFilteredImage,script-path=https://locketgoldletuan.click/vip/js/pb.js?v=320ad21d,timeout=60
+pbResp = type=http-response,pattern=^https?:\/\/(us-central1-locket-4252a\.cloudfunctions\.net|api\.locketcamera\.com)\/generateFilteredImage,script-path=https://locketgoldletuan.click/vip/js/pb.js?v=320ad21d,requires-body=true,max-size=-1,timeout=60
+
+[Host]
+firebaseremoteconfigrealtime.googleapis.com = 0.0.0.0
+
+[MITM]
+hostname = %APPEND% api.revenuecat.com, api.rc-backup.com, firebaseremoteconfig.googleapis.com, api.locketcamera.com, *.locketcamera.com, us-central1-locket-4252a.cloudfunctions.net

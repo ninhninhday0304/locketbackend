@@ -16,9 +16,12 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"io"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -756,6 +759,114 @@ func TestBetaFeatureFlagsDazzRVMapTagMention(t *testing.T) {
 	}
 }
 
+func TestLegacyBetaSettingsAndCameraEngineFilters(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.WriteFile(path, []byte(`{"global":{"tag_mention_enabled":false}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	settings := handler.NewLocketSettingsStore(path)
+	flags := settings.GetFeatures("")
+	if !flags.DazzCam || !flags.RVMap || flags.TagMention {
+		t.Fatalf("missing fields should default on and explicit false should persist: %+v", flags)
+	}
+	engine := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/getFilters" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"camera_engine_only":true,"filterGroups":[],"remoteFilters":[]}`))
+	}))
+	defer engine.Close()
+	srv := &proxyServer{cfg: &config.Config{AIFilterURL: engine.URL + "/generateFilteredImage"}, settings: settings}
+	resp := httptest.NewRecorder()
+	srv.newStaticHandler().ServeHTTP(resp, httptest.NewRequest(http.MethodGet, "/api/locket/getFilters", nil))
+	if resp.Code != http.StatusOK {
+		t.Fatalf("getFilters status: %d", resp.Code)
+	}
+	var payload struct {
+		EngineField  bool                  `json:"camera_engine_only"`
+		CreateLook   bool                  `json:"create_look_button_enabled"`
+		SheetFilters []struct{ ID string } `json:"sheet_filters"`
+	}
+	if err := json.Unmarshal(resp.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	hasDazz, hasAI, hasPTB := false, false, false
+	for _, sf := range payload.SheetFilters {
+		switch sf.ID {
+		case "group_dazz_cam":
+			hasDazz = true
+		case "group_ai_prompts":
+			hasAI = true
+		case "group_ptb_4cut":
+			hasPTB = true
+		}
+	}
+	if !payload.EngineField || !payload.CreateLook || len(payload.SheetFilters) < 2 ||
+		payload.SheetFilters[0].ID != "group_dazz_cam" || !hasDazz || !hasAI || !hasPTB {
+		t.Fatalf("unexpected engine catalog: %+v", payload)
+	}
+
+	global := settings.Snapshot().Global
+	rc, err := handler.InjectFirebaseForUser([]byte(`{"entries":{}}`), nil, nil, &global,
+		&handler.GateDecision{AllowedAI: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config struct {
+		Entries map[string]any `json:"entries"`
+	}
+	if err := json.Unmarshal(rc, &config); err != nil {
+		t.Fatal(err)
+	}
+	if config.Entries["camera_filter_ai_enabled"] != "false" ||
+		config.Entries["dazz_cam_enabled"] != "true" ||
+		!strings.Contains(config.Entries["camera_filter_config"].(string), `"create_look_button_enabled":false`) ||
+		strings.Contains(config.Entries["camera_filter_config"].(string), "group_ai_prompts") {
+		t.Fatal("restricting AI should remove AI prompts while keeping Dazz Cam")
+	}
+}
+
+func TestDNSFirebaseFetchIncludesCameraControls(t *testing.T) {
+	settings := handler.NewLocketSettingsStore(filepath.Join(t.TempDir(), "settings.json"))
+	srv := &proxyServer{cfg: &config.Config{}, settings: settings}
+	resp := &http.Response{
+		Request:    httptest.NewRequest(http.MethodPost, "https://firebaseremoteconfig.googleapis.com/v1/projects/test/namespaces/firebase:fetch", nil),
+		StatusCode: http.StatusOK,
+		Header:     make(http.Header),
+		Body:       io.NopCloser(strings.NewReader(`{"state":"NO_CHANGE","templateVersion":"42"}`)),
+	}
+	if err := srv.modify(resp); err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var config struct {
+		State           string            `json:"state"`
+		TemplateVersion string            `json:"templateVersion"`
+		Entries         map[string]string `json:"entries"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&config); err != nil {
+		t.Fatal(err)
+	}
+	if config.TemplateVersion != "42" || resp.Header.Get("ETag") == "" {
+		t.Fatalf("missing Firebase activation metadata: template version %q, ETag %q", config.TemplateVersion, resp.Header.Get("ETag"))
+	}
+	var camera struct {
+		ShowFilter   bool `json:"show_filter_button"`
+		CreateLook   bool `json:"create_look_button_enabled"`
+		SheetEnabled bool `json:"sheet_enabled"`
+		Generate     bool `json:"custom_filter_generation_enabled"`
+	}
+	if err := json.Unmarshal([]byte(config.Entries["camera_filter_config"]), &camera); err != nil {
+		t.Fatal(err)
+	}
+	if config.State != "UPDATE" || config.Entries["show_filter_button"] != "true" ||
+		config.Entries["create_look_enabled"] != "true" || config.Entries["ai_looks_enabled"] != "true" ||
+		!camera.ShowFilter || !camera.CreateLook || !camera.SheetEnabled || !camera.Generate {
+		t.Fatalf("expected active camera controls in Firebase update, got state %q and controls %+v", config.State, camera)
+	}
+}
+
 func TestAdminAuthFailClosedEmptySecret(t *testing.T) {
 	srv := &proxyServer{
 		cfg: &config.Config{
@@ -1186,5 +1297,211 @@ func TestJayTeamUserGateAndWelcomePopup(t *testing.T) {
 	blockedVIP := store.ResolveUserGate("vip_jay", "master")
 	if !blockedVIP.GateBlocked || blockedVIP.AllowedGold {
 		t.Fatalf("expected vip_jay blocked after bulk action, got %+v", blockedVIP)
+	}
+}
+
+func TestSoundCloudProxyPassthroughAndConfigRewrite(t *testing.T) {
+	settings := handler.NewLocketSettingsStore(filepath.Join(t.TempDir(), "settings.json"))
+	srv := &proxyServer{cfg: &config.Config{}, settings: settings}
+
+	// 1. /media/.../stream/... must route through zero-copy media lane and direct() must keep cache/encoding headers
+	mediaReq := httptest.NewRequest(http.MethodGet, "https://api-mobile.soundcloud.com/media/soundcloud:tracks:1/uuid/stream/hls", nil)
+	mediaReq.Header.Set("Accept-Encoding", "gzip, br")
+	mediaReq.Header.Set("If-None-Match", `"etag-1"`)
+	if !isMediaUploadOrStream("api-mobile.soundcloud.com", mediaReq) {
+		t.Fatal("soundcloud /media stream must route to zero-copy media lane")
+	}
+	srv.direct(mediaReq)
+	if mediaReq.Header.Get("Accept-Encoding") != "gzip, br" || mediaReq.Header.Get("If-None-Match") != `"etag-1"` {
+		t.Fatalf("direct() must preserve headers on non-config SoundCloud path, got %+v", mediaReq.Header)
+	}
+
+	// 2. 204 No Content and 401 empty responses must stay empty (never turned into "{}")
+	resp204 := &http.Response{
+		Request:    httptest.NewRequest(http.MethodPost, "https://api-mobile.soundcloud.com/me/play-history/tracks", nil),
+		StatusCode: http.StatusNoContent,
+		Header:     make(http.Header),
+		Body:       io.NopCloser(strings.NewReader("")),
+	}
+	if err := srv.modify(resp204); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := io.ReadAll(resp204.Body); len(b) != 0 || resp204.Header.Get("Content-Length") != "" {
+		t.Fatalf("204 response corrupted: body=%q len=%q", b, resp204.Header.Get("Content-Length"))
+	}
+
+	resp401 := &http.Response{
+		Request:    httptest.NewRequest(http.MethodGet, "https://api-mobile.soundcloud.com/configuration/ios", nil),
+		StatusCode: http.StatusUnauthorized,
+		Header:     make(http.Header),
+		Body:       io.NopCloser(strings.NewReader("")),
+	}
+	if err := srv.modify(resp401); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := io.ReadAll(resp401.Body); len(b) != 0 {
+		t.Fatalf("401 empty response corrupted: body=%q", b)
+	}
+
+	// 3. 200 /configuration/ios strips cache on request and mutates plan/features cleanly
+	cfgReq := httptest.NewRequest(http.MethodGet, "https://api-mobile.soundcloud.com/configuration/ios", nil)
+	cfgReq.Header.Set("If-None-Match", `"old-etag"`)
+	srv.direct(cfgReq)
+	if cfgReq.Header.Get("If-None-Match") != "" {
+		t.Fatal("direct() should strip If-None-Match on /configuration/ios")
+	}
+
+	respCfg := &http.Response{
+		Request:    cfgReq,
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"ETag": []string{`"upstream-etag"`}},
+		Body:       io.NopCloser(strings.NewReader(`{"plan":{"id":"free","plan_name":"Free"},"features":[{"name":"no_audio_ads","enabled":false,"plans":["mid_tier","high_tier"]},{"name":"hq_audio","enabled":false,"plans":["high_tier"]}]}`)),
+	}
+	if err := srv.modify(respCfg); err != nil {
+		t.Fatal(err)
+	}
+	defer respCfg.Body.Close()
+	if respCfg.Header.Get("ETag") != "" || respCfg.Header.Get("Cache-Control") != "no-store" {
+		t.Fatalf("expected ETag cleared and Cache-Control no-store on rewritten config, got %+v", respCfg.Header)
+	}
+	var cfgOut struct {
+		Plan     map[string]any   `json:"plan"`
+		Features []map[string]any `json:"features"`
+	}
+	if err := json.NewDecoder(respCfg.Body).Decode(&cfgOut); err != nil {
+		t.Fatalf("decode modified /configuration/ios failed: %v", err)
+	}
+	if cfgOut.Plan["id"] != "mid_tier" {
+		t.Fatalf("expected mid_tier plan, got %+v", cfgOut.Plan)
+	}
+}
+
+func TestDuolingoMaxAndMeituAdStripping(t *testing.T) {
+	for _, host := range []string{"ios-api-2.duolingo.com", "ios-api-cf.duolingo.com", "excess.duolingo.com", "goals-api.duolingo.com"} {
+		if got := handler.VNAppHostMatch(host); got != "duolingo" {
+			t.Fatalf("expected VNAppHostMatch(%q)=duolingo, got %q", host, got)
+		}
+	}
+	if got := handler.VNAppHostMatch("www.duolingo.com"); got != "" {
+		t.Fatalf("www.duolingo.com must bypass MITM, got %q", got)
+	}
+	if handler.IsVNAppMutateEndpoint("duolingo", "/2023-05-23/users/12345/shop-items") {
+		t.Fatal("duolingo /shop-items must pass through untouched")
+	}
+
+	userOut := handler.RewriteVNAppResponse("duolingo", "/2023-05-23/users/12345", []byte(`{"id":12345,"username":"hocvien","hasPlus":false,"subscriberLevel":"FREE","shopItems":[{"id":"streak_freeze"}],"trackingProperties":{}}`), nil)
+	var userParsed struct {
+		HasPlus            bool             `json:"hasPlus"`
+		SubscriberLevel    string           `json:"subscriberLevel"`
+		ShopItems          []map[string]any `json:"shopItems"`
+		TrackingProperties map[string]any   `json:"trackingProperties"`
+	}
+	if err := json.Unmarshal(userOut, &userParsed); err != nil {
+		t.Fatalf("unmarshal duolingo user failed: %v (%s)", err, userOut)
+	}
+	if !userParsed.HasPlus || userParsed.SubscriberLevel != "GOLD" {
+		t.Fatalf("expected Duolingo Max GOLD + hasPlus=true, got %+v", userParsed)
+	}
+	if userParsed.TrackingProperties["has_item_gold_subscription"] != true ||
+		userParsed.TrackingProperties["has_item_immersive_subscription"] != true ||
+		userParsed.TrackingProperties["has_item_max_subscription"] != true {
+		t.Fatalf("missing Duolingo Max trackingProperties: %+v", userParsed.TrackingProperties)
+	}
+	foundGold := false
+	for _, item := range userParsed.ShopItems {
+		if item["id"] == "gold_subscription" {
+			foundGold = true
+		}
+	}
+	if !foundGold || len(userParsed.ShopItems) < 2 {
+		t.Fatalf("expected gold_subscription merged while keeping existing items: %+v", userParsed.ShopItems)
+	}
+
+	batchIn := []byte(`{"responses":[{"body":"{\"id\":99,\"subscriberLevel\":\"PREMIUM\",\"shopItems\":[],\"trackingProperties\":{}}","headers":{"etag":"\"v1\""}},{"body":"","status":304}]}`)
+	batchOut := handler.RewriteVNAppResponse("duolingo", "/2023-05-23/batch", batchIn, nil)
+	var batchParsed struct {
+		Responses []struct {
+			Body    string         `json:"body"`
+			Headers map[string]any `json:"headers"`
+		} `json:"responses"`
+	}
+	if err := json.Unmarshal(batchOut, &batchParsed); err != nil {
+		t.Fatalf("unmarshal duolingo /batch failed: %v (%s)", err, batchOut)
+	}
+	if !strings.Contains(batchParsed.Responses[0].Body, `"GOLD"`) || !strings.Contains(batchParsed.Responses[0].Body, `gold_subscription`) {
+		t.Fatalf("expected batch sub-response upgraded to GOLD: %s", batchParsed.Responses[0].Body)
+	}
+	if _, hasEtag := batchParsed.Responses[0].Headers["etag"]; hasEtag {
+		t.Fatalf("expected sub-response etag stripped from batch headers: %+v", batchParsed.Responses[0].Headers)
+	}
+
+	featOut := handler.RewriteVNAppResponse("duolingo", "/2023-05-23/available-features", []byte(`{"subscriptionFeatures":[],"purchasableFeatures":[]}`), nil)
+	for _, f := range []string{"EXPLAIN_MY_ANSWER", "ROLEPLAY", "CHAT_TUTORS", "VIDEO_CALL_IN_PATH", "VIDEO_CALL_IN_PRACTICE_HUB"} {
+		if !strings.Contains(string(featOut), f) {
+			t.Fatalf("duolingo available-features missing %s: %s", f, featOut)
+		}
+	}
+	lvlOut := handler.RewriteVNAppResponse("duolingo", "/2023-05-23/subscriberLevel", []byte(`{"subscriberLevel":"FREE"}`), nil)
+	if !strings.Contains(string(lvlOut), `"GOLD"`) {
+		t.Fatalf("duolingo subscriberLevel expected GOLD, got %s", lvlOut)
+	}
+
+	batchReq := httptest.NewRequest(http.MethodPost, "https://ios-api-2.duolingo.com/2023-05-23/batch", strings.NewReader(`{"requests":[{"url":"/2023-05-23/users/1","headers":{"If-None-Match":"\"stale\""}}]}`))
+	batchReq.Header.Set("If-None-Match", `"outer-stale"`)
+	srv := &proxyServer{cfg: &config.Config{}, settings: handler.NewLocketSettingsStore(filepath.Join(t.TempDir(), "settings.json"))}
+	srv.direct(batchReq)
+	rewrittenBatchReqBody, _ := io.ReadAll(batchReq.Body)
+	if strings.Contains(string(rewrittenBatchReqBody), "If-None-Match") || batchReq.Header.Get("If-None-Match") != "" {
+		t.Fatalf("expected Duolingo /batch If-None-Match stripped, got reqHdr=%+v body=%s", batchReq.Header, rewrittenBatchReqBody)
+	}
+
+	if got := handler.VNAppHostMatch("api.posters.meitu.com"); got != "meitu" {
+		t.Fatalf("expected api.posters.meitu.com -> meitu, got %q", got)
+	}
+	homeOut := handler.RewriteVNAppResponse("meitu", "/v1/home/home.json", []byte(`{"code":0,"data":{"banner":{"id":1},"ad_list":[{"id":"ad1"}],"show_ad":true,"items":["keep"]}}`), nil)
+	if strings.Contains(string(homeOut), `"banner"`) || strings.Contains(string(homeOut), `"ad1"`) || !strings.Contains(string(homeOut), `"show_ad":false`) || !strings.Contains(string(homeOut), `"keep"`) {
+		t.Fatalf("meitu /home/home.json ad stripping failed: %s", homeOut)
+	}
+	vipShowOut := handler.RewriteVNAppResponse("meitu", "/v1/vip/vip_show.json", []byte(`{"code":0,"data":{}}`), nil)
+	if !strings.Contains(string(vipShowOut), `"vip_type":101`) || !strings.Contains(string(vipShowOut), `"is_vip":true`) {
+		t.Fatalf("meitu /vip/vip_show.json SVIP rewrite failed: %s", vipShowOut)
+	}
+
+	aiko := handler.NewAikoScheduler(10, 50)
+	defer aiko.Close()
+	srvMITM := &proxyServer{
+		cfg:         config.Load(),
+		aiko:        aiko,
+		mitmLimiter: handler.NewLimiter(100, 60),
+		settings:    handler.NewLocketSettingsStore(filepath.Join(t.TempDir(), "s2.json")),
+	}
+	adRec := httptest.NewRecorder()
+	adReq := httptest.NewRequest(http.MethodGet, "https://api.xiuxiu.meitu.com/v1/ad/splash_ad.json", nil)
+	adReq.Host = "api.xiuxiu.meitu.com"
+	srvMITM.handleMITM(adRec, adReq)
+	if adRec.Code != http.StatusOK || !strings.Contains(adRec.Body.String(), `"code":0`) {
+		t.Fatalf("expected Meitu ad short-circuit 200, got %d %s", adRec.Code, adRec.Body.String())
+	}
+
+	cfg := config.Load()
+	matchDomains := cfg.DoHMatchDomains()
+	hasDomain := func(target string) bool {
+		for _, d := range matchDomains {
+			if d == target {
+				return true
+			}
+		}
+		return false
+	}
+	for _, d := range []string{"tg.meitu.com", "gg.meitu.com", "duolingo.com", "pagead2.googlesyndication.com", "xiuxiu.meitu.com"} {
+		if !hasDomain(d) {
+			t.Fatalf("DoHMatchDomains missing %q", d)
+		}
+	}
+	if !cfg.IsAdSinkholeHost("adui.tg.meitu.com") || !cfg.IsAdSinkholeHost("mdc.meitustat.com") {
+		t.Fatal("expected Meitu ad/stat hosts to sinkhole at DoH layer")
+	}
+	if cfg.IsAdSinkholeHost("xximg1.meitudata.com") {
+		t.Fatal("Meitu media CDN xximg1.meitudata.com must not be sinkholed")
 	}
 }

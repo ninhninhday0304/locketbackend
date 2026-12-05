@@ -284,4 +284,25 @@ test('auth passthrough bypasses MITM and ad domains sinkhole to 0.0.0.0', async 
   assert.equal(isWhitelisted('api-sub.meitu.com'), true);
   assert.equal(isWhitelisted('user-kaji-api.b612kaji.com'), true);
   assert.equal(isWhitelisted('api.picsart.com'), true);
+  assert.equal(isWhitelisted('api.posters.meitu.com'), true);
+  assert.equal(isWhitelisted('ios-api-2.duolingo.com'), true);
+  assert.equal(isWhitelisted('ios-api-cf.duolingo.com'), true);
+  assert.equal(isWhitelisted('excess.duolingo.com'), true);
+  assert.equal(isWhitelisted('goals-api.duolingo.com'), true);
+  assert.equal(isWhitelisted('www.duolingo.com'), false);
+
+  // Meitu first-party ad/tracking & mobile ad SDKs sinkhole to 0.0.0.0; CDN assets stay allowed
+  for (const adHost of [
+    'adui.tg.meitu.com',
+    'gg.meitu.com',
+    'mdc.meitustat.com',
+    'stat.meitudata.com',
+    'ads-bridge.pixocial.com',
+    'pangolin-sdk-toutiao.com',
+    'rt.applovin.com',
+    'api.vungle.com',
+  ]) {
+    assert.equal(isAdSinkhole(adHost), true, `expected ${adHost} sinkholed`);
+  }
+  assert.equal(isAdSinkhole('xximg1.meitudata.com'), false);
 });

@@ -131,19 +131,19 @@ func BuildMockFilterResponse(photoURL string) []byte {
 	}
 
 	result := map[string]any{
-		"outputUrl":  photoURL,
-		"output_url": photoURL,
-		"url":        photoURL,
-		"imageUrl":   photoURL,
-		"image_url":  photoURL,
-		"status":     200,
-		"is_locked":  false,
-		"requires_gold":  false,
+		"outputUrl":             photoURL,
+		"output_url":            photoURL,
+		"url":                   photoURL,
+		"imageUrl":              photoURL,
+		"image_url":             photoURL,
+		"status":                200,
+		"is_locked":             false,
+		"requires_gold":         false,
 		"requires_subscription": false,
-		"unlocked":   true,
-		"is_gold":    true,
-		"is_premium": true,
-		"data":       inner["data"],
+		"unlocked":              true,
+		"is_gold":               true,
+		"is_premium":            true,
+		"data":                  inner["data"],
 	}
 
 	resp := map[string]any{
@@ -188,11 +188,11 @@ func CleanFilterResponse(body []byte) []byte {
 		res["is_gold"] = true
 	} else {
 		root["result"] = map[string]any{
-			"status":               200,
-			"is_gold":              true,
-			"unlocked":             true,
-			"is_locked":            false,
-			"requires_gold":        false,
+			"status":                200,
+			"is_gold":               true,
+			"unlocked":              true,
+			"is_locked":             false,
+			"requires_gold":         false,
 			"requires_subscription": false,
 		}
 	}

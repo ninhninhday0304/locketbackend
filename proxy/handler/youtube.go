@@ -18,7 +18,7 @@ func IsYouTubeAdEndpoint(path string) bool {
 	return strings.Contains(p, "/api/stats/ads") ||
 		strings.Contains(p, "/pagead") ||
 		strings.Contains(p, "/ptracking") ||
-		strings.Contains(p, "/api/stats/qoe") && strings.Contains(p, "adcontext")
+		(strings.Contains(p, "/api/stats/qoe") && strings.Contains(p, "adcontext")) || strings.Contains(p, "&oad") || strings.Contains(p, "?oad")
 }
 
 // IsYouTubeMutateEndpoint checks whether path is a YouTube API endpoint to strip ads & enable background/PiP.
@@ -29,21 +29,38 @@ func IsYouTubeMutateEndpoint(path string) bool {
 		strings.Contains(p, "/youtubei/v1/browse") ||
 		strings.Contains(p, "/youtubei/v1/search") ||
 		strings.Contains(p, "/youtubei/v1/get_watch") ||
+		strings.Contains(p, "/youtubei/v1/guide") ||
+		strings.Contains(p, "/youtubei/v1/account/get_setting") ||
 		strings.Contains(p, "/youtubei/v1/reel/reel_watch_sequence")
 }
 
 var youtubeStripKeys = map[string]bool{
-	"adPlacements":                          true,
-	"playerAds":                             true,
-	"adSlots":                               true,
-	"adBreakHeartbeatParams":                true,
-	"adInfoRenderer":                        true,
-	"playerLegacyDesktopWatchAdsRenderer":   true,
-	"promotedSparklesWebRenderer":           true,
-	"adSlotRenderer":                        true,
-	"instreamAdPlayerOverlayRenderer":       true,
-	"actionCompanionAdRenderer":             true,
-	"linearAdSequenceRenderer":              true,
+	"adPlacements":                        true,
+	"playerAds":                           true,
+	"adSlots":                             true,
+	"adBreakHeartbeatParams":              true,
+	"adInfoRenderer":                      true,
+	"playerLegacyDesktopWatchAdsRenderer": true,
+	"promotedSparklesWebRenderer":         true,
+	"promotedSparklesTextRenderer":        true,
+	"compactPromotedItemRenderer":         true,
+	"promotedVideoRenderer":               true,
+	"adSlotRenderer":                      true,
+	"clientSideAdSlotRenderer":            true,
+	"instreamAdPlayerOverlayRenderer":     true,
+	"actionCompanionAdRenderer":           true,
+	"linearAdSequenceRenderer":            true,
+	"displayAdRenderer":                   true,
+	"searchPyvRenderer":                   true,
+	"brandVideoShelfRenderer":             true,
+	"videoMastheadAdV3Renderer":           true,
+	"inFeedAdLayoutRenderer":              true,
+	"adBreakServiceRenderer":              true,
+	"adsEngagementPanelContentRenderer":   true,
+	"adThumbnailOverlayViewModel":         true,
+	"adSlotAndLayoutMetadata":             true,
+	"playerAdParams":                      true,
+	"adDurationRemaining":                 true,
 }
 
 // RewriteYouTubeResponse strips ad branches recursively and unlocks Background Play + PiP.
@@ -68,8 +85,22 @@ func RewriteYouTubeResponse(path string, body []byte) []byte {
 	}
 
 	// Protobuf InnerTube fallback (e.g. iOS client sending alt=proto)
-	if strings.Contains(strings.ToLower(path), "/player") {
-		if stripped, err := stripYouTubePlayerProto(body); err == nil {
+	lp := strings.ToLower(path)
+	switch {
+	case strings.Contains(lp, "/player"):
+		if patched, err := patchYouTubePlayerProto(body); err == nil {
+			return patched
+		}
+	case strings.Contains(lp, "/get_watch"):
+		if patched, err := patchYouTubeWatchProto(body); err == nil {
+			return patched
+		}
+	case strings.Contains(lp, "/account/get_setting"):
+		if patched, err := patchYouTubeSettingProto(body); err == nil {
+			return patched
+		}
+	case strings.Contains(lp, "/browse") || strings.Contains(lp, "/next") || strings.Contains(lp, "/search"):
+		if stripped, changed := stripYouTubeFeedAdProto(body, 0, 0); changed {
 			return stripped
 		}
 	}
@@ -126,8 +157,9 @@ func enableYouTubeBackgroundAndPiP(node any) {
 	}
 }
 
-// stripYouTubePlayerProto removes top-level Player.adPlacements (field 7) and Player.adSlots (field 68).
-func stripYouTubePlayerProto(data []byte) ([]byte, error) {
+// patchYouTubePlayerProto removes Player.adPlacements (7) & Player.adSlots (68)
+// and enables backgroundPlayerRender (11->64657230) & pictureInPictureRender (21->151635310).
+func patchYouTubePlayerProto(data []byte) ([]byte, error) {
 	fields, err := parseProtoFields(data)
 	if err != nil {
 		return nil, err
@@ -137,7 +169,146 @@ func stripYouTubePlayerProto(data []byte) ([]byte, error) {
 		if f.num == 7 || f.num == 68 {
 			continue
 		}
+		if f.num == 2 && f.wireType == 2 {
+			if patchedPS, err := patchPlayabilityStatusProto(f.rawVal); err == nil {
+				writeProtoFieldBytes(&out, 2, 2, patchedPS)
+				continue
+			}
+		}
 		out.Write(f.rawFull)
 	}
 	return out.Bytes(), nil
+}
+
+func patchPlayabilityStatusProto(data []byte) ([]byte, error) {
+	fields, err := parseProtoFields(data)
+	if err != nil {
+		return nil, err
+	}
+	var out bytes.Buffer
+	for _, f := range fields {
+		if f.num == 11 || f.num == 21 {
+			continue
+		}
+		out.Write(f.rawFull)
+	}
+	var bgAbility bytes.Buffer
+	writeProtoTag(&bgAbility, 1, 0)
+	bgAbility.WriteByte(1)
+	var bgSupported bytes.Buffer
+	writeProtoFieldBytes(&bgSupported, 64657230, 2, bgAbility.Bytes())
+	writeProtoFieldBytes(&out, 11, 2, bgSupported.Bytes())
+
+	var pipAbility bytes.Buffer
+	writeProtoTag(&pipAbility, 1, 0)
+	pipAbility.WriteByte(1)
+	writeProtoTag(&pipAbility, 8, 0)
+	pipAbility.WriteByte(1)
+	var pipSupported bytes.Buffer
+	writeProtoFieldBytes(&pipSupported, 151635310, 2, pipAbility.Bytes())
+	writeProtoFieldBytes(&out, 21, 2, pipSupported.Bytes())
+	return out.Bytes(), nil
+}
+
+func patchYouTubeWatchProto(data []byte) ([]byte, error) {
+	fields, err := parseProtoFields(data)
+	if err != nil {
+		return nil, err
+	}
+	var out bytes.Buffer
+	for _, f := range fields {
+		if f.num == 1 && f.wireType == 2 {
+			if cf, err := parseProtoFields(f.rawVal); err == nil {
+				var contentBuf bytes.Buffer
+				for _, sub := range cf {
+					if sub.num == 2 && sub.wireType == 2 {
+						if p, err := patchYouTubePlayerProto(sub.rawVal); err == nil {
+							writeProtoFieldBytes(&contentBuf, 2, 2, p)
+							continue
+						}
+					}
+					if sub.num == 3 && sub.wireType == 2 {
+						if n, changed := stripYouTubeFeedAdProto(sub.rawVal, 3, 0); changed {
+							writeProtoFieldBytes(&contentBuf, 3, 2, n)
+							continue
+						}
+					}
+					contentBuf.Write(sub.rawFull)
+				}
+				writeProtoFieldBytes(&out, 1, 2, contentBuf.Bytes())
+				continue
+			}
+		}
+		out.Write(f.rawFull)
+	}
+	return out.Bytes(), nil
+}
+
+func patchYouTubeSettingProto(data []byte) ([]byte, error) {
+	if _, err := parseProtoFields(data); err != nil {
+		return nil, err
+	}
+	var bgSetting bytes.Buffer
+	for _, fnum := range []uint64{2, 3, 9, 10} {
+		writeProtoTag(&bgSetting, fnum, 0)
+		bgSetting.WriteByte(1)
+	}
+	var item bytes.Buffer
+	writeProtoFieldBytes(&item, 88478200, 2, bgSetting.Bytes())
+
+	var out bytes.Buffer
+	out.Write(data)
+	writeProtoFieldBytes(&out, 6, 2, item.Bytes())
+	return out.Bytes(), nil
+}
+
+var ytProtoAdMarkers = [][]byte{
+	[]byte("inline_injection_entrypoint_layout.eml"),
+	[]byte("feed_ad"),
+	[]byte("ad_slot"),
+	[]byte("adPlacementRenderer"),
+	[]byte("in_feed_ad"),
+	[]byte("product_carousel"),
+}
+
+func isYouTubeProtoAdChunk(raw []byte) bool {
+	for _, marker := range ytProtoAdMarkers {
+		if bytes.Contains(raw, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+func stripYouTubeFeedAdProto(data []byte, parentNum uint64, depth int) ([]byte, bool) {
+	if depth > 10 || len(data) < 2 {
+		return data, false
+	}
+	fields, err := parseProtoFields(data)
+	if err != nil {
+		return data, false
+	}
+	var out bytes.Buffer
+	changed := false
+	for _, f := range fields {
+		if f.wireType == 2 {
+			// Only drop richItemContents (field 1) directly inside ItemSectionRenderer (50195462) or ReelShelfRenderer (51431404)
+			if f.num == 1 && (parentNum == 50195462 || parentNum == 51431404) && isYouTubeProtoAdChunk(f.rawVal) {
+				changed = true
+				continue
+			}
+			if len(f.rawVal) > 4 {
+				if sub, subChanged := stripYouTubeFeedAdProto(f.rawVal, f.num, depth+1); subChanged {
+					writeProtoFieldBytes(&out, f.num, 2, sub)
+					changed = true
+					continue
+				}
+			}
+		}
+		out.Write(f.rawFull)
+	}
+	if !changed {
+		return data, false
+	}
+	return out.Bytes(), true
 }

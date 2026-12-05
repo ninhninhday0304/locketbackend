@@ -8,9 +8,11 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -19,8 +21,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -71,6 +75,17 @@ func (w *statusCaptureWriter) Flush() {
 	}
 }
 
+func (w *statusCaptureWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
+}
+
+func (w *statusCaptureWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	if hj, ok := w.ResponseWriter.(http.Hijacker); ok {
+		return hj.Hijack()
+	}
+	return nil, nil, errors.New("hijacker not supported")
+}
+
 type proxyServer struct {
 	cfg          *config.Config
 	log          *slog.Logger
@@ -83,8 +98,10 @@ type proxyServer struct {
 	shield       *handler.AikoShield
 	tenantBinder *handler.TenantSessionBinder
 	settings     *handler.LocketSettingsStore
+	profiles     *handler.UserProfileStore
 	proxy        *httputil.ReverseProxy
 	mediaProxy   *httputil.ReverseProxy
+	appScopes    []handler.AppScope
 
 	mitmLimiter   *handler.Limiter
 	staticLimiter *handler.Limiter
@@ -123,6 +140,7 @@ func (u *upstreamLimiter) release() {
 func main() {
 	cfg := config.Load()
 	logger := newLogger(cfg.LogLevel)
+	go handler.StartYouTubeNodeEngine(context.Background())
 	slog.SetDefault(logger)
 
 	logger.Info("LocketVPS Hybrid MITM + DoH Gateway starting",
@@ -133,12 +151,6 @@ func main() {
 		"wildcard_sans", cfg.WildcardSANs,
 		"widget_frame_size", cfg.WidgetFrameSize,
 	)
-	if cfg.VPSIP == "" || cfg.VPSIP == "203.0.113.10" {
-		logger.Warn("VPS_IP is unset or placeholder — DoH will not route MITM domains to this VPS", "vps_ip", cfg.VPSIP)
-	}
-	if strings.HasPrefix(strings.ToLower(cfg.DoHURL), "http://") || strings.Contains(cfg.DoHURL, "127.0.0.1") {
-		logger.Warn("DOH_URL is not a public HTTPS URL — iOS .mobileconfig DoH requires https://", "doh_url", cfg.DoHURL)
-	}
 
 	ca, err := loadRootCA(cfg)
 	if err != nil {
@@ -169,6 +181,10 @@ func main() {
 	defer shield.Close()
 
 	settingsStore := handler.NewLocketSettingsStore(cfg.SettingsFile)
+	profilesStore := handler.NewUserProfileStore(filepath.Join(filepath.Dir(cfg.SettingsFile), "user_profiles.json"), cfg.AdminAPISecret)
+	if dohHandler != nil {
+		dohHandler.Profiles = profilesStore
+	}
 	resetStop := make(chan struct{})
 	go settingsStore.StartDailyCreditResetLoop(resetStop)
 	defer close(resetStop)
@@ -185,11 +201,13 @@ func main() {
 		shield:        shield,
 		tenantBinder:  tenantBinder,
 		settings:      settingsStore,
+		profiles:      profilesStore,
 		mitmLimiter:   handler.NewLimiter(cfg.MITMBurst, cfg.MITMRefillPerMin),
 		staticLimiter: handler.NewLimiter(cfg.StaticBurst, cfg.StaticRefillPerMin),
 		upstream:      newUpstreamLimiter(cfg.UpstreamWorkers),
 		startedAt:     time.Now(),
 	}
+	srv.appScopes = handler.LoadAppScopes(os.Getenv("APPS_SPEC_FILE"))
 	srv.proxy = srv.newReverseProxy()
 	srv.mediaProxy = srv.newMediaStreamingProxy()
 
@@ -287,13 +305,32 @@ func loadRootCA(cfg *config.Config) (*tlspkg.CA, error) {
 	return tlspkg.LoadCA(crt, key)
 }
 
+// guardedDialContext caps the TCP connect time and refuses upstream targets on
+// private/loopback ranges for the VN app hosts (several of them publish RFC1918 A
+// records, which would otherwise hang until the dial timeout).
+func guardedDialContext(connect, keepAlive time.Duration) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	d := &net.Dialer{Timeout: connect, KeepAlive: keepAlive}
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if host, _, err := net.SplitHostPort(addr); err == nil {
+			if handler.VNAppHostMatch(host) != "" {
+				if ips, rerr := net.DefaultResolver.LookupIPAddr(ctx, host); rerr == nil {
+					for _, ip := range ips {
+						p := ip.IP
+						if p.IsPrivate() || p.IsLoopback() || p.IsUnspecified() || p.IsLinkLocalUnicast() {
+							return nil, fmt.Errorf("upstream %s resolves to non-public address %s", host, p.String())
+						}
+					}
+				}
+			}
+		}
+		return d.DialContext(ctx, network, addr)
+	}
+}
+
 func newBaseTransport(maxIdlePerHost int) *http.Transport {
-	return &http.Transport{
-		Proxy: http.ProxyFromEnvironment,
-		DialContext: (&net.Dialer{
-			Timeout:   15 * time.Second,
-			KeepAlive: 30 * time.Second,
-		}).DialContext,
+	t := &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           guardedDialContext(8*time.Second, 30*time.Second),
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          512,
 		MaxIdleConnsPerHost:   maxIdlePerHost,
@@ -303,6 +340,47 @@ func newBaseTransport(maxIdlePerHost int) *http.Transport {
 		ExpectContinueTimeout: 1 * time.Second,
 		WriteBufferSize:       64 * 1024,
 		ReadBufferSize:        64 * 1024,
+	}
+	applyScopedEgress(t)
+	return t
+}
+
+// applyScopedEgress sends only the hosts that Cloudflare blocks at datacenter level
+// through an alternate egress (UPSTREAM_PROXY_URL), everything else stays direct.
+func applyScopedEgress(t *http.Transport) {
+	rawURL := strings.TrimSpace(os.Getenv("UPSTREAM_PROXY_URL"))
+	rawHosts := strings.TrimSpace(os.Getenv("UPSTREAM_PROXY_HOSTS"))
+	if rawURL == "" || rawHosts == "" {
+		return
+	}
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Host == "" {
+		return
+	}
+	hosts := make([]string, 0, 8)
+	for _, h := range strings.Split(rawHosts, ",") {
+		h = strings.ToLower(strings.TrimSpace(h))
+		if h != "" {
+			hosts = append(hosts, h)
+		}
+	}
+	if len(hosts) == 0 {
+		return
+	}
+	t.Proxy = func(r *http.Request) (*url.URL, error) {
+		if r == nil || r.URL == nil {
+			return nil, nil
+		}
+		h := strings.ToLower(strings.TrimSuffix(r.URL.Hostname(), "."))
+		for _, x := range hosts {
+			if x == h {
+				return u, nil
+			}
+			if strings.HasPrefix(x, "*.") && strings.HasSuffix(h, x[1:]) && len(h) > len(x)-1 {
+				return u, nil
+			}
+		}
+		return nil, nil
 	}
 }
 
@@ -354,11 +432,34 @@ func (s *proxyServer) direct(req *http.Request) {
 		return
 	}
 
+	if vnApp := handler.VNAppHostMatch(hostLC); vnApp != "" {
+		if handler.IsVNAppMutateEndpoint(vnApp, req.URL.Path) {
+			stripCacheHeaders(req.Header)
+			if vnApp == "duolingo" && strings.Contains(strings.ToLower(req.URL.Path), "/batch") &&
+				req.Method != http.MethodGet && req.Method != http.MethodHead && req.Body != nil && req.ContentLength != 0 {
+				body, _ := io.ReadAll(io.LimitReader(req.Body, maxRequestBytes))
+				_ = req.Body.Close()
+				if out, changed := handler.StripDuolingoBatchCacheHeaders(body); changed {
+					body = out
+				}
+				req.Body = io.NopCloser(bytes.NewReader(body))
+				req.ContentLength = int64(len(body))
+				req.Header.Set("Content-Length", strconv.Itoa(len(body)))
+			}
+		}
+		return
+	}
+
+	if handler.IsYouTubeHost(hostLC) {
+		stripCacheHeaders(req.Header)
+		return
+	}
+
 	stripCacheHeaders(req.Header)
 
 	if handler.IsSpotifyHost(hostLC) {
-		var body []byte
-		if req.Body != nil {
+		if req.Method != http.MethodGet && req.Method != http.MethodHead && req.Body != nil && req.ContentLength != 0 {
+			var body []byte
 			body, _ = io.ReadAll(io.LimitReader(req.Body, maxRequestBytes))
 			body = handler.RewriteSpotifyRequest(req, body)
 			req.Body = io.NopCloser(bytes.NewReader(body))
@@ -367,10 +468,6 @@ func (s *proxyServer) direct(req *http.Request) {
 		} else {
 			handler.RewriteSpotifyRequest(req, nil)
 		}
-		return
-	}
-
-	if handler.IsYouTubeHost(hostLC) || handler.VNAppHostMatch(hostLC) != "" {
 		return
 	}
 
@@ -418,8 +515,20 @@ func (s *proxyServer) modify(resp *http.Response) error {
 	// Suppress HTTP/3 QUIC upgrades across all MITM hosts so iOS stays on HTTP/2 TCP.
 	resp.Header.Del("Alt-Svc")
 
+	// WebSocket / HTTP 101: must be handed back to ReverseProxy untouched so it can
+	// hijack the client connection and pump bytes both ways. Any read of resp.Body
+	// here (rewrite lanes below) blocks on the open duplex stream until the 120s
+	// server timeout and then answers 502 — that is exactly what killed
+	// wss_v2/chat and wss_v2/groups (client stuck "connecting" then failing).
+	if resp.StatusCode == http.StatusSwitchingProtocols || strings.EqualFold(resp.Header.Get("Upgrade"), "websocket") {
+		return nil
+	}
+
 	host := config.NormalizeHost(req.URL.Hostname())
 	path := req.URL.Path
+	if os.Getenv("APP_TRACE") == "1" {
+		slog.Info("app-trace", "host", host, "path", path, "method", req.Method, "status", resp.StatusCode, "ct", resp.Header.Get("Content-Type"))
+	}
 
 	if isStorageHost(host) {
 		return nil
@@ -442,51 +551,161 @@ func (s *proxyServer) modify(resp *http.Response) error {
 	if userHint == "" {
 		userHint = strings.TrimSpace(req.Header.Get("X-Locket-Username"))
 	}
+	clientIP := handler.ClientIPFromRequest(req)
 	effective := s.settings.EffectiveForHost(tenantKey)
 	gate := s.settings.ResolveUserGate(userHint, tenantKey)
+	profile := s.profiles.Resolve(tenantKey, clientIP, userHint)
+	if profile != nil {
+		profile.ApplyPerUserControlToSettingsAndGate(&effective, &gate)
+		s.profiles.TouchSession(profile, clientIP, req.Header.Get("User-Agent"))
+	}
 
 	if vnApp := handler.VNAppHostMatch(host); vnApp != "" {
+		if gate.GateBlocked || profile.IsAppDisabled(vnApp) {
+			return nil
+		}
+		if vnApp == "soundcloud" && (resp.StatusCode != http.StatusOK || !handler.IsVNAppMutateEndpoint(vnApp, path)) {
+			return nil
+		}
+		if resp.StatusCode == http.StatusNoContent || strings.EqualFold(req.Method, http.MethodHead) {
+			return nil
+		}
+		ct := strings.ToLower(resp.Header.Get("Content-Type"))
+		jsonish := strings.Contains(ct, "json")
+		if !jsonish && resp.ContentLength > 4<<20 {
+			return nil
+		}
 		body, err := readAndClose(resp)
 		if err != nil {
 			return err
 		}
-		out := handler.RewriteVNAppResponse(vnApp, path, body, effective.EnabledVNApps)
+		if resp.StatusCode >= 400 {
+			if out, ok := handler.SynthForApp(vnApp, path); ok {
+				resp.StatusCode = http.StatusOK
+				resp.Status = "200 OK"
+				replaceBody(resp, out)
+				resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+				resp.Header.Del("ETag")
+				resp.Header.Set("Cache-Control", "no-store")
+				return nil
+			}
+		}
+		trimmed := bytes.TrimSpace(body)
+		if len(trimmed) == 0 && resp.StatusCode == http.StatusOK {
+			replaceBody(resp, body)
+			return nil
+		}
+		isLightroomPrefix := vnApp == "lightroom" && bytes.HasPrefix(trimmed, []byte("while (1) {}"))
+		if !jsonish && !isLightroomPrefix && len(trimmed) > 0 && trimmed[0] != '{' && trimmed[0] != '[' {
+			replaceBody(resp, body)
+			return nil
+		}
+		out, forceOK := handler.RewriteVNAppResponseEx(vnApp, path, body, effective.EnabledVNApps)
 		replaceBody(resp, out)
+		if forceOK {
+			resp.StatusCode = http.StatusOK
+			resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+			resp.Header.Del("ETag")
+			resp.Header.Set("Cache-Control", "no-store")
+		}
+		return nil
+	}
+
+	if handler.IsNNATHost(host) && !gate.GateBlocked && !profile.IsAppDisabled("nnat") {
+		ct := strings.ToLower(resp.Header.Get("Content-Type"))
+		if (ct != "" && !strings.Contains(ct, "json") && !strings.Contains(ct, "text/plain") && !strings.Contains(ct, "javascript")) || resp.ContentLength > 4<<20 {
+			return nil
+		}
+		body, err := readAndClose(resp)
+		if err != nil {
+			return err
+		}
+		out, changed := handler.RewriteNNATResponse(host, path, req.Header.Get("User-Agent"), body)
+		replaceBody(resp, out)
+		if changed {
+			if resp.StatusCode >= 400 {
+				resp.StatusCode = http.StatusOK
+				resp.Status = "200 OK"
+			}
+			resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+			resp.Header.Set("Cache-Control", "no-store, no-cache, must-revalidate")
+			resp.Header.Del("ETag")
+		}
 		return nil
 	}
 
 	switch {
 	case handler.IsSpotifyHost(host):
+		if gate.GateBlocked || profile.IsAppDisabled("spotify") {
+			return nil
+		}
 		body, err := readAndClose(resp)
 		if err != nil {
 			return err
 		}
 		out := handler.RewriteSpotifyResponse(path, body)
 		replaceBody(resp, out)
+		resp.Header.Del("ETag")
+		resp.Header.Set("Cache-Control", "no-store")
 
 	case handler.IsYouTubeHost(host):
-		if !handler.IsYouTubeMutateEndpoint(path) {
+		if gate.GateBlocked || profile.IsAppDisabled("youtube") || !handler.IsYouTubeEngineRoute(path) {
+			return nil
+		}
+		origEnc := strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Encoding")))
+		body, err := readAndClose(resp)
+		if err != nil {
+			return err
+		}
+		// readAndClose already gunzipped gzip bodies, while br stays compressed
+		engInEnc := "identity"
+		if origEnc == "br" {
+			engInEnc = "br"
+		}
+		if out, outEnc, ok := handler.RewriteYouTubeViaEngine(req.Context(), req.URL.RequestURI(), engInEnc, req.Header.Get("User-Agent"), handler.ClientIPFromRequest(req), body); ok {
+			replaceBody(resp, out)
+			if outEnc != "" && outEnc != "identity" {
+				resp.Header.Set("Content-Encoding", outEnc)
+			}
+			resp.Header.Set("Content-Type", "application/x-protobuf")
+			return nil
+		}
+		out := handler.RewriteYouTubeResponse(path, body)
+		replaceBody(resp, out)
+		if origEnc == "br" {
+			resp.Header.Set("Content-Encoding", "br")
+		}
+
+	case isFirebaseHost(host):
+		if strings.Contains(path, "/projects/") && !strings.Contains(path, "locket-4252a") && !strings.Contains(path, "/projects/test/") {
 			return nil
 		}
 		body, err := readAndClose(resp)
 		if err != nil {
 			return err
 		}
-		out := handler.RewriteYouTubeResponse(path, body)
-		replaceBody(resp, out)
-
-	case isFirebaseHost(host):
-		body, err := readAndClose(resp)
-		if err != nil {
-			return err
+		if os.Getenv("RC_RAW_DUMP") == "1" && len(body) > 5000 && resp.StatusCode == 200 {
+			_ = os.WriteFile("/app/data/rc_raw_dump.json", body, 0644)
 		}
-		out, err := handler.InjectFirebaseForUser(body, s.catalog, s.cfg.FrameWorkers, &effective, &gate)
+		if id := handler.FirebaseInstanceID(body); id != "" {
+			slog.Info("rc-fetch-device", "host", host, "app_instance_id", id, "in", len(body))
+		}
+		out, err := handler.InjectFirebaseForProfile(body, s.catalog, s.cfg.FrameWorkers, &effective, &gate, profile)
 		if err != nil {
+			slog.Info("rc-inject-fail", "host", host, "path", path, "status", resp.StatusCode, "in", len(body), "err", err)
 			replaceBody(resp, body)
 			return nil
 		}
 		replaceBody(resp, out)
+		// Upstream co the tra 403/4xx kem object "error" (vd thieu ?key=). App Firebase SDK
+		// gap status != 200 la vut bo toan bo config -> khong co flag nao duoc ap.
+		// Body da duoc bom day du entries nen ep ve 200 cho SDK doc.
+		upstreamStatus := resp.StatusCode
+		resp.StatusCode = http.StatusOK
+		slog.Info("rc-inject-ok", "host", host, "path", path, "upstream", upstreamStatus, "in", len(body), "out", len(out))
 		resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+		resp.Header.Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(out)))
+		resp.Header.Set("Cache-Control", "no-store")
 
 	case isRevenueCatHost(host):
 		body, err := readAndClose(resp)
@@ -497,18 +716,28 @@ func (s *proxyServer) modify(resp *http.Response) error {
 			replaceBody(resp, body)
 			return nil
 		}
-		out, err := handler.InjectRevenueCat(body)
+		rcBundle := req.Header.Get("X-Client-Bundle-ID")
+		if rcBundle == "" {
+			rcBundle = req.Header.Get("X-RevenueCat-App-Bundle-ID")
+		}
+		out, err := handler.InjectRevenueCatForRequest(body, req.Header.Get("User-Agent"), rcBundle, req.URL.String())
 		if err != nil {
 			replaceBody(resp, body)
 			return nil
 		}
 		resp.StatusCode = http.StatusOK
 		replaceBody(resp, out)
+		slog.Info("rc-revenuecat-ok", "host", host, "path", path, "in", len(body), "out", len(out))
 		resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+		resp.Header.Del("ETag")
+		resp.Header.Set("Cache-Control", "no-store")
 		resp.Header.Set("ETag", handler.SyntheticETag(out))
 		resp.Header.Set("Cache-Control", "max-age=300")
 
 	case isLocketHost(host):
+		if gate.GateBlocked {
+			return nil
+		}
 		body, err := readAndClose(resp)
 		if err != nil {
 			return err
@@ -530,6 +759,14 @@ func (s *proxyServer) modify(resp *http.Response) error {
 					frameURL = p
 				}
 			}
+			localDirs := s.cfg.LocalFramesDirs
+			if cu := profile.ActiveWidgetFrameURL(s.catalog); cu != "" {
+				frameURL = cu
+				if profile != nil {
+					uDir := filepath.Join(filepath.Dir(s.cfg.SettingsFile), "custom_assets", profile.Username)
+					localDirs = append([]string{uDir}, localDirs...)
+				}
+			}
 			dim := effective.WidgetFrameSize
 			if dim <= 0 {
 				dim = s.cfg.WidgetFrameSize
@@ -538,7 +775,7 @@ func (s *proxyServer) modify(resp *http.Response) error {
 				req.Context(),
 				body,
 				frameURL,
-				s.cfg.LocalFramesDirs,
+				localDirs,
 				s.cfg.WidgetCacheDir,
 				s.cfg.PublicBaseURL,
 				dim,
@@ -553,9 +790,21 @@ func (s *proxyServer) modify(resp *http.Response) error {
 			return nil
 		}
 		if strings.Contains(strings.ToLower(path), "getfilters") {
-			filtered := handler.FilterGetFiltersResponse(body, effective.DazzCamEnabled)
-			replaceBody(resp, filtered)
+			effective.DazzCamEnabled = effective.DazzCamEnabled && !gate.GateBlocked
+			effective.AICameraEnabled = effective.AICameraEnabled && gate.AllowedAI && !gate.GateBlocked
+			// App doc danh muc trong result.data.filters: gop catalog cua Locket
+			// (remoteFilters/createdFilters) voi catalog khung cua VPS vao cung mot cho.
+			filtered := handler.BuildAppGetFiltersPayloadForProfile(body, effective, profile)
+			// App gap status != 200 la vut bo toan bo danh muc filter -> ep 200.
+			if !gate.GateBlocked {
+				resp.StatusCode = http.StatusOK
+			}
+			resp.Header.Del("Content-Length")
 			resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+			resp.Header.Del("ETag")
+			resp.Header.Set("Cache-Control", "no-store")
+			replaceBody(resp, filtered)
+			slog.Info("getfilters-ok", "host", host, "path", path, "upstream", len(body), "out", len(filtered))
 			return nil
 		}
 		if !gate.GateBlocked {
@@ -564,9 +813,24 @@ func (s *proxyServer) modify(resp *http.Response) error {
 				resp.StatusCode = http.StatusOK
 			}
 		}
-		out := handler.RewriteLocketAPIForUser(body, &effective, &gate)
+		if os.Getenv("RC_RAW_DUMP") == "1" {
+			lp := strings.ToLower(path)
+			if strings.Contains(lp, "getmomentoverlaydata") {
+				_ = os.WriteFile("/app/data/overlay_data_dump.json", body, 0644)
+			} else if strings.Contains(lp, "getmomentoverlayrecommendations") {
+				_ = os.WriteFile("/app/data/overlay_rec_dump.json", body, 0644)
+			}
+		}
+		lpOverlay := strings.ToLower(path)
+		bodyForRewrite := body
+		if strings.Contains(lpOverlay, "getmomentoverlaydata") || strings.Contains(lpOverlay, "getmomentoverlayrecommendations") {
+			bodyForRewrite = handler.RewriteMomentOverlayResponse(body, &effective, &gate, profile)
+		}
+		out := handler.RewriteLocketAPIForUser(bodyForRewrite, &effective, &gate)
 		replaceBody(resp, out)
 		resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+		resp.Header.Del("ETag")
+		resp.Header.Set("Cache-Control", "no-store")
 	}
 
 	return nil
@@ -574,6 +838,16 @@ func (s *proxyServer) modify(resp *http.Response) error {
 
 func (s *proxyServer) proxyError(w http.ResponseWriter, r *http.Request, err error) {
 	s.log.Warn("upstream error", "host", r.Host, "path", r.URL.Path, "error", err)
+	// A dead upstream must not turn into a network error for the app: on entitlement
+	// paths answer the unlocked payload, so the client still sees an active VIP.
+	if app := handler.VNAppHostMatch(config.NormalizeHost(r.Host)); app != "" {
+		if out, ok := handler.SynthForApp(app, r.URL.Path); ok {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(out)
+			return
+		}
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusBadGateway)
 	_, _ = w.Write([]byte(`{"ok":false,"error":"upstream_error","service":"locket-vps-gateway"}`))
@@ -593,6 +867,8 @@ func classifyService(host string) string {
 		return "firebase"
 	case handler.VNAppHostMatch(host) != "":
 		return handler.VNAppHostMatch(host)
+	case handler.IsNNATHost(host):
+		return "nnat"
 	case isLocketHost(host):
 		return "locket"
 	default:
@@ -607,12 +883,30 @@ func isMediaUploadOrStream(host string, r *http.Request) bool {
 	if r.Header.Get("X-Goog-Upload-Protocol") != "" || r.Header.Get("X-Goog-Upload-Command") != "" {
 		return true
 	}
+	if handler.VNAppHostMatch(host) == "soundcloud" {
+		p := strings.ToLower(r.URL.Path)
+		if strings.HasPrefix(p, "/media/") || strings.Contains(p, "/stream") {
+			return true
+		}
+	}
+	if handler.IsSpotifyHost(host) || handler.IsYouTubeHost(host) || isRevenueCatHost(host) ||
+		isFirebaseHost(host) || isLocketHost(host) || handler.VNAppHostMatch(host) != "" || handler.IsNNATHost(host) {
+		return false
+	}
 	ct := strings.ToLower(r.Header.Get("Content-Type"))
 	return strings.Contains(ct, "octet-stream") || strings.Contains(ct, "video/") || strings.Contains(ct, "image/")
 }
 
 func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 	ip := handler.ClientIPFromRequest(r)
+	if uid := handler.ExtractLocketUIDFromRequest(r); uid != "" {
+		if strings.TrimSpace(r.Header.Get("X-Locket-UID")) == "" {
+			r.Header.Set("X-Locket-UID", uid)
+		}
+		if s.profiles != nil {
+			s.profiles.BindUIDIP(uid, ip)
+		}
+	}
 	if s.shield != nil {
 		if ok, reason := s.shield.Allow(ip, s.aiko.TotalActiveConns()); !ok {
 			handler.WriteAikoBlocked(w, reason)
@@ -680,19 +974,87 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Layer 4: YouTube ad-telemetry short-circuit
-	if handler.IsYouTubeHost(host) && handler.IsYouTubeAdEndpoint(r.URL.Path) {
+	// Layer 4: YouTube 5 URL rules (googlevideo ctier=L 302, &oad 200, videoplayback stream, stats/pagead/ptracking/qoe 200)
+	if strings.HasSuffix(host, ".googlevideo.com") && !strings.HasPrefix(host, "redirector") {
+		q := r.URL.Query()
+		if strings.EqualFold(q.Get("ctier"), "L") {
+			action = "yt-ctier-302"
+			q.Del("ctier")
+			loc := "https://" + host + r.URL.Path
+			if enc := q.Encode(); enc != "" {
+				loc += "?" + enc
+			}
+			cw.Header().Set("Location", loc)
+			cw.Header().Set("Cache-Control", "no-store")
+			cw.WriteHeader(http.StatusFound)
+			return
+		}
+		if q.Has("oad") || strings.Contains(strings.ToLower(r.URL.RawQuery), "&oad") {
+			action = "yt-oad-200"
+			cw.Header().Set("Cache-Control", "no-store")
+			cw.WriteHeader(http.StatusOK)
+			return
+		}
+		if strings.Contains(strings.ToLower(r.URL.Path), "/videoplayback") {
+			action = "yt-video-stream"
+			s.mediaProxy.ServeHTTP(cw, r)
+			return
+		}
+	}
+	if handler.IsYouTubeHost(host) && handler.IsYouTubeAdEndpoint(r.URL.RequestURI()) {
 		action = "yt-ad-strip"
+		cw.Header().Set("Cache-Control", "no-store")
 		cw.WriteHeader(http.StatusOK)
 		return
 	}
 
-	// Layer 3: Spotify 9.1.98+ ad/upsell short-circuit
+	// Layer 4: Meitu dedicated ad/splash/popup endpoint short-circuit
+	if vnApp := handler.VNAppHostMatch(host); vnApp != "" && handler.IsVNAppAdRejectEndpoint(vnApp, r.URL.Path) {
+		tenantKey := s.resolveTenant(r)
+		userHint := strings.TrimSpace(r.Header.Get("X-Locket-UID"))
+		if userHint == "" {
+			userHint = strings.TrimSpace(r.Header.Get("X-Locket-Username"))
+		}
+		effective := s.settings.EffectiveForHost(tenantKey)
+		gate := s.settings.ResolveUserGate(userHint, tenantKey)
+		if profile := s.profiles.Resolve(tenantKey, ip, userHint); profile != nil {
+			profile.ApplyPerUserControlToSettingsAndGate(&effective, &gate)
+		}
+		allowReject := !gate.GateBlocked
+		if effective.EnabledVNApps != nil {
+			if on, set := effective.EnabledVNApps[vnApp]; set && !on {
+				allowReject = false
+			}
+		}
+		if allowReject {
+			action = vnApp + "-ad-strip"
+			cw.Header().Set("Content-Type", "application/json; charset=utf-8")
+			cw.Header().Set("Cache-Control", "no-store")
+			cw.WriteHeader(http.StatusOK)
+			_, _ = cw.Write([]byte(`{"code":0,"msg":"ok","data":{}}`))
+			return
+		}
+	}
+
+	// Layer 3: Spotify 9.1.98+ ad/upsell short-circuit (403 per SPOTIFY_REJECT_RULE_V1, 200 {} on /pendragon)
 	if handler.IsSpotifyHost(host) && handler.IsSpotifyAdRejectEndpoint(r.URL.Path) {
 		action = "sp-ad-reject"
-		cw.Header().Set("Content-Type", "application/json; charset=utf-8")
-		cw.WriteHeader(http.StatusOK)
-		_, _ = cw.Write([]byte(`{}`))
+		if strings.Contains(strings.ToLower(r.URL.Path), "/pendragon") {
+			cw.Header().Set("Content-Type", "application/json; charset=utf-8")
+			cw.WriteHeader(http.StatusOK)
+			_, _ = cw.Write([]byte(`{}`))
+			return
+		}
+		cw.WriteHeader(http.StatusForbidden)
+		return
+	}
+
+	// Layer 1.5: Firebase RC real-time channel -> 204, khong cho upstream ghi de
+	// config da inject (client chi cai DNS, khong co module chan).
+	if strings.Contains(host, "remoteconfigrealtime") {
+		action = "rc-realtime-blocked"
+		cw.Header().Set("Cache-Control", "no-store")
+		cw.WriteHeader(http.StatusNoContent)
 		return
 	}
 
@@ -705,6 +1067,10 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 		}
 		effective := s.settings.EffectiveForHost(tenantKey)
 		gate := s.settings.ResolveUserGate(userHint, tenantKey)
+		if profile := s.profiles.Resolve(tenantKey, ip, userHint); profile != nil {
+			profile.ApplyPerUserControlToSettingsAndGate(&effective, &gate)
+			s.profiles.TouchSession(profile, ip, r.Header.Get("User-Agent"))
+		}
 		if gate.GateBlocked {
 			action = "gate-blocked"
 			cw.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -802,6 +1168,7 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 						return
 					}
 				} else if aiOut, aiStatus, aiErr := handler.CallAIFilterEngineWithTenant(r.Context(), s.cfg.AIFilterURL, r.Header, body, tenantKey); aiErr == nil && aiStatus == http.StatusOK {
+					aiOut = handler.RewriteEngineOutputURLs(aiOut)
 					action = "ai-filter"
 					cw.Header().Set("Content-Type", "application/json; charset=utf-8")
 					cw.Header().Set("Content-Length", strconv.Itoa(len(aiOut)))
@@ -816,6 +1183,34 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 				ID:       filterID,
 				PhotoURL: photoURL,
 			}))
+		}
+	}
+
+	// [NNAT] Pre-upstream synthetic responses (iTranslate / PDFExpert refresh / Nicegram)
+	if handler.IsNNATHost(host) {
+		nnatTenant := s.resolveTenant(r)
+		nnatHint := strings.TrimSpace(r.Header.Get("X-Locket-UID"))
+		if nnatHint == "" {
+			nnatHint = strings.TrimSpace(r.Header.Get("X-Locket-Username"))
+		}
+		nnatGate := s.settings.ResolveUserGate(nnatHint, nnatTenant)
+		nnatBlocked := nnatGate.GateBlocked
+		if profile := s.profiles.Resolve(nnatTenant, ip, nnatHint); profile != nil {
+			profile.ApplyPerUserControlToSettingsAndGate(nil, &nnatGate)
+			if nnatGate.GateBlocked || profile.IsAppDisabled("nnat") {
+				nnatBlocked = true
+			}
+		}
+		if !nnatBlocked {
+			if preBody, ok := handler.HandleNNATPreRequest(host, r.URL.Path); ok {
+				action = "nnat-pre"
+				cw.Header().Set("Content-Type", "application/json; charset=utf-8")
+				cw.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
+				cw.Header().Set("Content-Length", strconv.Itoa(len(preBody)))
+				cw.WriteHeader(http.StatusOK)
+				_, _ = cw.Write(preBody)
+				return
+			}
 		}
 	}
 
@@ -862,12 +1257,16 @@ func (s *proxyServer) tlsConfig() *tls.Config {
 				s.log.Error("leaf cert forge failed", "host", host, "error", err)
 				return nil, err
 			}
+			hostNextProtos := nextProtos
+			if host == "api.locketcamera.com" {
+				hostNextProtos = []string{"http/1.1"}
+			}
 			return &tls.Config{
 				Certificates: []tls.Certificate{*cert},
 				MinVersion:   tls.VersionTLS12,
 				MaxVersion:   tls.VersionTLS13,
 				CipherSuites: cipherSuites,
-				NextProtos:   nextProtos,
+				NextProtos:   hostNextProtos,
 			}, nil
 		},
 	}
@@ -950,12 +1349,16 @@ func stripCacheHeaders(h http.Header) {
 		"If-Modified-Since",
 		"X-RevenueCat-ETag",
 		"X-Goog-If-None-Match",
+		"X-Goog-ETag",
+		"X-Firebase-RC-ETag",
+		"Cache-Control",
+		"Pragma",
 	} {
 		h.Del(key)
 	}
 	for key := range h {
 		switch strings.ToLower(key) {
-		case "accept-encoding", "if-none-match", "if-modified-since", "x-revenuecat-etag", "x-goog-if-none-match":
+		case "accept-encoding", "if-none-match", "if-modified-since", "x-revenuecat-etag", "x-goog-if-none-match", "x-goog-etag", "x-firebase-rc-etag", "cache-control", "pragma":
 			h.Del(key)
 		}
 	}

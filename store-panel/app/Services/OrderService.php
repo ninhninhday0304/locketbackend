@@ -150,24 +150,37 @@ class OrderService
     private function syncLocketProvision(?Plan $plan, Order $order): void
     {
         try {
+            if (!$this->user) {
+                return;
+            }
+            $freshUser = User::find($this->user->id) ?: $this->user;
+            $lockedHandle = ltrim(trim((string)($freshUser->locket_username ?? '')), '@');
+            $candidateHandle = ltrim(trim((string)(\Illuminate\Support\Facades\Cache::get('locket_order_user:' . $order->trade_no)
+                ?: \Illuminate\Support\Facades\Cache::get('locket_user_handle:' . $freshUser->id)
+                ?: '')), '@');
+            $locketUser = $lockedHandle !== '' ? $lockedHandle : $candidateHandle;
+            if ($lockedHandle === '' && $locketUser !== '' && preg_match('/^[a-zA-Z0-9._-]{2,64}$/', $locketUser)) {
+                $freshUser->locket_username = $locketUser;
+                $freshUser->locket_locked_at = time();
+                $freshUser->save();
+                \Illuminate\Support\Facades\Cache::put('locket_user_handle:' . $freshUser->id, $locketUser, 86400 * 365);
+            }
+
             $baseUrl = rtrim((string)config('locket.proxy_admin_url', 'http://locket-proxy:8080'), '/');
             $secret = (string)config('locket.admin_api_secret', '');
-            if ($baseUrl === '' || $secret === '' || !$this->user) {
+            if ($baseUrl === '' || $secret === '') {
                 return;
             }
             $tenantId = 'master';
-            if (!empty($this->user->invite_user_id)) {
-                $staff = \App\Models\Staff::where('user_id', (int)$this->user->invite_user_id)
+            if (!empty($freshUser->invite_user_id)) {
+                $staff = \App\Models\Staff::where('user_id', (int)$freshUser->invite_user_id)
                     ->where('status', 1)
                     ->first();
                 if ($staff) {
                     $tenantId = 'staff_' . $staff->id;
                 }
             }
-            $subToken = (string)($this->subscription->token ?: $this->user->token);
-            $locketUser = ltrim(trim((string)(\Illuminate\Support\Facades\Cache::get('locket_order_user:' . $order->trade_no)
-                ?: \Illuminate\Support\Facades\Cache::get('locket_user_handle:' . $this->user->id)
-                ?: '')), '@');
+            $subToken = (string)($this->subscription->token ?: $freshUser->token);
             $appUrl = rtrim((string)config('zicboard.app_url', ''), '/');
             $dnsUrl = ($appUrl !== '' ? $appUrl : '') . '/api/v3/client/locket/mobileconfig?token=' . urlencode($subToken)
                 . ($locketUser !== '' ? '&u=' . urlencode($locketUser) : '');
@@ -180,16 +193,17 @@ class OrderService
                 'timeout'  => 2.5,
                 'http_errors' => false,
             ]);
+            $headers = [
+                'Accept'       => 'application/json',
+                'Content-Type' => 'application/json',
+                'X-Admin-Key'  => $secret,
+            ];
             $client->post('/admin/api/customers', [
-                'headers' => [
-                    'Accept'       => 'application/json',
-                    'Content-Type' => 'application/json',
-                    'X-Admin-Key'  => $secret,
-                ],
+                'headers' => $headers,
                 'body' => json_encode([
-                    'customer_id' => 'zb_' . $this->user->id,
-                    'username'    => $locketUser !== '' ? $locketUser : (string)$this->user->email,
-                    'uid'         => 'ZB_' . $this->user->id,
+                    'customer_id' => 'zb_' . $freshUser->id,
+                    'username'    => $locketUser !== '' ? $locketUser : (string)$freshUser->email,
+                    'uid'         => !empty($freshUser->locket_uid) ? (string)$freshUser->locket_uid : ('ZB_' . $freshUser->id),
                     'tenant_id'   => $tenantId,
                     'plan_name'   => $plan ? (string)$plan->name : 'Locket Gold VIP',
                     'dns_type'    => 'all_in',
@@ -201,6 +215,57 @@ class OrderService
                     'price_vnd'   => (int)round(((int)$order->total_amount) / 100),
                 ]),
             ]);
+
+            if ($locketUser !== '') {
+                $now = time();
+                $allSubs = \App\Models\UserSubscription::where('user_id', $freshUser->id)->get();
+                $activeTokens = [];
+                $pausedTokens = [];
+                foreach ($allSubs as $s) {
+                    if (empty($s->token)) {
+                        continue;
+                    }
+                    $unexpired = empty($s->expired_at) || (int)$s->expired_at > $now;
+                    $isOn = ((string)$s->status === SubscriptionService::STATUS_ACTIVE) && empty($s->locket_paused) && $unexpired;
+                    if ($isOn) {
+                        $activeTokens[] = (string)$s->token;
+                    } else {
+                        $pausedTokens[] = (string)$s->token;
+                    }
+                }
+                if (empty($activeTokens) && empty($pausedTokens) && !empty($freshUser->token)) {
+                    $activeTokens[] = (string)$freshUser->token;
+                }
+                $syncRes = $client->post('/admin/api/zic-user/sync', [
+                    'headers' => $headers,
+                    'body'    => json_encode([
+                        'owner_id'       => 'zb_' . $freshUser->id,
+                        'username'       => $locketUser,
+                        'uid'            => (string)($freshUser->locket_uid ?? ''),
+                        'avatar_url'     => (string)($freshUser->locket_avatar ?? ''),
+                        'active_tokens'  => array_values(array_unique($activeTokens)),
+                        'paused_tokens'  => array_values(array_unique($pausedTokens)),
+                        'replace_tokens' => true,
+                        'force_lookup'   => empty($freshUser->locket_uid),
+                    ]),
+                ]);
+                if ($syncRes->getStatusCode() === 200) {
+                    $sd = json_decode((string)$syncRes->getBody(), true);
+                    $prof = $sd['profile'] ?? [];
+                    $dirty = false;
+                    if (!empty($prof['uid']) && empty($freshUser->locket_uid)) {
+                        $freshUser->locket_uid = (string)$prof['uid'];
+                        $dirty = true;
+                    }
+                    if (!empty($prof['avatar_url']) && empty($freshUser->locket_avatar)) {
+                        $freshUser->locket_avatar = (string)$prof['avatar_url'];
+                        $dirty = true;
+                    }
+                    if ($dirty) {
+                        $freshUser->save();
+                    }
+                }
+            }
         } catch (\Throwable $e) {
             // Non-blocking: never fail ZicBoard order activation if proxy sync is temporarily unreachable
         }

@@ -6,13 +6,33 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"strings"
 )
+
+var spotifyForceMaxQuality = os.Getenv("SPOTIFY_FORCE_MAX_QUALITY") == "1"
+
+var spotifyPlaybackRiskAttrs = map[string]bool{
+	"high-bitrate":    true,
+	"audio-quality":   true,
+	"loudness-levels": true,
+	"offline":         true,
+	"offline-backup":  true,
+	"lyrics-offline":  true,
+}
+
+func spotifySkipAttr(key string) bool {
+	if spotifyForceMaxQuality {
+		return false
+	}
+	return spotifyPlaybackRiskAttrs[strings.ToLower(key)]
+}
 
 // IsSpotifyHost checks whether host is a Spotify spclient edge host.
 func IsSpotifyHost(host string) bool {
 	h := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(host), "."))
 	return h == "spclient.wg.spotify.com" ||
+		h == "spclient.spotify.com" ||
 		strings.HasSuffix(h, "-spclient.spotify.com") ||
 		strings.HasSuffix(h, ".spclient.spotify.com")
 }
@@ -32,16 +52,13 @@ func RewriteSpotifyRequest(req *http.Request, body []byte) []byte {
 		}
 	}
 
-	if strings.Contains(p, "/storage-resolve/files/audio/interactive") || strings.Contains(p, "/playplay/v1/key") {
+	if strings.Contains(p, "/storage-resolve/files/audio/interactive") {
 		q := req.URL.Query()
 		if q.Has("quality") || q.Has("audio_quality") || q.Has("bitrate") {
-			q.Set("quality", "VERY_HIGH")
-			q.Set("audio_quality", "VERY_HIGH")
-			q.Set("bitrate", "320000")
+			q.Set("quality", "HIGH")
+			q.Set("audio_quality", "HIGH")
+			q.Set("bitrate", "160000")
 			req.URL.RawQuery = q.Encode()
-		}
-		if len(body) > 0 {
-			body = forceVeryHighBitratePayload(body)
 		}
 	}
 
@@ -92,8 +109,6 @@ func RewriteSpotifyResponse(path string, body []byte) []byte {
 		}
 	case strings.Contains(p, "pam-view-service"):
 		return PatchSpotifyPam(body)
-	case strings.Contains(p, "/storage-resolve/files/audio/interactive") || strings.Contains(p, "/playplay/v1/key"):
-		return forceVeryHighBitratePayload(body)
 	}
 	return body
 }
@@ -105,41 +120,41 @@ type spAttrVal struct {
 }
 
 var spotifyPremiumAttrs = map[string]spAttrVal{
-	"catalogue":                                  {strVal: "premium"},
-	"type":                                       {strVal: "premium"},
-	"player-license":                             {strVal: "premium"},
-	"name":                                       {strVal: "Spotify Premium"},
-	"financial-product":                          {strVal: "pr:premium,tc:0"},
-	"audio-quality":                              {strVal: "1"},
-	"smart-shuffle":                              {strVal: "AVAILABLE"},
-	"shuffle-algorithm":                          {strVal: "RANDOM"},
-	"offline-backup":                             {strVal: "UNRESTRICTED"},
-	"streaming-rules":                            {strVal: ""},
-	"jam-social-session":                         {strVal: "EXPANDED"},
-	"mixing-tools":                               {strVal: "EDIT"},
-	"payments-initial-campaign":                  {strVal: "prepaid"},
-	"subscription-enddate":                       {strVal: "2099-01-01T00:00:00Z"},
-	"product-expiry":                             {strVal: "2099-01-01T00:00:00Z"},
-	"loudness-levels":                            {strVal: "1:-5.0,0.0,3.0:-2.0"},
-	"nft-disabled":                               {strVal: "1"},
-	"on-demand":                                  {isBool: true, boolVal: true},
-	"shuffle":                                    {isBool: true, boolVal: false},
-	"shuffle_restricted":                         {isBool: true, boolVal: false},
-	"pick-and-shuffle":                           {isBool: true, boolVal: false},
-	"ads":                                        {isBool: true, boolVal: false},
-	"high-bitrate":                               {isBool: true, boolVal: true},
-	"unrestricted":                               {isBool: true, boolVal: true},
-	"offline":                                    {isBool: true, boolVal: true},
-	"lyrics-offline":                             {isBool: true, boolVal: true},
-	"mobile":                                     {isBool: true, boolVal: true},
-	"libspotify":                                 {isBool: true, boolVal: true},
-	"is-euterpe":                                 {isBool: true, boolVal: true},
-	"is-thalia":                                  {isBool: true, boolVal: true},
-	"is-pigeon":                                  {isBool: true, boolVal: true},
-	"has-audiobooks-subscription":                {isBool: true, boolVal: true},
-	"can_use_superbird":                          {isBool: true, boolVal: true},
-	"social-session":                             {isBool: true, boolVal: true},
-	"social-session-free-tier":                   {isBool: true, boolVal: false},
+	"catalogue":                   {strVal: "premium"},
+	"type":                        {strVal: "premium"},
+	"player-license":              {strVal: "premium"},
+	"name":                        {strVal: "Spotify Premium"},
+	"financial-product":           {strVal: "pr:premium,tc:0"},
+	"audio-quality":               {strVal: "1"},
+	"smart-shuffle":               {strVal: "AVAILABLE"},
+	"shuffle-algorithm":           {strVal: "RANDOM"},
+	"offline-backup":              {strVal: "UNRESTRICTED"},
+	"streaming-rules":             {strVal: ""},
+	"jam-social-session":          {strVal: "EXPANDED"},
+	"mixing-tools":                {strVal: "EDIT"},
+	"payments-initial-campaign":   {strVal: "prepaid"},
+	"subscription-enddate":        {strVal: "2099-01-01T00:00:00Z"},
+	"product-expiry":              {strVal: "2099-01-01T00:00:00Z"},
+	"loudness-levels":             {strVal: "1:-5.0,0.0,3.0:-2.0"},
+	"nft-disabled":                {strVal: "1"},
+	"on-demand":                   {isBool: true, boolVal: true},
+	"shuffle":                     {isBool: true, boolVal: false},
+	"shuffle_restricted":          {isBool: true, boolVal: false},
+	"pick-and-shuffle":            {isBool: true, boolVal: false},
+	"ads":                         {isBool: true, boolVal: false},
+	"high-bitrate":                {isBool: true, boolVal: false},
+	"unrestricted":                {isBool: true, boolVal: true},
+	"offline":                     {isBool: true, boolVal: true},
+	"lyrics-offline":              {isBool: true, boolVal: true},
+	"mobile":                      {isBool: true, boolVal: true},
+	"libspotify":                  {isBool: true, boolVal: true},
+	"is-euterpe":                  {isBool: true, boolVal: true},
+	"is-thalia":                   {isBool: true, boolVal: true},
+	"is-pigeon":                   {isBool: true, boolVal: true},
+	"has-audiobooks-subscription": {isBool: true, boolVal: true},
+	"can_use_superbird":           {isBool: true, boolVal: true},
+	"social-session":              {isBool: true, boolVal: true},
+	"social-session-free-tier":    {isBool: true, boolVal: false},
 	"com.spotify.madprops.use.ucs.product.state": {isBool: true, boolVal: true},
 	"com.spotify.madprops.delivered.by.ucs":      {isBool: true, boolVal: true},
 }
@@ -176,6 +191,10 @@ func patchAccountAttributesResponse(data []byte) ([]byte, error) {
 			key, ok := extractMapEntryKey(f.rawVal)
 			if ok {
 				if override, exists := spotifyPremiumAttrs[key]; exists {
+					if spotifySkipAttr(key) {
+						out.Write(f.rawFull)
+						continue
+					}
 					seen[key] = true
 					entry := encodeAccountAttributeMapEntry(key, override)
 					writeProtoFieldBytes(&out, 1, 2, entry)
@@ -188,7 +207,7 @@ func patchAccountAttributesResponse(data []byte) ([]byte, error) {
 
 	// Upsert any premium attributes that were missing in upstream response.
 	for key, val := range spotifyPremiumAttrs {
-		if !seen[key] {
+		if !seen[key] && !spotifySkipAttr(key) {
 			entry := encodeAccountAttributeMapEntry(key, val)
 			writeProtoFieldBytes(&out, 1, 2, entry)
 		}

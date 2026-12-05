@@ -10,7 +10,10 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -43,6 +46,49 @@ func (s *proxyServer) newStaticServer() *http.Server {
 func (s *proxyServer) newStaticHandler() http.Handler {
 	mux := http.NewServeMux()
 
+	if engine, err := url.Parse(s.cfg.AIFilterURL); err == nil && engine.Host != "" &&
+		(engine.Scheme == "http" || engine.Scheme == "https") {
+		mux.Handle("/api/locket/getFilters", &httputil.ReverseProxy{
+			Rewrite: func(req *httputil.ProxyRequest) {
+				req.SetURL(&url.URL{Scheme: engine.Scheme, Host: engine.Host})
+				req.SetXForwarded()
+				req.Out.URL.Path = "/getFilters"
+				req.Out.URL.RawPath = ""
+				stripCacheHeaders(req.Out.Header)
+			},
+			ModifyResponse: func(resp *http.Response) error {
+				req := resp.Request
+				tenant := s.resolveTenant(req)
+				userHint := strings.TrimSpace(req.Header.Get("X-Locket-UID"))
+				if userHint == "" {
+					userHint = strings.TrimSpace(req.Header.Get("X-Locket-Username"))
+				}
+				effective := s.settings.EffectiveForHost(tenant)
+				gate := s.settings.ResolveUserGate(userHint, tenant)
+				effective.DazzCamEnabled = effective.DazzCamEnabled && !gate.GateBlocked
+				effective.AICameraEnabled = effective.AICameraEnabled && gate.AllowedAI && !gate.GateBlocked
+				body, err := readAndClose(resp)
+				if err != nil {
+					return err
+				}
+				if resp.StatusCode != http.StatusOK {
+					// Upstream loi (400/403...) thi van tra catalog cua VPS, app khong duoc thay loi.
+					body = nil
+				}
+				profile := s.profiles.Resolve(tenant, handler.ClientIPFromRequest(req), userHint)
+				if profile != nil {
+					profile.ApplyPerUserControlToSettingsAndGate(&effective, &gate)
+				}
+				replaceBody(resp, handler.BuildAppGetFiltersPayloadForProfile(body, effective, profile))
+				resp.StatusCode = http.StatusOK
+				resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+				resp.Header.Del("ETag")
+				resp.Header.Set("Cache-Control", "no-store")
+				return nil
+			},
+		})
+	}
+
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		s.writeHealth(w)
 	})
@@ -61,6 +107,60 @@ func (s *proxyServer) newStaticHandler() http.Handler {
 		mux.Handle("/fly/dns-query", s.doh)
 		mux.Handle("/fly/dns-query/", s.doh)
 	}
+
+	// ---- Per-app DoH scopes + one installable profile per app (no token) ----
+	appBase := strings.TrimRight(strings.TrimSuffix(strings.TrimRight(s.cfg.DoHURL, "/"), "/dns-query"), "/")
+	if appBase == "" {
+		appBase = strings.TrimRight(s.cfg.PublicBaseURL, "/")
+	}
+	appBySlug := make(map[string]handler.AppScope, len(s.appScopes))
+	for i := range s.appScopes {
+		sc := s.appScopes[i]
+		appBySlug[sc.Slug] = sc
+		scoped := *s.doh
+		scoped.Scope = &s.appScopes[i]
+		mux.Handle("/d/"+sc.Slug+"/dns-query", &scoped)
+		mux.Handle("/d/"+sc.Slug+"/dns-query/", &scoped)
+	}
+
+	mux.HandleFunc("/d/", func(w http.ResponseWriter, r *http.Request) {
+		rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/d/"), "/")
+		if rest == "" || rest == "index.html" {
+			writeAppProfileIndex(w, appBase, s.appScopes)
+			return
+		}
+		if !strings.HasSuffix(rest, ".mobileconfig") {
+			http.NotFound(w, r)
+			return
+		}
+		slug := strings.ToLower(strings.TrimSuffix(rest, ".mobileconfig"))
+		sc, ok := appBySlug[slug]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		profileDomains := make([]string, 0, len(sc.Hosts))
+		seenDomain := make(map[string]bool, len(sc.Hosts))
+		for _, h := range sc.Hosts {
+			// iOS SupplementalMatchDomains takes a suffix, not "*.example.com".
+			d := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(h)), "*.")
+			if d == "" || seenDomain[d] {
+				continue
+			}
+			seenDomain[d] = true
+			profileDomains = append(profileDomains, d)
+		}
+		body := buildAppMobileConfig(s.ca.RootDER(), appBase+"/d/"+sc.Slug+"/dns-query", sc.Name, sc.Slug, profileDomains)
+		w.Header().Set("Content-Type", "application/x-apple-aspen-config")
+		w.Header().Set("Content-Disposition", `attachment; filename="DNS-`+sc.Slug+`.mobileconfig"`)
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(body)
+	})
+
+	mux.HandleFunc("/dns", func(w http.ResponseWriter, r *http.Request) {
+		writeAppProfileIndex(w, appBase, s.appScopes)
+	})
 
 	// Local VPS frame catalog & PNG asset endpoints
 	mux.HandleFunc("/frames", func(w http.ResponseWriter, r *http.Request) {
@@ -300,48 +400,86 @@ func (s *proxyServer) newStaticHandler() http.Handler {
 	}))
 
 	s.registerTopupAndPartnerRoutes(mux)
+	s.registerCustomizerRoutes(mux)
 
 	serveMobileConfig := func(w http.ResponseWriter, r *http.Request) {
-		clientIP := handler.ClientIPFromRequest(r)
 		if s.shield != nil {
 			var active int64
 			if s.aiko != nil {
 				active = s.aiko.TotalActiveConns()
 			}
-			if ok, reason := s.shield.Allow(clientIP, active); !ok {
+			if ok, reason := s.shield.Allow(handler.ClientIP(r.RemoteAddr), active); !ok {
 				handler.WriteAikoBlocked(w, reason)
 				return
 			}
 		}
-		if !s.staticLimiter.Allow(clientIP) {
+		if !s.staticLimiter.Allow(handler.ClientIP(r.RemoteAddr)) {
 			if s.shield != nil {
-				s.shield.RecordStrike(clientIP, "static_rate_limit")
+				s.shield.RecordStrike(handler.ClientIP(r.RemoteAddr), "static_rate_limit")
 			}
 			writeStaticRateLimited(w)
 			return
 		}
 		tenant := strings.TrimSpace(r.URL.Query().Get("tenant"))
+		rawUser := strings.TrimSpace(r.URL.Query().Get("u"))
+		if rawUser == "" {
+			rawUser = strings.TrimSpace(r.URL.Query().Get("username"))
+		}
+		mode := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("mode")))
 		dohURL := s.cfg.DoHURL
-		if (strings.HasPrefix(strings.ToLower(dohURL), "http://") || strings.Contains(dohURL, "127.0.0.1") || strings.Contains(dohURL, "localhost")) &&
-			r.Host != "" && !strings.Contains(r.Host, "127.0.0.1") && !strings.Contains(r.Host, "localhost") {
-			dohURL = "https://" + r.Host + "/dns-query"
-		}
-		if tenant != "" {
+		profileName := "LocketVPS All-In-One (MITM + DoH)"
+		payloadID := "vn.locketvps.profile"
+		fileName := "LocketGold-VPS.mobileconfig"
+		if s.profiles != nil && rawUser != "" {
+			if p, ok := s.profiles.GetOrCreate(rawUser); ok {
+				dohURL = strings.TrimRight(dohURL, "/") + "/" + p.DoHToken
+				profileName = "LocketGold — @" + p.Username
+				idSuffix := p.UID
+				if idSuffix == "" {
+					idSuffix = p.Username
+				}
+				payloadID = "com.locketgold.doh." + idSuffix
+				fileName = "LocketGold_" + p.Username + ".mobileconfig"
+				if mode == "" && p.DNSMode != "" {
+					mode = p.DNSMode
+				}
+			}
+		} else if tenant != "" {
 			dohURL = strings.TrimRight(dohURL, "/") + "/" + tenant
+			payloadID = "com.locketgold.doh." + handler.NormalizeLocketUsername(tenant)
 		}
+
+		var domains []string
+		if mode == "clean" {
+			domains = cleanHeyLocketDomains()
+		} else {
+			domains = s.cfg.DoHMatchDomains()
+			hasRT := false
+			for _, d := range domains {
+				if d == "firebaseremoteconfigrealtime.googleapis.com" {
+					hasRT = true
+					break
+				}
+			}
+			if !hasRT {
+				domains = append(domains, "firebaseremoteconfigrealtime.googleapis.com")
+			}
+		}
+
 		var body []byte
-		if tenant == "" {
+		if tenant == "" && rawUser == "" && mode != "clean" {
 			if b, err := os.ReadFile(s.cfg.MobileConfigPath); err == nil {
 				body = b
 			}
 		}
 		if len(body) == 0 {
-			body = buildMobileConfig(s.ca.RootDER(), dohURL, s.cfg.AllowedHosts)
+			body = buildCustomMobileConfig(s.ca.RootDER(), dohURL, domains, profileName, payloadID)
 		}
+		body = signMobileConfigPKCS7(body)
 		setSecurityHeaders(w)
 		w.Header().Set("Content-Type", "application/x-apple-aspen-config")
-		w.Header().Set("Content-Disposition", `attachment; filename="LocketGold-VPS.mobileconfig"`)
-		w.Header().Set("Cache-Control", "public, max-age=3600")
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, fileName))
+		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(body)
 	}
@@ -448,7 +586,74 @@ func writeStaticRateLimited(w http.ResponseWriter) {
 	_, _ = w.Write([]byte(`{"ok":false,"error":"rate_limited","service":"locket-vps-gateway"}`))
 }
 
+func cleanHeyLocketDomains() []string {
+	return []string{
+		"api.revenuecat.com", "revenuecat.com", "analytics.revenuecat.com", "rc-cdn.revenuecat.com",
+		"sdk.revenuecat.com", "gateway.revenuecat.com", "errors.revenuecat.com", "identity.revenuecat.com",
+		"customer.revenuecat.com", "subscriptions.revenuecat.com", "api.rc-backup.com", "rc-backup.com",
+		"firebaseremoteconfig.googleapis.com", "firebaseremoteconfigrealtime.googleapis.com",
+		"us-central1-locket-4252a.cloudfunctions.net", "api.locketcamera.com",
+		"spclient.wg.spotify.com", "spclient.spotify.com", "gae2-spclient.spotify.com", "gew4-spclient.spotify.com", "guc3-spclient.spotify.com", "spotify.com", "audio-ak-spotify-com.akamaized.net",
+		"youtubei.googleapis.com", "youtube.googleapis.com", "www.youtube.com", "m.youtube.com", "youtube.com", "*.youtube.com",
+		"redirector.googlevideo.com", "s.youtube.com", "s2.youtube.com", "ytimg.com", "ggpht.com",
+		"api-mobile.soundcloud.com", "soundcloud.com",
+		"googleads.g.doubleclick.net", "pagead2.googlesyndication.com", "ad.doubleclick.net", "pubads.g.doubleclick.net",
+		"securepubads.g.doubleclick.net", "imasdk.googleapis.com", "ads.youtube.com", "ad.youtube.com", "googlesyndication.com",
+		"doubleclick.net", "googleadservices.com", "adservice.google.com", "adservice.google.com.vn", "2mdn.net", "ads6.youtube.com",
+		"video-ad-stats.googlevideo.com", "partnerad.l.google.com", "video-stats.l.google.com", "oad.googlevideo.com", "ctier.googlevideo.com",
+		"gads.current.spotify.com", "crashdump.spotify.com", "adclick.g.doubleclick.net", "adeventtracker.spotify.com",
+		"ads-fa.spotify.com", "analytics.spotify.com", "log.spotify.com", "amplitude.com",
+	}
+}
+
+func signMobileConfigPKCS7(xmlBody []byte) []byte {
+	if len(xmlBody) == 0 || xmlBody[0] != '<' {
+		return xmlBody
+	}
+	certPath, keyPath := "/app/certs/fullchain.pem", "/app/certs/privkey.pem"
+	if _, err := os.Stat(certPath); err != nil {
+		certPath, keyPath = "/app/ca/root-ca.crt", "/app/ca/root-ca.key"
+	}
+	if _, err := os.Stat(certPath); err != nil {
+		return xmlBody
+	}
+	if _, err := os.Stat(keyPath); err != nil {
+		return xmlBody
+	}
+	tmpIn, err := os.CreateTemp("", "mc_in_*.mobileconfig")
+	if err != nil {
+		return xmlBody
+	}
+	inPath := tmpIn.Name()
+	_, _ = tmpIn.Write(xmlBody)
+	_ = tmpIn.Close()
+	defer os.Remove(inPath)
+
+	tmpOut, err := os.CreateTemp("", "mc_out_*.mobileconfig")
+	if err != nil {
+		return xmlBody
+	}
+	outPath := tmpOut.Name()
+	_ = tmpOut.Close()
+	defer os.Remove(outPath)
+
+	cmd := exec.Command("openssl", "smime", "-sign",
+		"-in", inPath, "-out", outPath,
+		"-signer", certPath, "-inkey", keyPath, "-certfile", certPath,
+		"-outform", "DER", "-nodetach")
+	if cmd.Run() == nil {
+		if signed, err := os.ReadFile(outPath); err == nil && len(signed) > len(xmlBody) {
+			return signed
+		}
+	}
+	return xmlBody
+}
+
 func buildMobileConfig(caDER []byte, dohURL string, domains []string) []byte {
+	return buildCustomMobileConfig(caDER, dohURL, domains, "LocketVPS All-In-One (MITM + DoH)", "vn.locketvps.profile")
+}
+
+func buildCustomMobileConfig(caDER []byte, dohURL string, domains []string, profileName, payloadID string) []byte {
 	var b strings.Builder
 
 	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
@@ -493,8 +698,8 @@ func buildMobileConfig(caDER []byte, dohURL string, domains []string) []byte {
 
 	b.WriteString("\t</array>\n")
 	b.WriteString("\t<key>PayloadDescription</key>\n\t<string>LocketVPS Hybrid MITM + DoH Profile — Gold + Frames + AI + YouTube + Spotify + VN Apps.</string>\n")
-	b.WriteString("\t<key>PayloadDisplayName</key>\n\t<string>LocketVPS All-In-One (MITM + DoH)</string>\n")
-	b.WriteString("\t<key>PayloadIdentifier</key>\n\t<string>vn.locketvps.profile</string>\n")
+	b.WriteString("\t<key>PayloadDisplayName</key>\n\t<string>" + xmlEscape(profileName) + "</string>\n")
+	b.WriteString("\t<key>PayloadIdentifier</key>\n\t<string>" + xmlEscape(payloadID) + "</string>\n")
 	b.WriteString("\t<key>PayloadOrganization</key>\n\t<string>LocketVPS</string>\n")
 	b.WriteString("\t<key>PayloadRemovalDisallowed</key>\n\t<false/>\n")
 	b.WriteString("\t<key>PayloadScope</key>\n\t<string>System</string>\n")

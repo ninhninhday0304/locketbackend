@@ -1,0 +1,431 @@
+#!name=👑 Nguyễn Ngọc Anh Tú 🌸 • Sovereign Omnipotent Apex VIP Bundle (Shadowrocket Dedicated)
+#!desc=🚀 Mở khóa 350+ App VIP (Locket Gold 2099 + 35 Bộ Lọc Camera VIP, Video 60s, Spotify, YouTube Premium, 135+ RevenueCat Apps VIP, iTunes 287+ Apps VIP...). 🛡️ Chặn Quảng Cáo 100% (Rule-Sets Ads/Tracking/Malware/HostsVN/QC App VN). 🎮 Gaming DIRECT. ⚡ Tối ưu Banking VN, GeoIP VN, Không Hijack DNS, Chặn iOS OTA & App Store Ads. | v3.2.6-apex (2026-11-27)
+#!version=3.2.6-apex
+#!date=2026-10-30
+#!author=Nguyễn Ngọc Anh Tú (z3rokaze)
+#!homepage=https://github.com/K4Z3X0R/NguyenNgocAnhTu
+#!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/VIP.png
+#!system=ios
+#!category=🌸 Anh Tú Premium
+
+[General]
+# === Shadowrocket / Surge: Giảm trễ push notification & tránh lỗi hệ thống ===
+bypass-system = true
+
+udp-policy-not-supported-behaviour = DIRECT
+always-real-ip = %APPEND% *.srv.nintendo.net, *.stun.playstation.net, xbox.*.microsoft.com, *.xboxlive.com, *.turn.apple.com, *.stun.services.mozilla.com, *.battlenet.com, stun.*, stun.*.*, *.local, *.lan, *.msftconnecttest.com, *.msftncsi.com, captive.apple.com, time.apple.com, *.pool.ntp.org
+skip-proxy = %APPEND% 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 17.0.0.0/8, fe80::/10, fc00::/7, localhost, *.local, *.lan, *.internal, *.home.arpa, captive.apple.com, sequoia.apple.com, seed-sequoia.siri.apple.com, *.ls.apple.com, *.push.apple.com, *.ess.apple.com, detectportal.firefox.com, connectivitycheck.gstatic.com, clients3.google.com, www.msftconnecttest.com, www.msftncsi.com
+tun-excluded-routes = %APPEND% 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 255.255.255.255/32, 239.255.255.250/32, ::1/128, fc00::/7, fe80::/10, ff00::/8
+force-http-engine-hosts = %APPEND% api.revenuecat.com:443, api.rc-backup.com:443, firebaseremoteconfig.googleapis.com:443
+
+[Rule]
+# === SPOTIFY DIRECT DOMAINS (PERFECT PLAYBACK - NO AUDIO DROP) ===
+DOMAIN,accounts.spotify.com,DIRECT
+DOMAIN,login5.spotify.com,DIRECT
+DOMAIN,auth.spotify.com,DIRECT
+DOMAIN,apresolve.spotify.com,DIRECT
+DOMAIN,api.spotify.com,DIRECT
+DOMAIN-SUFFIX,scdn.co,DIRECT
+DOMAIN-SUFFIX,spotifycdn.net,DIRECT
+DOMAIN-SUFFIX,spotifycdn.com,DIRECT
+# === ZERO LOGIN FAILURE (SPOTIFY, GOOGLE, FIREBASE & APPLE ID) ===
+DOMAIN-SUFFIX,dealer.spotify.com,DIRECT
+DOMAIN-SUFFIX,login.spotify.com,DIRECT
+DOMAIN,accounts.google.com,DIRECT
+DOMAIN,accounts.youtube.com,DIRECT
+DOMAIN,oauth2.googleapis.com,DIRECT
+DOMAIN,passkeys.google.com,DIRECT
+DOMAIN,identitytoolkit.googleapis.com,DIRECT
+DOMAIN,securetoken.googleapis.com,DIRECT
+DOMAIN,appleid.apple.com,DIRECT
+
+# === BLOCK QUIC FOR YOUTUBE, SPOTIFY & LOCKET (ÉP TCP CHO MITM BẮT 100%) ===
+AND,((DOMAIN-SUFFIX,googlevideo.com), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,youtubei.googleapis.com), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,www.youtube.com), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,firebaseremoteconfig.googleapis.com), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,api.revenuecat.com), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,api.rc-backup.com), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN-KEYWORD,spotify), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,buy.itunes.apple.com), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN-SUFFIX,itunes.apple.com), (PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,sub.store), (PROTOCOL,UDP)),REJECT
+
+# === BLOCK SENTRY TELEMETRY & CRASH REPORTING (CHỐNG BỊ REPORT TÀI KHOẢN KHI MOD RESPONSE) ===
+DOMAIN-SUFFIX,sentry.io,REJECT
+DOMAIN-SUFFIX,ingest.sentry.io,REJECT
+
+# === BLOCK iOS OTA UPDATES (Triệt để) ===
+DOMAIN,mesu.apple.com,REJECT
+DOMAIN,gdmf.apple.com,REJECT
+DOMAIN,updates-http.apple.com,REJECT
+DOMAIN,appldnld.apple.com,REJECT
+DOMAIN,swcdn.apple.com,REJECT
+DOMAIN,xp.apple.com,REJECT
+
+# === BLOCK APP STORE SEARCH ADS ===
+DOMAIN,searchads.apple.com,REJECT
+DOMAIN,iad.apple.com,REJECT
+DOMAIN,iadsdk.apple.com,REJECT
+
+# === BLOCK SPOTIFY ADS & TRACKERS 100% ===
+# Note: audio-ak and heads-ak must be DIRECT to stream audio smoothly
+DOMAIN-SUFFIX,audio-ak-spotify-com.akamaized.net,DIRECT
+DOMAIN-SUFFIX,audio4-ak-spotify-com.akamaized.net,DIRECT
+DOMAIN-SUFFIX,heads-ak-spotify-com.akamaized.net,DIRECT
+DOMAIN-SUFFIX,heads4-ak-spotify-com.akamaized.net,DIRECT
+DOMAIN-SUFFIX,audio-fa.scdn.co,REJECT
+DOMAIN,spclient.wg.spotify.com,DIRECT
+DOMAIN-KEYWORD,spotify-ads,REJECT
+DOMAIN-SUFFIX,ads-fa.spotify.com,REJECT
+DOMAIN-SUFFIX,analytics.spotify.com,REJECT
+DOMAIN-SUFFIX,adeventtracker.spotify.com,REJECT
+DOMAIN-SUFFIX,log.spotify.com,REJECT
+DOMAIN-SUFFIX,creativeservice-production.scdn.co,REJECT
+DOMAIN-SUFFIX,gads.current.spotify.com,REJECT
+
+# === BLOCK SPOTIFY PODCAST ADS & CANVAS ===
+DOMAIN,audio-sp-sto.pscdn.co,REJECT
+DOMAIN,audio-sp-ash.pscdn.co,REJECT
+DOMAIN,audio-sp-dca.pscdn.co,REJECT
+DOMAIN,audio-sp-lon.pscdn.co,REJECT
+DOMAIN,podcastads.spotify.com,REJECT
+
+# ===========================================================
+# === CHẶN QUẢNG CÁO + CỜ BẠC/CÁ ĐỘ + LỪA ĐẢO (API RULE-SET) ===
+# ===========================================================
+
+# --- Ngân hàng & Ví điện tử VN (PIN DIRECT, không bao giờ bị chặn nhầm) ---
+RULE-SET,https://locketgoldletuan.click/cdn/nnat/Rules/Banking_VN.list,DIRECT
+
+# --- Chặn Quảng Cáo (Ad Block) ---
+RULE-SET,https://locketgoldletuan.click/cdn/nnat/Rules/Ads.list,REJECT-DROP
+
+# --- Chặn Tracking & Analytics ---
+RULE-SET,https://locketgoldletuan.click/cdn/nnat/Rules/Tracking.list,REJECT
+
+# --- Chặn Cá độ / Cờ bạc ---
+RULE-SET,https://locketgoldletuan.click/cdn/nnat/Rules/Gambling.list,REJECT
+
+# --- Chống Lừa đảo & Phishing từ cộng đồng HostsVN (BigDargon) ---
+RULE-SET,https://raw.githubusercontent.com/bigdargon/hostsVN/ebf258b82187e501a96ce4f0af197f3956eba0c0/extensions/threat/surge-rule.conf,REJECT
+
+# --- Dịch vụ nội địa (Ngân hàng, App VN, Apple CDN) kết nối trực tiếp ---
+RULE-SET,https://locketgoldletuan.click/cdn/nnat/Rules/Direct.list,DIRECT
+
+# --- Gaming DIRECT (Giảm ping, không qua Proxy) ---
+RULE-SET,https://locketgoldletuan.click/cdn/nnat/Rules/Gaming_Direct.list,DIRECT
+
+# --- GeoIP Việt Nam → DIRECT (Tối ưu traffic nội địa) ---
+IP-CIDR,0.0.0.0/32,REJECT,no-resolve
+GEOIP,VN,DIRECT
+
+
+[Header Rewrite]
+# === FIREBASE REMOTE CONFIG & REVENUECAT CACHE-BUST (LOCKET GOLD 45S + RC APPS) ===
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+ header-del If-None-Match
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+ header-del if-none-match
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+ header-del If-Modified-Since
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+ header-del if-modified-since
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+ header-del x-goog-if-none-match
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+ header-del X-Goog-If-None-Match
+# === REVENUECAT REMOVE ETAG (APPLIES TO LOCKET + 70+ REVENUECAT APPS) ===
+^https?:\/\/api\.revenuecat\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del X-RevenueCat-ETag
+^https?:\/\/api\.revenuecat\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del x-revenuecat-etag
+^https?:\/\/api\.revenuecat\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del If-None-Match
+^https?:\/\/api\.revenuecat\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del If-Modified-Since
+^https?:\/\/api\.rc-backup\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del X-RevenueCat-ETag
+^https?:\/\/api\.rc-backup\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del x-revenuecat-etag
+^https?:\/\/api\.rc-backup\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del If-None-Match
+^https?:\/\/api\.rc-backup\.com\/.+\/(receipts$|subscribers(\/.*)?\/?) header-del If-Modified-Since
+
+# === ITUNES REMOVE CACHE HEADERS ===
+^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$ header-del If-None-Match
+^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$ header-del If-Modified-Since
+
+# === VSCO REMOVE CACHE HEADERS ===
+^https?:\/\/vsco\.co\/api\/subscriptions\/ header-del If-None-Match
+^https?:\/\/vsco\.co\/api\/subscriptions\/ header-del If-Modified-Since
+
+# === SPOTIFY PROTO REMOVE CACHE HEADERS (CRITICAL for sp-proto script) ===
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/bootstrap\/v1\/bootstrap$ header-del if-none-match
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/user-customization-service\/v1\/customize$ header-del if-none-match
+
+# === SPOTIFY PREMIUM CACHE-BUST (giữ patch /v1/me & identity/v3/me không bị 304 cache đè) ===
+^https?:\/\/api\.spotify\.com\/v1\/me$ header-del If-None-Match
+^https?:\/\/api\.spotify\.com\/v1\/me$ header-del If-Modified-Since
+^https?:\/\/api\.spotify\.com\/v1\/me$ header-del ETag
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/(identity\/v3\/me|device-capabilities\/v1\/capabilities|user-attributes\/v\d+\/attributes)$ header-del If-None-Match
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/(identity\/v3\/me|device-capabilities\/v1\/capabilities|user-attributes\/v\d+\/attributes)$ header-del If-Modified-Since
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/(identity\/v3\/me|device-capabilities\/v1\/capabilities|user-attributes\/v\d+\/attributes)$ header-del ETag
+
+[URL Rewrite]
+# === YOUTUBE ADS & MIDROLL/VMAP REJECT ===
+^https?:\/\/[\w-]+\.googlevideo\.com\/(?!(dclk_video_ads|videoplayback\?)).+&oad - reject-200
+^https?:\/\/(www|s)\.youtube\.com\/api\/stats\/ads - reject-200
+^https?:\/\/(www|s)\.youtube\.com\/(pagead|ptracking) - reject-200
+^https?:\/\/s\.youtube\.com\/api\/stats\/qoe\?adcontext - reject-200
+^https?:\/\/(www|s)\.youtube\.com\/get_midroll_info - reject-200
+^https?:\/\/(www|s)\.youtube\.com\/get_vmap - reject-200
+(^https?:\/\/[\w-]+\.googlevideo\.com\/(?!dclk_video_ads).+?)&ctier=L(&.+?),ctier,(.+) $1$2$3 302
+
+# === SPOTIFY ADS REJECT ===
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/ad-logic\/ - reject-200
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/ads\/ - reject-200
+
+# === SPOTIFY CANVAS & STORYLINES BLOCK (Tiết kiệm data & pin) ===
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/canvaz-cache\/ - reject-200
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/storylines\/ - reject-200
+
+# === TIKTOK ADS REJECT ===
+^https?:\/\/.*\.musical\.ly\/(.*\/)?api\/ad\/ - reject-200
+^https?:\/\/.*\.tiktokv\.com\/(.*\/)?api\/ad\/ - reject-200
+^https?:\/\/.*\.tiktokv\.com\/aweme\/v\d\/ad\/ - reject-200
+
+# === BILIBILI ADS & SPLASH REJECT ===
+^https?:\/\/app\.bilibili\.com\/x\/v2\/splash\/show - reject-200
+^https?:\/\/api\.bilibili\.com\/x\/vip\/ads\/material\/report - reject-200
+^https?:\/\/app\.bilibili\.com\/bilibili\.app\.interface\.v1\.Search\/Default - reject-200
+
+[Map Local]
+# === YOUTUBE - Block initplayback preroll ads ===
+^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&oad data-type=text data="" status-code=200
+
+[Script]
+# 🎵 Spotify Premium (app2smile — Proto + JSON handler: Mở khóa Premium, bỏ shuffle, chất lượng cao)
+Spotify_JSON = type=http-request, pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/(?:artistview\/v1\/artist|album-entity-view\/v2\/album)\/, requires-body=0, script-path=https://locketgoldletuan.click/cdn/nnat/js/spotify-json.js
+Spotify_Proto = type=http-response, pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:\d+)?)\/(?:bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)$, requires-body=1, binary-body-mode=1, max-size=0, script-path=https://locketgoldletuan.click/cdn/nnat/js/spotify-proto.js, script-update-interval=0
+Spotify_Premium = type=http-response, pattern=^https?:\/\/(api\.spotify\.com\/v1\/me|.*spclient.*\.spotify\.com(:443)?\/(identity\/v3\/me|device-capabilities\/v1\/capabilities|user-attributes\/v\d+\/attributes|melody\/v1\/check_license)), requires-body=1, max-size=-1, timeout=30, script-path=https://locketgoldletuan.click/cdn/nnat/js/spotify.js?v=3.2.6
+
+# 💛 Locket Gold & RevenueCat — Tầng 1: Xóa ETag Request Header chống dính Cache 304 (by z3rokaze)
+RC_DeleteHeader = type=http-request, pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers), script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, timeout=60
+
+# 💛 Locket Gold & RevenueCat — Tầng 2: Kích hoạt Gold VIP & 70+ App VIP trọn đời (by z3rokaze)
+RevenueCat_Multi = type=http-response, pattern=^https:\/\/api\.revenuecat\.com\/.+\/(receipts$|subscribers\/[^/]+$), script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=-1, timeout=60
+RevenueCat_Multi_Backup = type=http-response, pattern=^https:\/\/api\.rc-backup\.com\/.+\/(receipts$|subscribers\/[^/]+$), script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=-1, timeout=60
+
+# 💛 Locket Gold — Tầng 3: Tùy chỉnh Feature Gates, Video 45s, Custom Captions & Khung viền VIP (Remote Config Rewrite)
+Locket_30s_Req = type=http-request, pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/.*, script-path=https://locketgoldletuan.click/cdn/nnat/js/Locket_30s.js?v=3.2.6, timeout=60
+Locket_30s = type=http-response, pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/.*, script-path=https://locketgoldletuan.click/cdn/nnat/js/Locket_30s.js?v=3.2.6, requires-body=1, max-size=-1, timeout=60
+
+
+# 📺 YouTube Premium — Full Response Handler (Chặn QC 100% + Nghe nhạc nền + PiP + Phụ đề Tiếng Việt)
+YouTube_Premium = type=http-response, pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch), requires-body=1, max-size=-1, binary-body-mode=1, timeout=30, script-path=https://locketgoldletuan.click/cdn/nnat/js/youtube.response.js?v=3.2.6, argument='{"lyricLang":"vi","captionLang":"vi","blockUpload":false,"blockImmersive":false,"blockShorts":false,"debug":false}'
+
+# 🛒 iTunes Premium Unlocker (Mở khóa 250+ App iOS mua gói In-App Purchase: Duolingo, Dazz Cam, Craft, Termius...)
+iTunes_Premium = type=http-response, pattern=^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$, script-path=https://locketgoldletuan.click/cdn/nnat/js/iTunes.js?v=3.2.6, requires-body=1, max-size=-1, timeout=60
+
+# 📄 CamScanner Premium (Quét tài liệu HD, OCR nhận diện chữ Tiếng Việt, xuất Word/Excel/PDF VIP)
+CamScanner_Premium = type=http-response, pattern=^https:\/\/(api|api-cs.*)\.intsig\.net\/(purchase\/cs\/query_prop|queryProperty|getPrivilegeItem), script-path=https://locketgoldletuan.click/cdn/nnat/js/camScanner.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 📸 VSCO Membership (Mở khóa 200+ bộ lọc màu phim Preset VIP & công cụ chỉnh màu video)
+VSCO_Membership = type=http-response, pattern=^https:\/\/vsco\.co\/api\/subscriptions\/2\.1\/user-subscriptions, script-path=https://locketgoldletuan.click/cdn/nnat/js/VSCO.js?v=3.2.6, requires-body=1, timeout=30, max-size=131072
+
+# 👑 Meitu XiuXiu VIP (Trang điểm AI, mịn da 4K, chỉnh vóc dáng chuẩn VIP)
+Meitu_VIP = type=http-response, pattern=^https?:\/\/(h5|api)\.xiuxiu\.meitu\.com\/v\d\/(h\d\/vip|vip|user)\/, script-path=https://locketgoldletuan.click/cdn/nnat/js/meitu.js?v=3.2.6, requires-body=1, max-size=0, timeout=60
+
+# 🎬 Wink Forever VIP (Làm nét video 4K 60fps, xóa watermark, làm đẹp video)
+Wink_VIP = type=http-response, pattern=^https?:\/\/api-sub\.meitu\.com\/.*vip, script-path=https://locketgoldletuan.click/cdn/nnat/js/Wink.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# ❄️ SNOW / EPIK VIP (Filter & Sticker trang điểm VIP)
+Snow_VIP = type=http-response, pattern=^https?:\/\/user-snow-api\.snow\.me\/v\d\/purchase\/subscription\/subscriber\/status, script-path=https://locketgoldletuan.click/cdn/nnat/js/Snow.js?v=3.2.6, requires-body=1, max-size=-1, timeout=60
+
+# 💄 BeautyPlus Premium (Mỹ Đồ làm đẹp Pro)
+BeautyPlus_Premium = type=http-response, pattern=^https:\/\/(api\.mr\.pixocial\.com\/v1\/manual_unlock|newbeee-api\.beautyplus\.com\/api\/v1\/asset\/balance), script-path=https://locketgoldletuan.click/cdn/nnat/js/BeautyPlus.js?v=3.2.6, requires-body=1, timeout=60, max-size=0
+
+# 📞 Truecaller Gold (Chặn cuộc gọi rác & lừa đảo, nhận diện tên người gọi)
+Truecaller_Gold = type=http-response, pattern=^https:\/\/premium-(.+)\.truecaller\.com\/v\d\/(subscriptions|products\/apple), script-path=https://locketgoldletuan.click/cdn/nnat/js/TrueCaller.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 🧮 Photomath Plus (Quét đề toán, giải chi tiết từng bước 2099)
+Photomath_Plus = type=http-response, pattern=^https?:\/\/lapi\.photomath\.net\/v4\/me, script-path=https://locketgoldletuan.click/cdn/nnat/js/photomath.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 🎬 Alight Motion Pro (Edit video Motion Graphics, hiệu ứng Pro 4K)
+AlightMotion_Pro = type=http-response, pattern=^https:\/\/us-central1-alight-creative\.cloudfunctions\.net\/getAccountStatusAndLicenses, script-path=https://locketgoldletuan.click/cdn/nnat/js/AlightMotion.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 🎬 KineMaster Premium (Biên tập video 4K nhiều lớp, xóa logo KineMaster)
+KineMaster_Premium = type=http-response, pattern=^https:\/\/api-account\.kinemasters\.com\/v\d\/user\/subscribe$, script-path=https://locketgoldletuan.click/cdn/nnat/js/Kinemaster.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🧠 XMind Pro (Sơ đồ tư duy Mindmap Pro, xuất PDF HD)
+XMind_Pro = type=http-response, pattern=^https?:\/\/www\.xmind\.(cn|net|app)\/_res\/devices, script-path=https://locketgoldletuan.click/cdn/nnat/js/xmind.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 🎬 Funimate Pro (Hiệu ứng video độc quyền TikTok/Reels)
+Funimate_Pro = type=http-response, pattern=^https:\/\/api\.funimate\.com\/users\/me, script-path=https://locketgoldletuan.click/cdn/nnat/js/funimate.js?v=3.2.6, requires-body=1, timeout=30, max-size=131072
+
+# 📖 Busuu Premium (Học ngoại ngữ Anh/Nhật/Trung/Hàn & nhận chứng chỉ)
+Busuu_Premium = type=http-response, pattern=^https:\/\/api\.busuu\.com\/users\/me, script-path=https://locketgoldletuan.click/cdn/nnat/js/busuu.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🦉 Duolingo Super / Max (Vô hạn tim, Không Ads, Max AI)
+Duolingo_Super = type=http-response, pattern=^https?:\/\/(api|ios-api-cdn)\.duolingo\.com\/(2017-06-30\/users\/|users\/), script-path=https://locketgoldletuan.click/cdn/nnat/js/duolingo.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🎓 ELSA Speak VIP (Oxford, IELTS 6/7/9, 999 AI Credits)
+ELSA_Speak = type=http-response, pattern=^https?:\/\/pool\.elsanow\.io\/(user\/api\/v\d\/purchase|entitlement\/api\/v\d\/user\/entitlements), script-path=https://locketgoldletuan.click/cdn/nnat/js/elsa.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🛡️ AdGuard Safari Pro (Chặn quảng cáo Safari trọn đời)
+AdGuard_Pro = type=http-response, pattern=^https?:\/\/mobile-api\.adguard\.org\/api\/.+\/ios_validate_receipt\/, script-path=https://locketgoldletuan.click/cdn/nnat/js/adguard.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# ✍️ Grammarly Premium (Sửa ngữ pháp nâng cao & Plagiarism)
+Grammarly_Premium = type=http-response, pattern=^https?:\/\/.*\.grammarly\.com\/(api\/v\d\/subscription|v\d\/user\/oranonymous), script-path=https://locketgoldletuan.click/cdn/nnat/js/grammarly.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🍰 Cake English Plus (Luyện nói giao tiếp, video song ngữ)
+Cake_Plus = type=http-response, pattern=^https?:\/\/api\.mycake\.me\/v\d+\/users\/me, script-path=https://locketgoldletuan.click/cdn/nnat/js/cake.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 📑 Quizlet Plus (Flashcards, học Offline, giải thích chuyên sâu)
+Quizlet_Plus = type=http-response, pattern=^https?:\/\/quizlet\.com\/webapi\/3\.4\/users\/, script-path=https://locketgoldletuan.click/cdn/nnat/js/quizlet.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🎵 djay Pro AI (Mix nhạc DJ chuyên nghiệp, Neural Mix tách nhạc AI)
+djay_Pro = type=http-response, pattern=^https:\/\/app\.algoriddim\.com\/api\/v1\/validate-receipt, script-path=https://locketgoldletuan.click/cdn/nnat/js/djay.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🧘 Headspace Plus (Thiền giảm stress & nhạc ru ngủ sâu)
+Headspace_Plus = type=http-response, pattern=^https:\/\/api\.prod\.headspace\.com\/.*\/user-subscriptions, script-path=https://locketgoldletuan.click/cdn/nnat/js/headspace.js?v=3.2.6, requires-body=1, timeout=30, max-size=131072
+
+# 🎨 PicsArt Gold (Tách nền AI, sticker & font chữ Gold)
+PicsArt_Gold = type=http-response, pattern=^https:\/\/api\.picsart\.com\/gw-v2\/shop\/subscription\/apple\/purchases, script-path=https://locketgoldletuan.click/cdn/nnat/js/PicsArt.js?v=3.2.6, requires-body=1, timeout=60, max-size=0
+PicsArt_Storages = type=http-response, pattern=^https:\/\/api\.picsart\.com\/gw-v2\/cloud-storage\/v1\/me\/storages, script-path=https://locketgoldletuan.click/cdn/nnat/js/PicsArt.js?v=3.2.6, requires-body=1, timeout=60, max-size=0
+PicsArt_NobyDa = type=http-response, pattern=^https?:\/\/api\.(picsart|meiease)\.c(n|om)\/users\/show\/me\.json, script-path=https://locketgoldletuan.click/cdn/nnat/js/PicsArt.js?v=3.2.6, requires-body=1, timeout=60, max-size=0
+
+# 🎨 Adobe Photoshop Express Premium (Chỉnh ảnh chuyên nghiệp, xóa nhiễu noise)
+Photoshop_Express = type=http-response, pattern=^https:\/\/lcs-mobile-cops\.adobe\.io\/mobile_profile, script-path=https://locketgoldletuan.click/cdn/nnat/js/photoshop.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🎬 Emby Premiere (Phát phim & streaming media Premiere)
+Emby_Premiere = type=http-response, pattern=^https?:\/\/mb3admin\.com\/admin\/service\/registration\/validateDevice, script-path=https://locketgoldletuan.click/cdn/nnat/js/emby.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🎬 Rophim VIP & T-Coin Unlimited (bypass-webfilm)
+Rophim_VIP = type=http-response, pattern=^https?:\/\/.*rophim.*?\/(baseapi\/api\/v1\/(tcoin\/me|user|vip)|api\/auth\/session), script-path=https://locketgoldletuan.click/cdn/nnat/js/rophim.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🎬 Cinema Webfilm Mobile Bypass & Anti-StreamGuard (bypass-webfilm)
+Webfilm_Bypass = type=http-response, pattern=^https?:\/\/.*(rophim|phimmoi|xoiphim|subnhanh|dongphim|motphim).*?\/.*, script-path=https://locketgoldletuan.click/cdn/nnat/js/webfilm_inject.js?v=3.2.6, requires-body=1, timeout=30, max-size=0
+
+# 🎧 SoundCloud Go+ (Nghe nhạc Lossless chất lượng cao, không QC, tải nhạc offline)
+SoundCloud_Go = type=http-response, pattern=^https?:\/\/api-mobile\.soundcloud\.com\/configuration\/ios, script-path=https://locketgoldletuan.click/cdn/nnat/js/soundcloud.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📝 WPS Office Super VIP (Mở khóa toàn bộ tính năng VIP xem/chỉnh sửa Word, Excel, PowerPoint & PDF)
+WPS_Office = type=http-response, pattern=^https?:\/\/.*?account\.wps\.(com|cn)(:\d+)?\/api\/users\/\w+\/overview$, script-path=https://locketgoldletuan.click/cdn/nnat/js/wps.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🎨 Darkroom Pro (Chỉnh sửa ảnh màu phim chuyên nghiệp tốt nhất iOS)
+Darkroom_Pro = type=http-response, pattern=^https:\/\/v1\.darkroom\.co\/v1\/receipts\/apple, script-path=https://locketgoldletuan.click/cdn/nnat/js/darkroom.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📷 OldRoll Camera VIP (Bộ máy ảnh phim cổ điển CCD/Leica/Y2K hot trend)
+OldRoll_Camera = type=http-response, pattern=^https?:\/\/com\.zijayrate\.analogcam\/vipforever10, script-path=https://locketgoldletuan.click/cdn/nnat/js/oldroll.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📷 Fimo Camera VIP (Máy ảnh phim retro vintage)
+Fimo_Camera = type=http-response, pattern=^https:\/\/server\.yoyiapp\.com\/fimo-user\/user$, script-path=https://locketgoldletuan.click/cdn/nnat/js/fimo.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🧘 Calm Premium (Hướng dẫn thiền định & âm thanh giấc ngủ số 1 thế giới)
+Calm_Premium = type=http-response, pattern=^https?:\/\/api\.calm\.com\/(me|device|ios\/receipt), script-path=https://locketgoldletuan.click/cdn/nnat/js/calm.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🥄 Bending Spoons Suite (Splice, Remini, FilmicPro, Focos, 30DayFitness)
+BendingSpoons = type=http-response, pattern=^https?:\/\/.*\.oracle\.bendingspoonsapps\.com\/v\d\/(users\/.+|purchases\/verify), script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 📕 PDF Expert - Readdle (Mở khóa tính năng VIP)
+PDFExpert = type=http-request, pattern=^https:\/\/license\.pdfexpert\.com\/api\/2\.0\/pdfexpert6\/subscription\/refresh, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 📁 Documents by Readdle
+Documents_Readdle = type=http-request, pattern=^https:\/\/license\.pdfexpert\.com\/api\/2\.0\/documents\/subscription\/refresh, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 📄 Adobe Scan (Quét PDF chuyên nghiệp)
+AdobeScan = type=http-response, pattern=^https?:\/\/lcs-mobile-cops\.adobe\.io\/(?!mobile_profile).+, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📺 Bilibili Premium
+Bilibili = type=http-response, pattern=^https?:\/\/app\.bilibili\.com\/x\/v2\/account\/myinfo, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📅 Fantastical Premium (Lịch & Lập kế hoạch)
+Fantastical = type=http-response, pattern=^https:\/\/api\.flexibits\.com\/(v1\/auth\/device|v1\/account\/details), script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🌐 iTranslate Pro (Dịch thuật)
+iTranslate = type=http-request, pattern=^https:\/\/ssl-api\.itranslateapp\.com\/accounts\/v\d\/subscriptions\/verify\/ios, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 🌐 Lingvist (Học ngoại ngữ AI)
+Lingvist = type=http-response, pattern=^https:\/\/payment-api\.lingvist\.com\/.+\/user\/services, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 📅 Agenda Premium
+Agenda = type=http-response, pattern=^https:\/\/accounts\.agenda\.com\/users\/.*\/license, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 📄 iLovePDF Premium
+iLovePDF = type=http-response, pattern=^https?:\/\/service\.ilovepdf\.com\/v1\/user, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🌐 Mondly Premium
+Mondly = type=http-response, pattern=^https:\/\/api\.mondlylanguages\.com\/v3\/ios\/user\/sync, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🌐 Memrise Premium
+Memrise = type=http-response, pattern=^https:\/\/api\.memrise\.com\/v1\.18, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🌐 Aloha Browser Premium
+Aloha = type=http-response, pattern=^https?:\/\/api\.alohaprofile\.com\/v1\/profile_info, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🧘 Daily Yoga Premium
+DailyYoga = type=http-response, pattern=^https?:\/\/pre\.dailyyoga\.com\/h2oapi\/user\/getUserDetail, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🌤 AccuWeather Premium
+AccuWeather = type=http-response, pattern=^https?:\/\/app-subscription-proxy\.accuweather\.com\/subscriptions\/v1\/apple\/validate, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 😴 Endel Focus/Sleep
+Endel = type=http-response, pattern=^https:\/\/api-production\.endel\.io\/v4\/call, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📝 Flomo Notes
+Flomo = type=http-response, pattern=^https:\/\/flomoapp\.com\/api\/v1\/user\/me, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# ✍ Drafts Pro
+Drafts = type=http-response, pattern=^https:\/\/backend\.getdrafts\.com\/api\/v1\/verification\/verify_receipt, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 💪 Keep Fitness
+Keep = type=http-response, pattern=^https:\/\/api\.gotokeep\.com, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🎬 InVideo Premium
+InVideo = type=http-response, pattern=^https?:\/\/payments\.invideo\.io\/(verify_purchase|subscription), script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# 💬 Nicegram Premium
+Nicegram = type=http-request, pattern=^https?:\/\/restore-access\.indream\.app\/restoreAccess\?id=\w+$, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=0, max-size=0, timeout=30
+
+# 🎨 Adobe Lightroom Premium
+Lightroom = type=http-response, pattern=^https:\/\/photos\.adobe\.io\/v2\/accounts, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30, max-size=131072
+
+# 📷 B612 Kaji VIP
+B612_Kaji = type=http-response, pattern=^https?:\/\/user-kaji-api\.b612kaji\.com\/v\d\/purchase\/subscription\/subscriber\/status, script-path=https://locketgoldletuan.click/cdn/nnat/js/Snow.js?v=3.2.6, requires-body=1, max-size=-1, timeout=60
+
+# ⏰ Alarmy Pro
+Alarmy = type=http-response, pattern=^https:\/\/ars\.alar\.my\/api\/v2\/user\/sync, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, max-size=0, timeout=30
+
+# ✍ Grammarly Premium
+Grammarly = type=http-response, pattern=^https?:\/\/subscription\.grammarly\.com\/api\/v1\/subscription$, script-path=https://locketgoldletuan.click/cdn/nnat/js/grammarly.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📝 Notability Plus
+Notability = type=http-response, pattern=^https:\/\/notability\.com\/subscriptions, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📄 Smallpdf Pro
+Smallpdf = type=http-response, pattern=^https?:\/\/pro\.smallpdf\.com\/pro\/account, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🧠 Peak Pro
+Peak = type=http-response, pattern=^https:\/\/billing\.peakcloud\.org\/billing\/2\/user\/me, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🎨 Polarr Pro
+Polarr = type=http-response, pattern=^https:\/\/api\.polaxiong\.com\/v1\/payments\/appleiap\/receipts\/confirmation, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🏃 MyFitnessPal Premium
+MyFitnessPal = type=http-response, pattern=^https?:\/\/premium-api\.myfitnesspal\.com\/v3\/subscriptions\/MFP\/, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🎵 Musixmatch Premium
+Musixmatch = type=http-response, pattern=^https?:\/\/apic\.musixmatch\.com\/ws\/1\.1\/config\.get, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📷 Varlens DSLR Pro
+Varlens = type=http-response, pattern=^https:\/\/mid\.zineapi\.com\/@varlens\/api\/user\/info\/, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 🎵 Boom 3D Equalizer
+Boom_3D = type=http-response, pattern=^https:\/\/apimboom2\.globaldelight\.net\/itunesreceipt_v2\.php$, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📝 Craft Docs Pro (yfamilys)
+Craft_Pro = type=http-response, pattern=^https:\/\/api\.craft\.do\/auth\/v2\/profile, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📅 Sorted³ Pro (yfamilys)
+Sorted_Pro = type=http-response, pattern=^https:\/\/api\.sortedapp\.com\/receipts\/verify, script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📖 Day One Journal Premium (yfamilys)
+DayOne_Journal = type=http-response, pattern=^https?:\/\/dayone\.app\/api\/v2\/users\/(receipt|account-status), script-path=https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6, requires-body=1, timeout=30
+
+# 📦 Sub-Store — Quản lý đăng ký và phân tích Node Proxy
+Sub-Store Core = type=http-request, pattern=^https?:\/\/sub\.store\/((download)|api\/(preview|sync|(utils\/node-info))), script-path=https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-1.min.js, requires-body=true, timeout=120
+Sub-Store Simple = type=http-request, pattern=^https?:\/\/sub\.store, script-path=https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-0.min.js, requires-body=true, timeout=60
+Sub-Store Sync = type=cron, cronexp=0 0 * * *, timeout=120, script-path=https://github.com/sub-store-org/Sub-Store/releases/latest/download/cron-sync-artifacts.min.js
+
+[MITM]
+enable = true
+hostname = %APPEND% api.revenuecat.com, api.rc-backup.com, buy.itunes.apple.com, api.intsig.net, api-cs.intsig.net, *.intsig.net, vsco.co, h5.xiuxiu.meitu.com, api.xiuxiu.meitu.com, api-sub.meitu.com, user-snow-api.snow.me, api.mr.pixocial.com, newbeee-api.beautyplus.com, *.truecaller.com, premium-*.truecaller.com, lapi.photomath.net, us-central1-alight-creative.cloudfunctions.net, api-account.kinemasters.com, www.xmind.app, www.xmind.net, www.xmind.cn, api.funimate.com, api.busuu.com, app.algoriddim.com, api.prod.headspace.com, api.picsart.com, api.picsart.cn, api.meiease.com, api.meiease.cn, lcs-mobile-cops.adobe.io, mb3admin.com, api-mobile.soundcloud.com, account.wps.com, account.wps.cn, *.account.wps.com, v1.darkroom.co, server.yoyiapp.com, api.calm.com, com.zijayrate.analogcam, api.elsaspeak.com, api.photoroom.com, api.remini.ai, api.bazaart.me, *.oracle.bendingspoonsapps.com, license.pdfexpert.com, app.bilibili.com, api.flexibits.com, ssl-api.itranslateapp.com, payment-api.lingvist.com, accounts.agenda.com, service.ilovepdf.com, api.mondlylanguages.com, api.memrise.com, api.alohaprofile.com, pre.dailyyoga.com, app-subscription-proxy.accuweather.com, api-production.endel.io, flomoapp.com, backend.getdrafts.com, api.gotokeep.com, payments.invideo.io, restore-access.indream.app, photos.adobe.io, user-kaji-api.b612kaji.com, ars.alar.my, subscription.grammarly.com, notability.com, pro.smallpdf.com, billing.peakcloud.org, api.polaxiong.com, premium-api.myfitnesspal.com, apic.musixmatch.com, mid.zineapi.com, apimboom2.globaldelight.net, -redirector*.googlevideo.com, *.googlevideo.com, www.youtube.com, s.youtube.com, youtubei.googleapis.com, spclient.wg.spotify.com, *-spclient.spotify.com, gads.current.spotify.com, api.spotify.com, api.duolingo.com, ios-api-cdn.duolingo.com, api.mycake.me, quizlet.com, api.craft.do, api.sortedapp.com, dayone.app, firebaseremoteconfig.googleapis.com, pool.elsanow.io, mobile-api.adguard.org, *.grammarly.com, api.rophim1.vip, rophimapi.net, sub.store

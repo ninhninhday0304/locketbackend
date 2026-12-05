@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Locket Gold — Cài bằng DNS</title>
+<style>
+:root{--gold:#FFD166;--bg:#0f1013;--card:#17181d;--line:#2a2c34;--txt:#e9eaee;--mut:#9aa0ad;--ok:#5ad19a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#241f10,#0f1013 60%);color:var(--txt);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:680px;margin:0 auto;padding:28px 18px 60px}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;background:#2a2410;border:1px solid #4a3d15;color:var(--gold);font-size:12.5px;font-weight:600;letter-spacing:.3px}
+h1{font-size:26px;line-height:1.3;margin:14px 0 8px}
+.sub{color:var(--mut);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--gold);letter-spacing:.2px;text-transform:uppercase}
+ol,ul{margin:0;padding-left:22px}
+li{margin:0 0 10px}
+b{color:#fff}
+code{background:#0b0c0f;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;word-break:break-all}
+.btn{display:block;text-align:center;background:linear-gradient(180deg,#FFD166,#f0b429);color:#241a00;font-weight:700;text-decoration:none;padding:14px;border-radius:12px;margin:6px 0 0}
+.btn.sec{background:#20222a;color:var(--txt);border:1px solid var(--line);font-weight:600}
+.tip{background:#12211a;border:1px solid #1e4234;color:#bde8d2;border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 16px}
+.warn{background:#241a12;border:1px solid #4a2d18;color:#f2c9a8;border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 16px}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.feat div{background:#101116;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.ok{color:var(--ok);font-weight:700;font-size:13px}
+.mut{color:var(--mut);font-size:13px}
+</style></head>
+<body><div class="wrap">
+<span class="badge">locketgoldletuan.click</span>
+<h1>Locket Gold — chỉ cần cài DNS</h1>
+<p class="sub">Không cần Shadowrocket, không cần Loon, không cần module. Chỉ 1 hồ sơ DNS + tin cậy chứng chỉ là xong.</p>
+
+<div class="tip">Link cài là link riêng của bạn, dạng:<br><code>https://locketgoldletuan.click/api/v3/client/locket/mobileconfig?token=…&amp;u=ten_ban</code><br>Người được kick (kích hoạt) sẽ nhận link này.</div>
+
+<div class="card">
+<h2>Cài trên iPhone — 4 bước</h2>
+<ol>
+<li>Mở <b>link hồ sơ DNS của bạn bằng Safari</b> (đừng mở trong Telegram). Bấm <b>Cho phép (Allow)</b> khi iOS hỏi.</li>
+<li>Vào <b>Cài đặt → Đã tải về hồ sơ</b> → <b>Cài đặt</b> → nhập mật khẩu máy. (Hồ sơ gồm DoH Gateway + Root CA.)</li>
+<li>Vào <b>Cài đặt → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận</b> → bật <b>B1sTeam Root CA</b> (bắt buộc).</li>
+<li>Tắt hẳn Locket (vuốt lên khỏi đa nhiệm) rồi mở lại.</li>
+</ol>
+<a class="btn" href="/locket-portal/">Lấy link DNS của tôi</a>
+</div>
+
+<div class="card">
+<h2>Lưu ý quan trọng</h2>
+<ul>
+<li>Máy từng cài hồ sơ của server khác → <b>xoá hồ sơ cũ trước</b>, 2 hồ sơ cùng lúc là DNS đi sai đường.</li>
+<li>Đang dùng <b>module Shadowrocket/Loon</b> → tắt hoặc xoá module. Bản này chạy bằng DNS nên module là thừa, để cả 2 dễ chồng nhau.</li>
+<li>Không tự bật VPN/Proxy khác khi đang dùng hồ sơ này.</li>
+<li>Đổi máy hoặc cài lại iOS → cài lại hồ sơ và bật lại tin cậy chứng chỉ.</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>Có gì trong bản này</h2>
+<div class="feat">
+<div><span>Locket Gold</span><span class="ok">BẬT</span></div>
+<div><span>Dazz Cam</span><span class="ok">BẬT</span></div>
+<div><span>Photobooth / khung</span><span class="ok">BẬT</span></div>
+<div><span>AI Filter</span><span class="ok">BẬT</span></div>
+<div><span>Video 60s</span><span class="ok">BẬT</span></div>
+<div><span>Badge Gold</span><span class="ok">BẬT</span></div>
+</div>
+<p class="mut" style="margin:12px 0 0">Toàn bộ tính năng đi qua DNS + chứng chỉ, không cần cài app ngoài.</p>
+</div>
+
+<p class="mut">Quản trị: kick user trong panel → copy link DNS của user đó gửi đi. Link cũ vẫn dùng được cho tới khi user bị tắt.</p>
+</div></body></html>

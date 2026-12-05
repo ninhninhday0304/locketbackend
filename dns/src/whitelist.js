@@ -19,7 +19,7 @@ export const AUTH_PASSTHROUGH_HOSTS = Object.freeze([
   'gsa.apple.com',
 ]);
 
-/** Ad-serving hosts sinkholed to 0.0.0.0 at DNS layer (YouTube / Google Ads). */
+/** Ad-serving hosts sinkholed to 0.0.0.0 at DNS layer (Google, YouTube, Spotify, Meitu, mobile ad SDKs). */
 export const AD_SINKHOLE_HOSTS = Object.freeze([
   'pagead2.googlesyndication.com',
   'pagead.l.google.com',
@@ -29,6 +29,9 @@ export const AD_SINKHOLE_HOSTS = Object.freeze([
   'googleadservices.com',
   'www.googleadservices.com',
   'aet.spotify.com',
+  'stat.meitudata.com',
+  'ads-bridge.pixocial.com',
+  'pangolin.snssdk.com',
 ]);
 
 export const AD_SINKHOLE_SUFFIXES = Object.freeze([
@@ -36,6 +39,21 @@ export const AD_SINKHOLE_SUFFIXES = Object.freeze([
   '.googlesyndication.com',
   '.googleadservices.com',
   '.2mdn.net',
+  '.tg.meitu.com',
+  '.gg.meitu.com',
+  '.tuiguang.meitu.com',
+  '.meitustat.com',
+  '.pangle.io',
+  '.pangolin-sdk-toutiao.com',
+  '.pglstatp-toutiao.com',
+  '.applovin.com',
+  '.applvn.com',
+  '.vungle.com',
+  '.unityads.unity3d.com',
+  '.inmobi.com',
+  '.inmobicdn.net',
+  '.ironsrc.com',
+  '.supersonicads.com',
 ]);
 
 /** Hosts that always resolve to the Reverse Proxy Node. */
@@ -54,14 +72,20 @@ export const EXACT_HOSTS = Object.freeze([
   'youtubei.googleapis.com',
   'api-sub.meitu.com',
   'user-kaji-api.b612kaji.com',
+  'xiuxiu.meitu.com',
   'h5.xiuxiu.meitu.com',
   'api.xiuxiu.meitu.com',
+  'api.posters.meitu.com',
   'api.mr.pixocial.com',
   'newbeee-api.beautyplus.com',
   'user-snow-api.snow.me',
   'api.picsart.com',
   'photos.adobe.io',
   'api-mobile.soundcloud.com',
+  'ios-api-2.duolingo.com',
+  'ios-api-cf.duolingo.com',
+  'excess.duolingo.com',
+  'goals-api.duolingo.com',
   'us-central1-alight-creative.cloudfunctions.net',
   'api-account.kinemasters.com',
 ]);
@@ -72,6 +96,7 @@ export const SUFFIX_HOSTS = Object.freeze([
   '.firebaseremoteconfig.google.com',
   '.remoteconfig.googleapis.com',
   '.spclient.spotify.com',
+  '.xiuxiu.meitu.com',
   '.truecaller.com',
   '.intsig.net',
 ]);
@@ -151,6 +176,9 @@ export function whitelistReason(host) {
   for (const suffix of SUFFIX_HOSTS) {
     if (normalized === suffix.slice(1)) return 'suffix';
     if (normalized.endsWith(suffix)) return 'suffix';
+  }
+  if (normalized.startsWith('ios-api-') && normalized.endsWith('.duolingo.com')) {
+    return 'suffix';
   }
   return null;
 }

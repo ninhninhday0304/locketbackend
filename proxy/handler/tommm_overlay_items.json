@@ -1,0 +1,1479 @@
+[
+  {
+    "section": "General",
+    "items": [
+      {
+        "overlay_id": "caption:standard",
+        "source": "local",
+        "caption": {
+          "type": "standard"
+        },
+        "sort_order": 0
+      },
+      {
+        "overlay_id": "caption:color_palette",
+        "source": "local",
+        "caption": {
+          "type": "color_palette"
+        },
+        "sort_order": 1
+      },
+      {
+        "overlay_id": "caption:review",
+        "source": "local",
+        "caption": {
+          "type": "review"
+        },
+        "sort_order": 2
+      },
+      {
+        "overlay_id": "caption:music",
+        "source": "local",
+        "caption": {
+          "type": "music"
+        },
+        "sort_order": 3
+      },
+      {
+        "overlay_id": "caption:location",
+        "source": "local",
+        "caption": {
+          "type": "location"
+        },
+        "sort_order": 4
+      },
+      {
+        "overlay_id": "caption:weather",
+        "source": "local",
+        "caption": {
+          "type": "weather"
+        },
+        "sort_order": 5
+      },
+      {
+        "overlay_id": "caption:time",
+        "source": "local",
+        "caption": {
+          "type": "time"
+        },
+        "sort_order": 6
+      },
+      {
+        "overlay_id": "caption:streak",
+        "source": "local",
+        "caption": {
+          "type": "streak"
+        },
+        "sort_order": 7
+      },
+      {
+        "overlay_id": "caption:star_sign",
+        "source": "local",
+        "caption": {
+          "type": "star_sign"
+        },
+        "sort_order": 8
+      }
+    ]
+  },
+  {
+    "section": "Decorative",
+    "items": [
+      {
+        "overlay_id": "caption:party_time",
+        "source": "remote",
+        "caption": {
+          "background": {
+            "colors": [
+              "#5EFFF5",
+              "#FCFF57"
+            ]
+          },
+          "icon": {
+            "data": "🪩",
+            "type": "emoji"
+          },
+          "max_lines": 1,
+          "text": "Party Time!",
+          "localized_text": {
+            "en": "Party Time!",
+            "ko": "파티 타임!",
+            "ar": "وقت الحفلة!",
+            "vi": "Quẩy thôi!"
+          },
+          "text_color": "#000000E6",
+          "type": "static_content"
+        },
+        "sort_order": 9
+      },
+      {
+        "overlay_id": "caption:locket_count",
+        "source": "local",
+        "caption": {
+          "type": "locket_count"
+        },
+        "sort_order": 10
+      },
+      {
+        "overlay_id": "caption:good_morning",
+        "source": "remote",
+        "daily_start_hour": 0,
+        "daily_end_hour": 24,
+        "caption": {
+          "background": {
+            "colors": [
+              "#EF7402",
+              "#EABF0F"
+            ]
+          },
+          "icon": {
+            "data": "☀️",
+            "type": "emoji"
+          },
+          "max_lines": 1,
+          "text": "Good morning",
+          "localized_text": {
+            "en": "Good morning",
+            "ko": "좋은 아침",
+            "ar": "صباح الخير",
+            "vi": "Chào ngày mới nè"
+          },
+          "text_color": "#FFFFFFE5",
+          "type": "static_content"
+        },
+        "sort_order": 11
+      },
+      {
+        "overlay_id": "caption:goodnight",
+        "source": "remote",
+        "daily_start_hour": 0,
+        "daily_end_hour": 24,
+        "caption": {
+          "background": {
+            "colors": [
+              "#370C6F",
+              "#575CD4"
+            ]
+          },
+          "icon": {
+            "data": "🌙",
+            "type": "emoji"
+          },
+          "max_lines": 1,
+          "text": "Goodnight",
+          "localized_text": {
+            "en": "Goodnight",
+            "ko": "잘 자",
+            "ar": "مساء الخير",
+            "vi": "Ngủ ngon"
+          },
+          "text_color": "#FFFFFFE6",
+          "type": "static_content"
+        },
+        "sort_order": 12
+      },
+      {
+        "overlay_id": "caption:ootd",
+        "source": "remote",
+        "caption": {
+          "background": {
+            "colors": [
+              "#FFFFFF",
+              "#DBDBDB"
+            ]
+          },
+          "icon": {
+            "data": "🕶",
+            "type": "emoji"
+          },
+          "max_lines": 1,
+          "text": "OOTD",
+          "text_color": "#101010E6",
+          "type": "static_content"
+        },
+        "sort_order": 13
+      },
+      {
+        "overlay_id": "caption:miss_you",
+        "source": "remote",
+        "caption": {
+          "background": {
+            "colors": [
+              "#EC0C00",
+              "#FF493F"
+            ]
+          },
+          "icon": {
+            "data": "🥰",
+            "type": "emoji"
+          },
+          "max_lines": 1,
+          "text": "Miss you",
+          "localized_text": {
+            "en": "Miss you",
+            "ko": "보고 싶어",
+            "ar": "أشتاق إليك",
+            "vi": "Nhớ quá trờiii"
+          },
+          "text_color": "#FFFFFFDB",
+          "type": "static_content"
+        },
+        "sort_order": 14
+      }
+    ]
+  },
+  {
+    "section": "In Love 💘",
+    "items": [
+      {
+        "overlay_id": "caption:custom_cc16499460",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Dỗi rồi",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "😤"
+          },
+          "background": {
+            "colors": [
+              "#FF5F6D",
+              "#FFC371"
+            ]
+          }
+        },
+        "sort_order": 15
+      },
+      {
+        "overlay_id": "caption:custom_0c2c053f7b",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Đang bận tương tư",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "💭"
+          },
+          "background": {
+            "colors": [
+              "#1A2980",
+              "#26D0CE"
+            ]
+          }
+        },
+        "sort_order": 16
+      },
+      {
+        "overlay_id": "caption:custom_4b12d7cf0d",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Rep tin nhắn đi",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "📩"
+          },
+          "background": {
+            "colors": [
+              "#F00000",
+              "#DC281E"
+            ]
+          }
+        },
+        "sort_order": 17
+      },
+      {
+        "overlay_id": "caption:custom_951e630efa",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Mỏ hỗn nhưng tâm hiền",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🐤"
+          },
+          "background": {
+            "colors": [
+              "#FFB75E",
+              "#ED8F03"
+            ]
+          }
+        },
+        "sort_order": 18
+      },
+      {
+        "overlay_id": "caption:custom_e1a5699b6d",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Muốn được ôm",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🫂"
+          },
+          "background": {
+            "colors": [
+              "#FF9A9E",
+              "#FECFEF"
+            ]
+          }
+        },
+        "sort_order": 19
+      },
+      {
+        "overlay_id": "caption:custom_f773f2840a",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Hơi bị nhớ",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🤏"
+          },
+          "background": {
+            "colors": [
+              "#A18CD1",
+              "#FBC2EB"
+            ]
+          }
+        },
+        "sort_order": 20
+      },
+      {
+        "overlay_id": "caption:custom_62c051687a",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Đang ghen",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🔥"
+          },
+          "background": {
+            "colors": [
+              "#F00000",
+              "#DC281E"
+            ]
+          }
+        },
+        "sort_order": 21
+      },
+      {
+        "overlay_id": "caption:custom_60f4819aa3",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Ngủ ngon giấc mơ có em",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🌌"
+          },
+          "background": {
+            "colors": [
+              "#30CFD0",
+              "#330867"
+            ]
+          }
+        },
+        "sort_order": 22
+      }
+    ]
+  },
+  {
+    "section": "Gen Z Life 🩻",
+    "items": [
+      {
+        "overlay_id": "caption:custom_fab3659cda",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Hảo hán",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🗡️"
+          },
+          "background": {
+            "colors": [
+              "#114357",
+              "#F29492"
+            ]
+          }
+        },
+        "sort_order": 23
+      },
+      {
+        "overlay_id": "caption:custom_7f71e05b11",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Cảm lạnh",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🤧"
+          },
+          "background": {
+            "colors": [
+              "#2193B0",
+              "#6DD5ED"
+            ]
+          }
+        },
+        "sort_order": 24
+      },
+      {
+        "overlay_id": "caption:custom_f394b3716b",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Bất lực",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🏳️"
+          },
+          "background": {
+            "colors": [
+              "#2C3E50",
+              "#3498DB"
+            ]
+          }
+        },
+        "sort_order": 25
+      },
+      {
+        "overlay_id": "caption:custom_70a0949a08",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Xin lũi được chưa",
+          "max_lines": 1,
+          "text_color": "#000000",
+          "icon": {
+            "type": "emoji",
+            "data": "🥺"
+          },
+          "background": {
+            "colors": [
+              "#F6D365",
+              "#FDA085"
+            ]
+          }
+        },
+        "sort_order": 26
+      },
+      {
+        "overlay_id": "caption:custom_4de4ca79f9",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Rớt nước mắt",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "😭"
+          },
+          "background": {
+            "colors": [
+              "#1CB5E0",
+              "#000046"
+            ]
+          }
+        },
+        "sort_order": 27
+      },
+      {
+        "overlay_id": "caption:custom_f2008af6c2",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Gục ngã",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "📉"
+          },
+          "background": {
+            "colors": [
+              "#3A1C71",
+              "#D76D77"
+            ]
+          }
+        },
+        "sort_order": 28
+      },
+      {
+        "overlay_id": "caption:custom_f77dea69c2",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Tiền đình",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🌪️"
+          },
+          "background": {
+            "colors": [
+              "#C33764",
+              "#1D2671"
+            ]
+          }
+        },
+        "sort_order": 29
+      },
+      {
+        "overlay_id": "caption:custom_63054ce594",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Chê mạnh",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "👎"
+          },
+          "background": {
+            "colors": [
+              "#FF4E50",
+              "#F9D423"
+            ]
+          }
+        },
+        "sort_order": 30
+      },
+      {
+        "overlay_id": "caption:custom_264c6308de",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Xinh gái ấn phím 1",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "💅"
+          },
+          "background": {
+            "colors": [
+              "#F77062",
+              "#FE5196"
+            ]
+          }
+        },
+        "sort_order": 31
+      },
+      {
+        "overlay_id": "caption:custom_668d57a03b",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Đi làm vì đam mê",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🤡"
+          },
+          "background": {
+            "colors": [
+              "#FDC830",
+              "#F37335"
+            ]
+          }
+        },
+        "sort_order": 32
+      }
+    ]
+  },
+  {
+    "section": "Wordsmith 📖",
+    "items": [
+      {
+        "overlay_id": "caption:custom_487cf88663",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Yeuu Emm",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "💖"
+          },
+          "background": {
+            "colors": [
+              "#FF0844",
+              "#FFB199"
+            ]
+          }
+        },
+        "sort_order": 33
+      },
+      {
+        "overlay_id": "caption:custom_add70cac87",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Yeuu Anhh",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "💙"
+          },
+          "background": {
+            "colors": [
+              "#00C6FF",
+              "#0072FF"
+            ]
+          }
+        },
+        "sort_order": 34
+      },
+      {
+        "overlay_id": "caption:custom_17c6eeed84",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Hồi chiều trời mưa",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🌧️"
+          },
+          "background": {
+            "colors": [
+              "#5C258D",
+              "#4389A2"
+            ]
+          }
+        },
+        "sort_order": 35
+      },
+      {
+        "overlay_id": "caption:custom_b6988cdd7f",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "côn viên lá làn",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🍂"
+          },
+          "background": {
+            "colors": [
+              "#12C2E9",
+              "#F64F59"
+            ]
+          }
+        },
+        "sort_order": 36
+      },
+      {
+        "overlay_id": "caption:custom_7d022aa0bf",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "aiiii hoiiii ?",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🐽"
+          },
+          "background": {
+            "colors": [
+              "#FA709A",
+              "#FEE140"
+            ]
+          }
+        },
+        "sort_order": 37
+      },
+      {
+        "overlay_id": "caption:custom_8f11a5de35",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Tai ông để ngoài đầu à",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "👂"
+          },
+          "background": {
+            "colors": [
+              "#F953C6",
+              "#B91D73"
+            ]
+          }
+        },
+        "sort_order": 38
+      },
+      {
+        "overlay_id": "caption:custom_f8ef7d244f",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Chan bố mày đi",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🙄"
+          },
+          "background": {
+            "colors": [
+              "#870000",
+              "#190A05"
+            ]
+          }
+        },
+        "sort_order": 39
+      },
+      {
+        "overlay_id": "caption:custom_7d076d45ab",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "oách xà lách",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🥬"
+          },
+          "background": {
+            "colors": [
+              "#11998E",
+              "#38EF7D"
+            ]
+          }
+        },
+        "sort_order": 40
+      },
+      {
+        "overlay_id": "caption:custom_a187eaa34b",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "è hé",
+          "max_lines": 1,
+          "text_color": "#000000",
+          "icon": {
+            "type": "emoji",
+            "data": "🤭"
+          },
+          "background": {
+            "colors": [
+              "#FFE000",
+              "#799F0C"
+            ]
+          }
+        },
+        "sort_order": 41
+      },
+      {
+        "overlay_id": "caption:custom_f417e9be88",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Ủa alo",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "📞"
+          },
+          "background": {
+            "colors": [
+              "#8E2DE2",
+              "#4A00E0"
+            ]
+          }
+        },
+        "sort_order": 42
+      },
+      {
+        "overlay_id": "caption:custom_5c0e763165",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Máy chủ lá đu đủ",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🍃"
+          },
+          "background": {
+            "colors": [
+              "#0BA360",
+              "#3CBA92"
+            ]
+          }
+        },
+        "sort_order": 43
+      },
+      {
+        "overlay_id": "caption:custom_5d2e9e045a",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "lạnh thấy mẹ",
+          "max_lines": 1,
+          "text_color": "#000000",
+          "icon": {
+            "type": "emoji",
+            "data": "🥶"
+          },
+          "background": {
+            "colors": [
+              "#E0EAFC",
+              "#CFDEF3"
+            ]
+          }
+        },
+        "sort_order": 44
+      },
+      {
+        "overlay_id": "caption:custom_d22817a674",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Đấy Là Cái Việc",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🤷‍♂️"
+          },
+          "background": {
+            "colors": [
+              "#FF512F",
+              "#F09819"
+            ]
+          }
+        },
+        "sort_order": 45
+      },
+      {
+        "overlay_id": "caption:custom_a7c2d55bd8",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Đẹp trai ấn phím 2",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "📱"
+          },
+          "background": {
+            "colors": [
+              "#F7B733",
+              "#FC4A1A"
+            ]
+          }
+        },
+        "sort_order": 46
+      },
+      {
+        "overlay_id": "caption:custom_e26c9ea2c1",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Nho anh ch?",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🥺"
+          },
+          "background": {
+            "colors": [
+              "#FF758C",
+              "#FF7EB3"
+            ]
+          }
+        },
+        "sort_order": 47
+      },
+      {
+        "overlay_id": "caption:custom_7dc5c44f90",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Biển ơi húuuuuuu",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🌊"
+          },
+          "background": {
+            "colors": [
+              "#0052D4",
+              "#6FB1FC"
+            ]
+          }
+        },
+        "sort_order": 48
+      },
+      {
+        "overlay_id": "caption:custom_f3380ba831",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Yêu Mẹ",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "❤️"
+          },
+          "background": {
+            "colors": [
+              "#D31027",
+              "#EA384D"
+            ]
+          }
+        },
+        "sort_order": 49
+      },
+      {
+        "overlay_id": "caption:custom_4cf0a5bae9",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "nhớ ngy",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "💔"
+          },
+          "background": {
+            "colors": [
+              "#FF007F",
+              "#FF5E62"
+            ]
+          }
+        },
+        "sort_order": 50
+      },
+      {
+        "overlay_id": "caption:custom_3a53349fa3",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Oằn tà là vằn",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🌀"
+          },
+          "background": {
+            "colors": [
+              "#FF00CC",
+              "#333399"
+            ]
+          }
+        },
+        "sort_order": 51
+      },
+      {
+        "overlay_id": "caption:custom_3604896dfc",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Khả Năng Cao",
+          "max_lines": 1,
+          "text_color": "#000000",
+          "icon": {
+            "type": "emoji",
+            "data": "🤔"
+          },
+          "background": {
+            "colors": [
+              "#757F9A",
+              "#D7DDE8"
+            ]
+          }
+        },
+        "sort_order": 52
+      },
+      {
+        "overlay_id": "caption:custom_f44e1100d0",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "ơ quá kiêu",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "💅"
+          },
+          "background": {
+            "colors": [
+              "#FF9966",
+              "#FF5E62"
+            ]
+          }
+        },
+        "sort_order": 53
+      },
+      {
+        "overlay_id": "caption:custom_fb9b37dee6",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "lạnh nhớ ai",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "❄️"
+          },
+          "background": {
+            "colors": [
+              "#89F7FE",
+              "#66A6FF"
+            ]
+          }
+        },
+        "sort_order": 54
+      },
+      {
+        "overlay_id": "caption:custom_9fc6436dfa",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Đừng nhăng nhít",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🙅‍♂️"
+          },
+          "background": {
+            "colors": [
+              "#CB2D3E",
+              "#EF473A"
+            ]
+          }
+        },
+        "sort_order": 55
+      },
+      {
+        "overlay_id": "caption:custom_88b3b44fed",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "hôm nay tôi buồn",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🥀"
+          },
+          "background": {
+            "colors": [
+              "#141E30",
+              "#243B55"
+            ]
+          }
+        },
+        "sort_order": 56
+      },
+      {
+        "overlay_id": "caption:custom_bf5ddfa49e",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "gặp nhau cái nhỉ",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🍻"
+          },
+          "background": {
+            "colors": [
+              "#F09819",
+              "#EDDE5D"
+            ]
+          }
+        },
+        "sort_order": 57
+      },
+      {
+        "overlay_id": "caption:custom_27944097de",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "ank iu eim",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🥰"
+          },
+          "background": {
+            "colors": [
+              "#F53844",
+              "#42378F"
+            ]
+          }
+        },
+        "sort_order": 58
+      },
+      {
+        "overlay_id": "caption:custom_769cb1cac2",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Mong tôn hoa sen thấy cảnh này",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🪷"
+          },
+          "background": {
+            "colors": [
+              "#FDB99B",
+              "#CF8BF3"
+            ]
+          }
+        },
+        "sort_order": 59
+      },
+      {
+        "overlay_id": "caption:custom_b4f4222ef1",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "đấm nhau không",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🥊"
+          },
+          "background": {
+            "colors": [
+              "#FF416C",
+              "#FF4B2B"
+            ]
+          }
+        },
+        "sort_order": 60
+      },
+      {
+        "overlay_id": "caption:custom_24a46194f1",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "siêu cấp bá khí",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🐉"
+          },
+          "background": {
+            "colors": [
+              "#F857A6",
+              "#FF5858"
+            ]
+          }
+        },
+        "sort_order": 61
+      },
+      {
+        "overlay_id": "caption:custom_7ad8654803",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "dự án ma",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "👻"
+          },
+          "background": {
+            "colors": [
+              "#0F2027",
+              "#203A43"
+            ]
+          }
+        },
+        "sort_order": 62
+      },
+      {
+        "overlay_id": "caption:custom_06e30fd3ca",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "đọc số tài khoản",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "💳"
+          },
+          "background": {
+            "colors": [
+              "#00B4DB",
+              "#0083B0"
+            ]
+          }
+        },
+        "sort_order": 63
+      },
+      {
+        "overlay_id": "caption:custom_23a588a583",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "ai sợ thì đi về",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🚶‍♂️"
+          },
+          "background": {
+            "colors": [
+              "#000000",
+              "#E52D27"
+            ]
+          }
+        },
+        "sort_order": 64
+      },
+      {
+        "overlay_id": "caption:custom_1c64ae4c7a",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "còn cái nịt",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🧶"
+          },
+          "background": {
+            "colors": [
+              "#3E5151",
+              "#DECBA4"
+            ]
+          }
+        },
+        "sort_order": 65
+      },
+      {
+        "overlay_id": "caption:custom_760d1e399b",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "cảnh báo có hát",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🎤"
+          },
+          "background": {
+            "colors": [
+              "#DA22FF",
+              "#9733EE"
+            ]
+          }
+        },
+        "sort_order": 66
+      },
+      {
+        "overlay_id": "caption:custom_33f93465f1",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Thân chưa mà dỡn",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "😒"
+          },
+          "background": {
+            "colors": [
+              "#16222A",
+              "#3A6073"
+            ]
+          }
+        },
+        "sort_order": 67
+      },
+      {
+        "overlay_id": "caption:custom_cca1071571",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Ai mượn?",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🤨"
+          },
+          "background": {
+            "colors": [
+              "#FF512F",
+              "#DD2476"
+            ]
+          }
+        },
+        "sort_order": 68
+      },
+      {
+        "overlay_id": "caption:custom_41810cbfa3",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Hay ra dẻ quá à!",
+          "max_lines": 1,
+          "text_color": "#000000",
+          "icon": {
+            "type": "emoji",
+            "data": "🙄"
+          },
+          "background": {
+            "colors": [
+              "#4CA1AF",
+              "#C4E0E5"
+            ]
+          }
+        },
+        "sort_order": 69
+      },
+      {
+        "overlay_id": "caption:custom_f5f6a3338f",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Giảm sức mạnh con tướng này",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🎮"
+          },
+          "background": {
+            "colors": [
+              "#00C9FF",
+              "#92FE9D"
+            ]
+          }
+        },
+        "sort_order": 70
+      },
+      {
+        "overlay_id": "caption:custom_87faf80c44",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Mắc cỡ quá hai ơi",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🫣"
+          },
+          "background": {
+            "colors": [
+              "#ED4264",
+              "#FFEDBC"
+            ]
+          }
+        },
+        "sort_order": 71
+      },
+      {
+        "overlay_id": "caption:custom_e9101721b5",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Mình là lốp",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "🛞"
+          },
+          "background": {
+            "colors": [
+              "#4B79A1",
+              "#283E51"
+            ]
+          }
+        },
+        "sort_order": 72
+      },
+      {
+        "overlay_id": "caption:custom_0b1163646f",
+        "source": "remote",
+        "caption": {
+          "type": "static_content",
+          "text": "Đẹp trai có gì sai",
+          "max_lines": 1,
+          "text_color": "#FFFFFF",
+          "icon": {
+            "type": "emoji",
+            "data": "😎"
+          },
+          "background": {
+            "colors": [
+              "#F12711",
+              "#F5AF19"
+            ]
+          }
+        },
+        "sort_order": 73
+      }
+    ]
+  }
+]

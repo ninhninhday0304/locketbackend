@@ -67,3 +67,35 @@ func (b *TenantSessionBinder) Lookup(ip string) string {
 	}
 	return entry.tenantID
 }
+
+// UnbindIP removes any cached tenant binding for an IP address.
+func (b *TenantSessionBinder) UnbindIP(ip string) {
+	if b == nil {
+		return
+	}
+	ip = strings.TrimSpace(ip)
+	if ip == "" {
+		return
+	}
+	b.mu.Lock()
+	delete(b.bindings, ip)
+	b.mu.Unlock()
+}
+
+// UnbindTenant drops all active IP bindings pointing at tenantID.
+func (b *TenantSessionBinder) UnbindTenant(tenantID string) {
+	if b == nil {
+		return
+	}
+	tenantID = strings.TrimSpace(tenantID)
+	if tenantID == "" {
+		return
+	}
+	b.mu.Lock()
+	for ip, ent := range b.bindings {
+		if strings.EqualFold(ent.tenantID, tenantID) {
+			delete(b.bindings, ip)
+		}
+	}
+	b.mu.Unlock()
+}

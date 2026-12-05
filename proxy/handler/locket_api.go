@@ -20,6 +20,9 @@ var LocketFalseFlags = []string{
 	"show_paywall",
 	"blurred",
 	"is_blurred",
+	"show_upsell",
+	"upsell",
+	"needs_gold",
 }
 
 // LocketTrueFlags: các cờ bị ép `true` (được xem / dùng miễn phí).
@@ -31,6 +34,12 @@ var LocketTrueFlags = []string{
 	"free",
 	"can_use_filter",
 	"can_use_filters",
+	"can_use_gold_features",
+	"can_generate_filtered_image",
+	"can_create_filtered_image",
+	"has_ai_access",
+	"filter_access",
+	"allowed",
 }
 
 // LocketClearURLKeys: các key chứa URL ảnh gốc (không làm mờ).
@@ -125,6 +134,15 @@ func ApplyGoldBadgeWithSettings(target map[string]any, settings *GlobalLocketSet
 	target["has_gold_subscription"] = true
 	target["tier"] = "gold"
 	target["subscription_status"] = "active"
+	target["beta_features_enabled"] = true
+	target["has_beta_access"] = true
+	target["can_use_live_photos"] = true
+	target["can_use_groups"] = true
+	target["can_use_rollcall"] = true
+	target["can_use_rewind"] = true
+	target["can_use_streak_recovery"] = true
+	target["can_view_moment_views"] = true
+	target["can_use_camera_themes"] = true
 }
 
 // RewriteLocketAPI xử lý JSON từ API Locket:
@@ -198,6 +216,10 @@ func rewriteLocketNode(node any, settings *GlobalLocketSettings) {
 
 		if _, hasUID := v["uid"]; hasUID {
 			ApplyGoldBadgeWithSettings(v, settings)
+		} else if _, hasEmail := v["email"]; hasEmail {
+			ApplyGoldBadgeWithSettings(v, settings)
+		} else if _, hasUserID := v["user_id"]; hasUserID {
+			ApplyGoldBadgeWithSettings(v, settings)
 		}
 
 		for _, val := range v {
@@ -263,6 +285,112 @@ func RewriteGetLatestMomentWidget(ctx context.Context, body []byte, frameURL str
 	arr[0] = first
 	res["data"] = arr
 	root["result"] = res
+
+	out, err := json.Marshal(root)
+	if err != nil {
+		return body
+	}
+	return out
+}
+
+// RewriteMomentOverlayResponse unlocks paywalled overlay recommendations/items from
+// /getMomentOverlayData and /getMomentOverlayRecommendations and merges custom VIP sections.
+func RewriteMomentOverlayResponse(body []byte, settings *GlobalLocketSettings, gate *GateDecision, profile *UserCustomProfile) []byte {
+	if gate != nil && gate.GateBlocked {
+		return body
+	}
+	var root map[string]any
+	if len(body) > 0 {
+		_ = json.Unmarshal(body, &root)
+	}
+	if root == nil {
+		root = map[string]any{"result": map[string]any{"status": 200, "data": map[string]any{}}}
+	}
+	delete(root, "error")
+	delete(root, "errors")
+
+	rewriteLocketNode(root, settings)
+
+	// Build merged sections including any per-user custom overlays from /tuy-chinh
+	mergedJSON := normalizedTommmOverlayItems("")
+	if profile != nil && mergedJSON != "" {
+		mergedJSON = profile.MergeOverlaySections(mergedJSON)
+	}
+	sections := parseOverlaySectionsSlice(mergedJSON)
+	if len(sections) == 0 {
+		out, err := json.Marshal(root)
+		if err != nil {
+			return body
+		}
+		return out
+	}
+
+	mergeSectionsIntoSlice := func(existing []any) []any {
+		haveSec := map[string]bool{}
+		out := make([]any, 0, len(existing)+len(sections))
+		for _, el := range existing {
+			out = append(out, el)
+			if m, ok := el.(map[string]any); ok {
+				if sName, _ := m["section"].(string); sName != "" {
+					haveSec[strings.ToLower(strings.TrimSpace(sName))] = true
+				}
+			}
+		}
+		for _, sec := range sections {
+			sName, _ := sec["section"].(string)
+			if sName == "" || haveSec[strings.ToLower(strings.TrimSpace(sName))] {
+				continue
+			}
+			out = append(out, sec)
+		}
+		return out
+	}
+
+	injected := false
+	for _, holder := range []map[string]any{root, childObject(root, "result"), childObject(root, "data")} {
+		if holder == nil {
+			continue
+		}
+		if dMap, ok := holder["data"].(map[string]any); ok && dMap != nil {
+			for _, lk := range []string{"overlay_items", "sections", "items", "recommendations"} {
+				if arr, ok := dMap[lk].([]any); ok {
+					dMap[lk] = mergeSectionsIntoSlice(arr)
+					injected = true
+				}
+			}
+			if !injected {
+				dMap["sections"] = sections
+				dMap["overlay_items"] = sections
+				injected = true
+			}
+		}
+		if arr, ok := holder["data"].([]any); ok {
+			// If data is a flat array of sections or overlay objects
+			if len(arr) == 0 {
+				holder["data"] = sections
+				injected = true
+			} else if first, ok := arr[0].(map[string]any); ok {
+				if _, hasSec := first["section"]; hasSec {
+					holder["data"] = mergeSectionsIntoSlice(arr)
+					injected = true
+				}
+			}
+		}
+		for _, lk := range []string{"overlay_items", "sections"} {
+			if arr, ok := holder[lk].([]any); ok {
+				holder[lk] = mergeSectionsIntoSlice(arr)
+				injected = true
+			}
+		}
+	}
+	if !injected {
+		res := childObject(root, "result")
+		d := childObject(res, "data")
+		d["sections"] = sections
+		d["overlay_items"] = sections
+		res["data"] = d
+		root["result"] = res
+	}
 
 	out, err := json.Marshal(root)
 	if err != nil {

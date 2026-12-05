@@ -1,0 +1,1060 @@
+# ⚡ Anh Tú Premium - Quantumult X
+# v3.2.6-apex (2026-10-30)
+# https://github.com/K4Z3X0R/NguyenNgocAnhTu
+
+hostname=-redirector*.googlevideo.com,*.googlevideo.com,www.youtube.com,s.youtube.com,youtubei.googleapis.com,spclient.wg.spotify.com,*-spclient.spotify.com,gads.current.spotify.com,api.spotify.com,api.revenuecat.com,api.rc-backup.com,buy.itunes.apple.com,api.picsart.com,api.picsart.cn,api.meiease.com,api.meiease.cn,api-mobile.soundcloud.com,api-account.kinemasters.com,photos.adobe.io,lcs-mobile-cops.adobe.io,app.algoriddim.com,api.calm.com,api.busuu.com,api.prod.headspace.com,vsco.co,mb3admin.com,api.funimate.com,us-central1-alight-creative.cloudfunctions.net,api-sub.meitu.com,premium-*.truecaller.com,*.intsig.net,api.mr.pixocial.com,newbeee-api.beautyplus.com,user-snow-api.snow.me,user-kaji-api.b612kaji.com,h5.xiuxiu.meitu.com,api.xiuxiu.meitu.com,account.wps.cn,*.account.wps.com,www.xmind.cn,www.xmind.net,www.xmind.app,ars.alar.my,subscription.grammarly.com,notability.com,lapi.photomath.net,pro.smallpdf.com,billing.peakcloud.org,api.polaxiong.com,premium-api.myfitnesspal.com,apic.musixmatch.com,server.yoyiapp.com,mid.zineapi.com,apimboom2.globaldelight.net,api.flexibits.com,api.craft.do,dayone.app,restore-access.indream.app,service.ilovepdf.com,api.mondlylanguages.com,api.memrise.com,api.alohaprofile.com,pre.dailyyoga.com,app-subscription-proxy.accuweather.com,api-production.endel.io,flomoapp.com,backend.getdrafts.com,api.gotokeep.com,payments.invideo.io,ssl-api.itranslateapp.com,payment-api.lingvist.com,*.oracle.bendingspoonsapps.com,app.bilibili.com,accounts.agenda.com,license.pdfexpert.com,api.sortedapp.com,com.zijayrate.analogcam,v1.darkroom.co,api.elsaspeak.com,api.photoroom.com,api.remini.ai,api.bazaart.me,sub.store,api.duolingo.com,ios-api-cdn.duolingo.com,api.mycake.me,quizlet.com,firebaseremoteconfig.googleapis.com, pool.elsanow.io, mobile-api.adguard.org, *.grammarly.com, api.rophim1.vip, rophimapi.net
+
+# === BLOCK QUIC FOR YOUTUBE & SPOTIFY & LOCKET MITM ===
+# Lưu ý: Quantumult X snippet không hỗ trợ cú pháp AND/PROTOCOL (chỉ Surge/Loon/Stash hỗ trợ).
+# Để chặn QUIC trên Quantumult X, hãy thêm vào mục [general] trong QuantumultX.conf: udp_drop_list = 443
+# and, ((host-suffix, googlevideo.com), (protocol, udp)), reject
+# and, ((host, youtubei.googleapis.com), (protocol, udp)), reject
+# and, ((host, www.youtube.com), (protocol, udp)), reject
+# and, ((host, firebaseremoteconfig.googleapis.com), (protocol, udp)), reject
+# and, ((host-keyword, spotify), (protocol, udp)), reject
+
+# === BLOCK iOS OTA UPDATES (Triệt để) ===
+host, mesu.apple.com, reject
+host, gdmf.apple.com, reject
+host, updates-http.apple.com, reject
+host, appldnld.apple.com, reject
+host, swcdn.apple.com, reject
+host, xp.apple.com, reject
+
+# === BLOCK APP STORE SEARCH ADS ===
+host, searchads.apple.com, reject
+host, iad.apple.com, reject
+host, iadsdk.apple.com, reject
+
+# === BLOCK WEBRTC LEAK (Specific servers) ===
+# Note: Generic KEYWORD stun/turn removed — breaks VoIP (FaceTime, WhatsApp, Zoom)
+
+# === BLOCK SPOTIFY ADS & TRACKERS 100% ===
+# Note: audio-ak and heads-ak must be DIRECT to stream audio smoothly
+host-suffix, audio-ak-spotify-com.akamaized.net, direct
+host-suffix, audio4-ak-spotify-com.akamaized.net, direct
+host-suffix, heads-ak-spotify-com.akamaized.net, direct
+host-suffix, heads4-ak-spotify-com.akamaized.net, direct
+host-suffix, audio-fa.scdn.co, reject
+host, spclient.wg.spotify.com, direct
+host, api.spotify.com, direct
+# === ZERO LOGIN FAILURE (SPOTIFY, GOOGLE, FIREBASE & APPLE ID) ===
+host-suffix, dealer.spotify.com, direct
+host-suffix, login.spotify.com, direct
+host, accounts.google.com, direct
+host, accounts.youtube.com, direct
+host, oauth2.googleapis.com, direct
+host, passkeys.google.com, direct
+host, identitytoolkit.googleapis.com, direct
+host, securetoken.googleapis.com, direct
+host, appleid.apple.com, direct
+host-keyword, spotify-ads, reject
+host-suffix, ads-fa.spotify.com, reject
+host-suffix, analytics.spotify.com, reject
+host-suffix, adeventtracker.spotify.com, reject
+host-suffix, log.spotify.com, reject
+host-suffix, creativeservice-production.scdn.co, reject
+host-suffix, gads.current.spotify.com, reject
+
+# === BLOCK SPOTIFY PODCAST ADS & CANVAS (v2.8.0) ===
+host, audio-sp-sto.pscdn.co, reject
+host, audio-sp-ash.pscdn.co, reject
+host, audio-sp-dca.pscdn.co, reject
+host, audio-sp-lon.pscdn.co, reject
+host, podcastads.spotify.com, reject
+
+# ===========================================================
+# === CHẶN QUẢNG CÁO + CỜ BẠC/CÁ ĐỘ TỔNG HỢP (Ad Block) ===
+# === by z3rokaze - 2026-05-27 (Ultimate Edition)            ===
+# ===========================================================
+
+# ┌─────────────────────────────────────┐
+# │  PHẦN 1: CHẶN QUẢNG CÁO (AD BLOCK) │
+# └─────────────────────────────────────┘
+
+# --- 1.1 Google Ads / AdMob / DoubleClick ---
+host-suffix, adservice.google.com, reject
+host-suffix, adservice.google.com.vn, reject
+host-suffix, admob.com, reject
+host-suffix, app-measurement.com, reject
+host-suffix, googleadservices.com, reject
+host-suffix, googlesyndication.com, reject
+host-suffix, doubleclick.net, reject
+host-suffix, ads.google.com, reject
+host-suffix, pagead-googlehosted.l.google.com, reject
+host-suffix, googletagmanager.com, reject
+host-keyword, googleads, reject
+host-keyword, google-analytics, reject
+
+# --- 1.2 Facebook / Meta Ads ---
+host-suffix, an.facebook.com, reject
+host-suffix, ads.facebook.com, reject
+host-suffix, adtago.s3.amazonaws.com, reject
+host-suffix, pixel.facebook.com, reject
+
+# --- 1.3 Unity Ads ---
+host-suffix, unityads.unity3d.com, reject
+host-suffix, ads.unity3d.com, reject
+host-keyword, unityads, reject
+
+# --- 1.4 AppLovin / MAX ---
+host-suffix, applovin.com, reject
+host-suffix, applvn.com, reject
+host-keyword, applovin, reject
+
+# --- 1.5 IronSource / LevelPlay ---
+host-suffix, ironsrc.com, reject
+host-suffix, supersonicads.com, reject
+host-keyword, ironsource, reject
+
+# --- 1.6 Vungle / Liftoff ---
+host-suffix, vungle.com, reject
+host-suffix, liftoff.io, reject
+host-keyword, vungle, reject
+
+# --- 1.7 Chartboost ---
+host-suffix, chartboost.com, reject
+host-keyword, chartboost, reject
+
+# --- 1.8 InMobi ---
+host-suffix, inmobi.com, reject
+host-keyword, inmobi, reject
+
+# --- 1.9 Mintegral / Mobvista ---
+host-suffix, mintegral.com, reject
+host-suffix, rayjump.com, reject
+host-suffix, mobvista.com, reject
+host-keyword, mintegral, reject
+
+# --- 1.10 AdColony / Digital Turbine ---
+host-suffix, adcolony.com, reject
+host-suffix, digitalturbine.com, reject
+host-keyword, adcolony, reject
+
+# --- 1.11 MoPub (Twitter) ---
+host-suffix, mopub.com, reject
+host-keyword, mopub, reject
+
+# --- 1.12 Fyber / Digital Turbine ---
+host-suffix, fyber.com, reject
+host-suffix, inner-active.mobi, reject
+
+# --- 1.13 Smaato ---
+host-suffix, smaato.com, reject
+host-suffix, smaato.net, reject
+
+# --- 1.14 Tapjoy ---
+host-suffix, tapjoy.com, reject
+host-keyword, tapjoy, reject
+
+# --- 1.15 Pangle (TikTok Ads / ByteDance) ---
+host-suffix, pangleglobal.com, reject
+host-suffix, pglstatp-toutiao.com, reject
+# host-suffix, byteimg.com, reject # Disabled: blocks TikTok images/videos
+host-keyword, pangleglobal, reject
+
+# --- 1.16 Amazon Ads ---
+host-suffix, amazon-adsystem.com, reject
+host-suffix, aan.amazon.com, reject
+
+# --- 1.17 StartApp / Start.io ---
+host-suffix, startapp.com, reject
+host-suffix, start.io, reject
+host-keyword, startapp, reject
+
+# --- 1.18 Ogury ---
+host-suffix, ogury.com, reject
+
+# --- 1.19 Yahoo / Flurry ---
+host-suffix, flurry.com, reject
+host-suffix, ads.yahoo.com, reject
+host-suffix, analytics.yahoo.com, reject
+
+# --- 1.20 Criteo ---
+host-suffix, criteo.com, reject
+host-suffix, criteo.net, reject
+host-suffix, emailretargeting.com, reject
+
+# --- 1.21 Teads (Video Ads) ---
+host-suffix, teads.tv, reject
+host-suffix, teads.com, reject
+
+# --- 1.22 PubMatic ---
+host-suffix, pubmatic.com, reject
+
+# --- 1.23 OpenX ---
+host-suffix, openx.net, reject
+host-suffix, openx.com, reject
+
+# --- 1.24 Index Exchange ---
+host-suffix, casalemedia.com, reject
+
+# --- 1.25 SmartAdServer ---
+host-suffix, smartadserver.com, reject
+host-suffix, sascdn.com, reject
+
+# --- 1.26 AdRoll ---
+host-suffix, adroll.com, reject
+
+# --- 1.27 Media.net ---
+host-suffix, media.net, reject
+
+# --- 1.28 RevContent / MGID / Content Ads ---
+host-suffix, revcontent.com, reject
+host-suffix, mgid.com, reject
+host-suffix, contentad.net, reject
+
+# --- 1.29 ShareThrough / TripleLift / Nativo ---
+host-suffix, sharethrough.com, reject
+host-suffix, triplelift.com, reject
+host-suffix, nativo.com, reject
+
+# --- 1.30 Yandex Ads ---
+host-suffix, an.yandex.ru, reject
+host-suffix, yandexadexchange.net, reject
+
+# --- 1.31 Baidu / Tencent Ads ---
+host-suffix, pos.baidu.com, reject
+host-suffix, cpro.baidu.com, reject
+host-suffix, e.qq.com, reject
+host-suffix, gdt.qq.com, reject
+
+# --- 1.32 Ad Verification / Viewability ---
+host-suffix, moat.com, reject
+host-suffix, moatads.com, reject
+host-suffix, doubleverify.com, reject
+host-suffix, integralads.com, reject
+host-suffix, adsafeprotected.com, reject
+
+# --- 1.33 TikTok Ads ---
+host-suffix, ads.tiktok.com, reject
+host-suffix, analytics.tiktok.com, reject
+host-suffix, ct.tiktok.com, reject
+# host-keyword, bytedance, reject  # Disabled: too broad, blocks CapCut, TikTok, Lark
+
+# --- 1.34 Additional Ad Networks ---
+host-suffix, adform.net, reject
+host-suffix, adnxs.com, reject
+host-suffix, adzerk.net, reject
+host-suffix, adtech.com, reject
+host-suffix, adition.com, reject
+host-suffix, adzerk.com, reject
+
+# --- 1.35 New Ad Networks (2025-2026) ---
+host-suffix, verve.com, reject
+host-suffix, pubnative.net, reject
+host-suffix, appmetrica.yandex.com, reject
+host-suffix, report.appmetrica.yandex.net, reject
+host-suffix, moloco.com, reject
+host-keyword, moloco, reject
+host-suffix, bigoads.com, reject
+host-suffix, ad.xiaomi.com, reject
+# --- 1.36 Ad Networks (2026) [SYNC] ---
+host-suffix, bidmachine.io, reject
+host-suffix, bidease.com, reject
+host-suffix, prebid.org, reject
+host-suffix, prebid.com, reject
+host-suffix, gumgum.com, reject
+host-suffix, smartyads.com, reject
+host-suffix, loopme.com, reject
+host-suffix, kidoz.net, reject
+host-suffix, yieldmo.com, reject
+host-suffix, zeotap.com, reject
+host-suffix, id5-sync.com, reject
+host-suffix, adsmoloco.com, reject
+host-suffix, a-mo.net, reject
+host-suffix, adtarget.com.tr, reject
+host-suffix, vidoomy.com, reject
+
+# ┌──────────────────────────────────────┐
+# │  PHẦN 2: TRACKING & ANALYTICS SDKs  │
+# └──────────────────────────────────────┘
+
+# --- 2.1 Attribution / Mobile Measurement ---
+host-suffix, adjust.com, reject-drop
+host-suffix, adjust.io, reject-drop
+host-suffix, appsflyer.com, reject-drop
+host-suffix, kochava.com, reject-drop
+host-suffix, singular.net, reject-drop
+host-suffix, tenjin.com, reject-drop
+host-suffix, airbridge.io, reject-drop
+
+# --- 2.2 Analytics Platforms ---
+host-suffix, mixpanel.com, reject-drop
+host-suffix, amplitude.com, reject-drop
+host-suffix, segment.io, reject-drop
+host-suffix, segment.com, reject-drop
+host-suffix, heapanalytics.com, reject-drop
+host-suffix, fullstory.com, reject-drop
+host-suffix, hotjar.com, reject-drop
+host-suffix, mouseflow.com, reject-drop
+host-suffix, crazyegg.com, reject-drop
+host-suffix, kissmetrics.com, reject-drop
+
+# --- 2.3 General Web Tracking ---
+host-suffix, scorecardresearch.com, reject-drop
+host-suffix, omtrdc.net, reject-drop
+host-suffix, demdex.net, reject-drop
+host-suffix, adsrvr.org, reject-drop
+# host-suffix, firebase.com, reject  # Disabled: breaks push notifications & auth
+host-suffix, crashlytics.com, reject-drop
+host-suffix, braze.com, reject-drop
+host-suffix, clevertap.com, reject-drop
+host-suffix, intercom.com, reject-drop
+host-suffix, mookie1.com, reject-drop
+host-suffix, taboola.com, reject-drop
+host-suffix, outbrain.com, reject-drop
+host-suffix, bluekai.com, reject-drop
+host-suffix, everesttech.net, reject-drop
+host-suffix, mathtag.com, reject-drop
+host-suffix, bidswitch.net, reject-drop
+host-suffix, exelator.com, reject-drop
+host-suffix, crwdcntrl.net, reject-drop
+host-suffix, dotomi.com, reject-drop
+host-suffix, serving-sys.com, reject-drop
+host-suffix, eyeota.net, reject-drop
+host-suffix, agkn.com, reject-drop
+host-suffix, rlcdn.com, reject-drop
+host-suffix, turn.com, reject-drop
+host-suffix, rubiconproject.com, reject-drop
+host-suffix, contextweb.com, reject-drop
+host-suffix, spotxchange.com, reject-drop
+# --- 2.4 Tracking (2026) [SYNC] ---
+host-suffix, sentry.io, reject-drop
+host-suffix, bugsnag.com, reject-drop
+host-suffix, instabug.com, reject-drop
+host-suffix, embrace.io, reject-drop
+host-suffix, datadoghq.com, reject-drop
+host-suffix, nr-data.net, reject-drop
+host-suffix, newrelic.com, reject-drop
+host-suffix, posthog.com, reject-drop
+host-suffix, rudderstack.com, reject-drop
+host-suffix, smartlook.com, reject-drop
+host-suffix, quantcast.com, reject-drop
+host-suffix, permutive.com, reject-drop
+
+# ┌─────────────────────────────────────┐
+# │  PHẦN 3: QUẢNG CÁO VIỆT NAM        │
+# └─────────────────────────────────────┘
+
+host-suffix, adservice.zaloapp.com, reject
+# host-keyword, zaloapp.com/ads, reject  # Disabled: DOMAIN-KEYWORD cannot match URL path
+host-suffix, admicro.vn, reject
+host-suffix, adsplay.net, reject
+host-suffix, adtima.vn, reject
+host-suffix, eclick.vn, reject
+host-suffix, novaon.vn, reject
+host-suffix, nativex.vn, reject
+host-suffix, adpia.vn, reject
+host-suffix, ants.vn, reject
+host-suffix, accesstrade.vn, reject
+host-suffix, younetmedia.com, reject
+# --- 3.1 VN Ads (2026) [SYNC] ---
+host-suffix, vcmedia.vn, reject
+host-suffix, goada.vn, reject
+host-suffix, adnetwork.vn, reject
+host-suffix, mcads.vn, reject
+host-suffix, blueseed.tv, reject
+
+# ┌─────────────────────────────────────┐
+# │  PHẦN 4: POPUP / REDIRECT / SCAM    │
+# └─────────────────────────────────────┘
+
+host-suffix, popads.net, reject
+host-suffix, popcash.net, reject
+host-suffix, propellerads.com, reject
+host-suffix, propellerclick.com, reject
+host-suffix, trafficjunky.com, reject
+host-suffix, revenuehits.com, reject
+host-suffix, exoclick.com, reject
+host-suffix, clickadu.com, reject
+host-suffix, hilltopads.com, reject
+host-suffix, richpush.com, reject
+host-suffix, pushengage.com, reject
+host-suffix, adsterra.com, reject
+host-suffix, adsterratools.com, reject
+host-suffix, trafficstars.com, reject
+host-suffix, juicyads.com, reject
+host-suffix, trafficfactory.biz, reject
+host-suffix, clickaine.com, reject
+host-suffix, evadav.com, reject
+host-suffix, galaksion.com, reject
+host-suffix, onclickmx.com, reject
+# --- 4.1 Popup/Malvertising (2026) [SYNC] ---
+host-suffix, adcash.com, reject
+host-suffix, mgcash.com, reject
+host-suffix, popunder.net, reject
+host-suffix, admaven.com, reject
+host-suffix, ad-maven.com, reject
+host-suffix, pushwhy.com, reject
+host-suffix, push-house.com, reject
+host-suffix, partner.pushhouse.com, reject
+host-suffix, datsprings.com, reject
+host-suffix, zeydoo.com, reject
+host-suffix, propu.sh, reject
+host-suffix, vignatti.com, reject
+host-suffix, mybetterdl.com, reject
+host-suffix, clickfuse.com, reject
+
+# ┌──────────────────────────────────────────────────────────┐
+# │  PHẦN 5: CHẶN WEB CÁ ĐỘ / CỜ BẠC / CASINO (GAMBLING)  │
+# └──────────────────────────────────────────────────────────┘
+
+# --- 5.1 Cá độ / Cờ bạc phổ biến tại Việt Nam ---
+host-suffix, 1xbet.com, reject
+host-suffix, 1xbet.vn, reject
+host-suffix, fun88.com, reject
+host-suffix, fun88asia.com, reject
+host-suffix, fun88vietnam.com, reject
+host-suffix, w88.com, reject
+host-suffix, w88vn.com, reject
+host-suffix, w88top.com, reject
+host-suffix, 188bet.com, reject
+host-suffix, 188betasia.com, reject
+host-suffix, m88.com, reject
+host-suffix, m88a.com, reject
+host-suffix, m88vn.com, reject
+host-suffix, bk8.com, reject
+host-suffix, bk8vn.com, reject
+host-suffix, fb88.com, reject
+host-suffix, fb88vn.com, reject
+host-suffix, sv388.com, reject
+host-suffix, sv388vn.com, reject
+host-suffix, sin88.com, reject
+host-suffix, sin88.club, reject
+host-suffix, hi88.com, reject
+host-suffix, hi88.bio, reject
+host-suffix, hi88.club, reject
+host-suffix, new88.com, reject
+host-suffix, new88.club, reject
+host-suffix, new88vn.com, reject
+host-suffix, 8xbet.com, reject
+host-suffix, 8xbet.gg, reject
+host-suffix, jun88.com, reject
+host-suffix, jun88.bio, reject
+host-suffix, jun88.club, reject
+host-suffix, vn88.com, reject
+host-suffix, vn88.club, reject
+host-suffix, 789bet.com, reject
+host-suffix, 789bet.gg, reject
+host-suffix, 789bet.club, reject
+host-suffix, kubet.com, reject
+host-suffix, kubet.io, reject
+host-suffix, kubet.club, reject
+host-suffix, sobet.io, reject
+host-suffix, sunwin.com, reject
+host-suffix, sunwin.club, reject
+host-suffix, sunwin.gg, reject
+host-suffix, iwin.com, reject
+host-suffix, iwin.club, reject
+host-suffix, iwin68.club, reject
+host-suffix, go88.com, reject
+host-suffix, go88.club, reject
+host-suffix, go88.gg, reject
+host-suffix, rikvip.com, reject
+host-suffix, rikvip.club, reject
+host-suffix, rik.vip, reject
+host-suffix, 8day.com, reject
+host-suffix, 8day.club, reject
+host-suffix, ta88.com, reject
+host-suffix, ta88.club, reject
+host-suffix, tf88.com, reject
+host-suffix, shbet.com, reject
+host-suffix, shbet.club, reject
+host-suffix, luck8.com, reject
+host-suffix, luck8.club, reject
+host-suffix, mb66.com, reject
+host-suffix, mb66.club, reject
+host-suffix, five88.com, reject
+host-suffix, five88.gg, reject
+host-suffix, zbet.com, reject
+host-suffix, zbet.club, reject
+host-suffix, oxbet.com, reject
+host-suffix, oxbet.club, reject
+host-suffix, ae888.com, reject
+host-suffix, ae888.club, reject
+host-suffix, taya365.com, reject
+host-suffix, taya365.club, reject
+host-suffix, 66bet.com, reject
+host-suffix, 77bet.com, reject
+host-suffix, 33win.com, reject
+host-suffix, 33win.club, reject
+host-suffix, f8bet.com, reject
+host-suffix, f8bet.club, reject
+host-suffix, bet88.com, reject
+host-suffix, bet88.club, reject
+host-suffix, qh88.com, reject
+host-suffix, qh88.club, reject
+host-suffix, 78win.com, reject
+host-suffix, 78win.club, reject
+host-suffix, abc8.com, reject
+host-suffix, abc8.club, reject
+host-suffix, debet.com, reject
+host-suffix, debet.club, reject
+host-suffix, mu88.com, reject
+host-suffix, mu88.club, reject
+host-suffix, gg8.com, reject
+host-suffix, gg8.club, reject
+host-suffix, b52.club, reject
+host-suffix, uy88.com, reject
+host-suffix, top88.com, reject
+host-suffix, top88.club, reject
+host-suffix, betvisa.com, reject
+host-suffix, betvisa.vn, reject
+host-suffix, bong88.com, reject
+host-suffix, bong88.net, reject
+
+# --- 5.2 Trang cá độ quốc tế ---
+host-suffix, bet365.com, reject
+host-suffix, 22bet.com, reject
+host-suffix, mostbet.com, reject
+host-suffix, melbet.com, reject
+host-suffix, stake.com, reject
+host-suffix, 1win.com, reject
+host-suffix, betwinner.com, reject
+host-suffix, parimatch.com, reject
+host-suffix, pin-up.com, reject
+host-suffix, linebet.com, reject
+host-suffix, megapari.com, reject
+host-suffix, betway.com, reject
+host-suffix, dafabet.com, reject
+host-suffix, sbobet.com, reject
+host-suffix, 12bet.com, reject
+host-suffix, 10bet.com, reject
+host-suffix, betfair.com, reject
+host-suffix, 888casino.com, reject
+host-suffix, unibet.com, reject
+host-suffix, leovegas.com, reject
+host-suffix, vulkanvegas.com, reject
+host-suffix, vulkanbet.com, reject
+host-suffix, bcgame.com, reject
+
+# --- 5.2b Trang cá độ mới (2025-2026) ---
+host-suffix, ok9.com, reject
+host-suffix, ok9.club, reject
+host-suffix, v9bet.com, reject
+host-suffix, nohu.club, reject
+host-suffix, nohu90.com, reject
+host-suffix, hitclub.com, reject
+host-suffix, hitclub.gg, reject
+# --- 5.2c Gambling (2026) [SYNC] ---
+host-suffix, 79king.com, reject
+host-suffix, 79king.club, reject
+host-suffix, win79.club, reject
+host-suffix, may88.com, reject
+host-suffix, sao88.com, reject
+host-suffix, typhu88.com, reject
+host-suffix, vz99.com, reject
+host-suffix, dabet.com, reject
+host-suffix, dabet.club, reject
+host-suffix, sumvip.com, reject
+host-suffix, sumvip.club, reject
+host-suffix, 888b.com, reject
+host-suffix, 888b.club, reject
+host-suffix, j88.com, reject
+host-suffix, j88.club, reject
+host-suffix, vip66.club, reject
+host-suffix, 68gamebai.com, reject
+host-suffix, king88.com, reject
+host-suffix, sky88.com, reject
+host-suffix, 77win.com, reject
+host-suffix, 77win.club, reject
+host-suffix, 99ok.com, reject
+host-suffix, good88.com, reject
+# host-keyword, ok9, reject     # Disabled: too short, may match book9.com etc.
+# host-keyword, hitclub, reject  # Disabled: may match legitimate domains
+
+# --- 5.3 Keyword chặn cá độ phổ biến ---
+host-keyword, 1xbet, reject
+host-keyword, fun88, reject
+host-keyword, w88vn, reject
+host-keyword, 8xbet, reject
+host-keyword, jun88, reject
+host-keyword, 789bet, reject
+host-keyword, kubet, reject
+# host-keyword, sunwin, reject  # Disabled: may match sunwindows.com etc.
+# host-keyword, go88, reject    # Disabled: may match cargo88.com, lego88.com etc.
+host-keyword, new88, reject
+# host-keyword, hi88, reject    # Disabled: may match sushi88.com, phi88.com etc.
+# host-keyword, sin88, reject   # Disabled: may match resin88.com etc.
+
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 6: AI SERVICES ROUTING (PROXY)                │
+# │  Nguồn: tatarinovms/ShadowRocketSimpleConfig         │
+# └──────────────────────────────────────────────────────┘
+
+# --- 6.1 OpenAI / ChatGPT ---
+# --- 6.2 Anthropic / Claude ---
+# --- 6.3 Google AI ---
+# --- 6.4 Microsoft Copilot ---
+# --- 6.5 Other AI Services ---
+# --- 6.6 New AI Services (2025-2026) ---
+# --- 6.7 AI Services (2026) [SYNC] ---
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 7: BỔ SUNG AD DOMAINS CÒN THIẾU              │
+# │  Nguồn: GMOogway + fmz200/wool_scripts               │
+# └──────────────────────────────────────────────────────┘
+
+# --- 7.1 Bổ sung Ad Networks ---
+host-suffix, ads-twitter.com, reject
+host-suffix, advertising.com, reject
+host-suffix, liadm.com, reject
+# host-suffix, branch.io, reject  # Disabled: breaks deep linking
+# host-suffix, app.link, reject   # Disabled: breaks deep linking
+# host-suffix, app.adjust.com, reject  # Redundant: covered by adjust.com in section 2.1
+# host-suffix, s.adjust.com, reject    # Redundant: covered by adjust.com in section 2.1
+host-suffix, impression.link, reject
+host-suffix, metric.gstatic.com, reject
+# host-suffix, pagead.l.doubleclick.net, reject  # Redundant: covered by doubleclick.net in section 1.1
+# host-suffix, adx.g.doubleclick.net, reject     # Redundant: covered by doubleclick.net in section 1.1
+
+# --- 7.2 Quảng cáo ứng dụng Trung Quốc ---
+host-suffix, cm.bilibili.com, reject
+host-suffix, data.bilibili.com, reject
+host-suffix, zhihu-web-analytics.zhihu.com, reject
+host-suffix, sugar.zhihu.com, reject
+host-suffix, 118.etao.com, reject
+host-suffix, adash.m.taobao.com, reject
+host-suffix, sclick.net, reject
+host-suffix, re.taobao.com, reject
+host-suffix, sdk.m.amap.com, reject
+
+# --- 7.3 Phishing / Malware / Crypto Scam ---
+# host-keyword, phishing, reject  # Disabled: too broad, blocks anti-phishing education sites
+# host-keyword, malware, reject   # Disabled: too broad, blocks anti-malware.org etc.
+host-suffix, coinhive.com, reject
+host-suffix, coin-hive.com, reject
+host-suffix, authedmine.com, reject
+host-suffix, cryptoloot.pro, reject
+host-suffix, crypto-loot.com, reject
+
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 8: CHẶN TELEMETRY & TRACKING HỆ THỐNG         │
+# │  Nguồn: Johnshall/p-w-p                              │
+# └──────────────────────────────────────────────────────┘
+
+# --- 8.1 Microsoft Telemetry ---
+host-suffix, data.microsoft.com, reject-drop
+host-suffix, telemetry.microsoft.com, reject-drop
+
+# --- 8.2 Apple Analytics ---
+host-suffix, metrics.icloud.com, reject-drop
+host-suffix, metrics.mzstatic.com, reject-drop
+host-suffix, supportmetrics.apple.com, reject-drop
+host-suffix, books-analytics-events.apple.com, reject-drop
+host-suffix, xp.apple.com, reject-drop
+host-suffix, idiag.apple.com, reject-drop
+host-suffix, iphonesubmissions.apple.com, reject-drop
+host-suffix, radarsubmissions.apple.com, reject-drop
+
+# --- 8.3 Xiaomi / Huawei / Samsung Tracking ---
+host-suffix, tracking.miui.com, reject-drop
+host-suffix, data.mistat.xiaomi.com, reject-drop
+host-suffix, tracking.rus.miui.com, reject-drop
+host-suffix, logservice.hicloud.com, reject-drop
+host-suffix, metrics.data.hicloud.com, reject-drop
+host-suffix, samsungads.com, reject-drop
+
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 9: GAMING SERVICES ROUTING (PROXY)             │
+# │  Nguồn: tatarinovms/ShadowRocketSimpleConfig          │
+# └──────────────────────────────────────────────────────┘
+
+# --- 9.1 PlayStation Network ---
+# --- 9.2 Xbox / Microsoft Gaming ---
+# --- 9.3 Steam ---
+# --- 9.4 Nintendo ---
+# --- 9.5 Epic Games ---
+# --- 9.6 Riot Games (LOL, Valorant, TFT) ---
+# --- 9.7 EA / Blizzard / Ubisoft ---
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 10: STREAMING SERVICES (PROXY - Geo-unlock)    │
+# └──────────────────────────────────────────────────────┘
+
+# --- 10.1 Netflix ---
+# --- 10.2 Disney+ ---
+# --- 10.3 Amazon Prime Video ---
+# --- 10.4 HBO / Max ---
+# --- 10.5 Other Streaming ---
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 11: SOCIAL MEDIA ROUTING (PROXY)               │
+# └──────────────────────────────────────────────────────┘
+
+# --- 11.1 Telegram ---
+IP-CIDR,91.108.0.0/16,PROXY,no-resolve
+IP-CIDR,149.154.160.0/20,PROXY,no-resolve
+
+# --- 11.2 Discord ---
+# --- 11.3 Reddit ---
+# --- 11.4 Threads / WhatsApp Web ---
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 12: DEVELOPER TOOLS (PROXY)                    │
+# └──────────────────────────────────────────────────────┘
+
+# --- 12.1 GitHub / GitLab ---
+# --- 12.2 Package Registries ---
+# --- 12.3 Developer Communities ---
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 13: TỐI ƯU KẾT NỐI (DIRECT - BỎ QUA VPN)       │
+# └──────────────────────────────────────────────────────┘
+
+# --- 13.1 Apple Services (Bypass for max speed & stability) ---
+host-suffix, mzstatic.com, direct
+host-suffix, icloud.com, direct
+host-suffix, me.com, direct
+host-suffix, apple.com, direct
+
+# --- 13.2 Vietnamese Banking & E-Wallets (Anti-block & Bypass) ---
+host-suffix, momo.vn, direct
+host-suffix, mservice.com.vn, direct
+host-suffix, zalopay.vn, direct
+host-suffix, vnpay.vn, direct
+host-suffix, vietcombank.com.vn, direct
+host-suffix, techcombank.com.vn, direct
+host-suffix, mbbank.com.vn, direct
+host-suffix, tpb.vn, direct
+host-suffix, vpbank.com.vn, direct
+host-suffix, bidv.com.vn, direct
+host-suffix, vtb.vn, direct
+host-suffix, vietinbank.vn, direct
+host-suffix, agribank.com.vn, direct
+host-suffix, acb.com.vn, direct
+host-suffix, vib.com.vn, direct
+host-suffix, sacombank.com.vn, direct
+host-suffix, hdbank.com.vn, direct
+host-suffix, ocb.com.vn, direct
+host-suffix, shb.com.vn, direct
+host-suffix, msb.com.vn, direct
+host-suffix, lpbank.com.vn, direct
+host-suffix, eximbank.com.vn, direct
+host-suffix, namabank.com.vn, direct
+host-suffix, seabank.com.vn, direct
+host-suffix, cake.vn, direct
+host-suffix, vietqr.io, direct
+host-suffix, napas.com.vn, direct
+# --- Banking VN (2026) [SYNC] ---
+host-suffix, timo.vn, direct
+host-suffix, ubank.vn, direct
+host-suffix, scb.com.vn, direct
+host-suffix, abbank.vn, direct
+host-suffix, pvcombank.com.vn, direct
+host-suffix, baovietbank.vn, direct
+host-suffix, kienlongbank.com, direct
+host-suffix, vietabank.com.vn, direct
+host-suffix, bvbank.net.vn, direct
+host-suffix, viettelmoney.vn, direct
+host-suffix, viettelpay.vn, direct
+host-suffix, moca.vn, direct
+host-suffix, shopeepay.vn, direct
+host-suffix, smartpay.vn, direct
+
+# --- 13.3 Popular Vietnamese Apps (Lightning fast local access) ---
+host-suffix, zalo.me, direct
+host-suffix, zaloapp.com, direct
+host-suffix, shopee.vn, direct
+host-suffix, shopeemobile.com, direct
+host-suffix, tiki.vn, direct
+host-suffix, lazada.vn, direct
+host-suffix, grab.com, direct
+host-suffix, be.com.vn, direct
+host-suffix, fpt.vn, direct
+host-suffix, vnexpress.net, direct
+
+# --- 13.4 Vietnam Local Network & GeoIP (Lightning fast local traffic) ---
+host-suffix, vn, direct
+
+# │  Nguồn: GMOogway + fmz200/wool_scripts               │
+# └──────────────────────────────────────────────────────┘
+# --- 7.1 Bổ sung Ad Networks ---
+
+host-suffix, app.adjust.com, reject
+host-suffix, s.adjust.com, reject
+host-suffix, pagead.l.doubleclick.net, reject
+host-suffix, adx.g.doubleclick.net, reject
+# --- 7.2 Quảng cáo ứng dụng Trung Quốc ---
+# --- 7.3 Phishing / Malware / Crypto Scam ---
+# host-keyword, phishing, reject  # Disabled: too broad, blocks anti-phishing education sites (đồng bộ với §7.3 ở trên)
+# host-keyword, malware, reject   # Disabled: too broad, blocks anti-malware.org etc. (đồng bộ với §7.3 ở trên)
+# --- 7.4 Crypto Scam (2026) [SYNC] ---
+host-suffix, coinimp.com, reject
+host-suffix, webminepool.com, reject
+host-suffix, minero.cc, reject
+host-suffix, jsecoin.com, reject
+host-suffix, coinhive-manager.com, reject
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 8: CHẶN TELEMETRY & TRACKING HỆ THỐNG         │
+# │  Nguồn: Johnshall/p-w-p                              │
+# └──────────────────────────────────────────────────────┘
+# --- 8.1 Microsoft Telemetry ---
+# host-suffix, settings-win.data.microsoft.com, reject-drop    # Redundant: covered by data.microsoft.com (8.1)
+# host-suffix, vortex.data.microsoft.com, reject-drop           # Redundant: covered by data.microsoft.com (8.1)
+# host-suffix, watson.telemetry.microsoft.com, reject-drop      # Redundant: covered by telemetry.microsoft.com (8.1)
+host-suffix, events.data.microsoft.com, reject-drop
+# --- 8.2 Apple Analytics & Privacy ---
+host-suffix, idiag.tq.apple.com, reject-drop
+# --- 8.3 Xiaomi / Huawei / Samsung Tracking ---
+# --- 8.4 Telemetry (2026) [SYNC] ---
+host-suffix, samsung-com.112.2o7.net, reject-drop
+host-suffix, nmetrics.samsung.com, reject-drop
+host-suffix, log.tbsapp.qq.com, reject-drop
+host-suffix, oimg.vivo.com.cn, reject-drop
+host-suffix, adsdk.dplaceholder.oppomobile.com, reject-drop
+host-suffix, bdapi.oppomobile.com, reject-drop
+host-suffix, iadsdk.apple.com, reject-drop
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 9: GAMING SERVICES ROUTING (PROXY)             │
+# │  Nguồn: tatarinovms/ShadowRocketSimpleConfig          │
+# └──────────────────────────────────────────────────────┘
+# --- 9.1 PlayStation Network ---
+# --- 9.2 Xbox / Microsoft Gaming ---
+# --- 9.3 Steam ---
+# --- 9.4 Nintendo ---
+# --- 9.5 Epic Games ---
+# ┌──────────────────────────────────────────────────────┐
+# │  PHẦN 10: TỐI ƯU KẾT NỐI (DIRECT - BỎ QUA VPN)       │
+# └──────────────────────────────────────────────────────┘
+
+# --- 10.1 Apple Services (Bypass for max speed & stability) ---
+host-suffix, itunes.apple.com, direct
+
+# --- 10.2 Vietnamese Banking & E-Wallets (Anti-block & Bypass) ---
+
+# --- 10.3 Apple Push Notification (Real-time message delivery) ---
+host-keyword, push.apple.com, direct
+
+# --- 10.4 Vietnam Local Network & GeoIP (Lightning fast local traffic) ---
+ip-cidr, 0.0.0.0/32, reject
+geoip, vn, direct
+
+# YouTube Ad Block
+^https?:\/\/[\w-]+\.googlevideo\.com\/(?!(dclk_video_ads|videoplayback\?)).+&oad url reject-200
+^https?:\/\/(www|s)\.youtube\.com\/api\/stats\/ads url reject-200
+^https?:\/\/(www|s)\.youtube\.com\/(pagead|ptracking) url reject-200
+^https?:\/\/s\.youtube\.com\/api\/stats\/qoe\?adcontext url reject-200
+^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&oad url reject-dict
+
+# RevenueCat ETag & Cache-Bust Header strip (Locket Gold + all RC apps)
+^https?://api\.revenuecat\.com/.+/(receipts$|subscribers(/.*)?/?) url request-header (\r\n)X-RevenueCat-ETag:.+(\r\n) request-header $1
+^https?://api\.revenuecat\.com/.+/(receipts$|subscribers(/.*)?/?) url request-header (\r\n)If-None-Match:.+(\r\n) request-header $1
+^https?://api\.revenuecat\.com/.+/(receipts$|subscribers(/.*)?/?) url request-header (\r\n)If-Modified-Since:.+(\r\n) request-header $1
+^https?://api\.rc-backup\.com/.+/(receipts$|subscribers(/.*)?/?) url request-header (\r\n)X-RevenueCat-ETag:.+(\r\n) request-header $1
+^https?://api\.rc-backup\.com/.+/(receipts$|subscribers(/.*)?/?) url request-header (\r\n)If-None-Match:.+(\r\n) request-header $1
+^https?://api\.rc-backup\.com/.+/(receipts$|subscribers(/.*)?/?) url request-header (\r\n)If-Modified-Since:.+(\r\n) request-header $1
+
+# 📦 Sub-Store
+^https?:\/\/sub\.store\/((download)|api\/(preview|sync|(utils\/node-info))) url script-request-body https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-1.min.js
+^https?:\/\/sub\.store url script-request-body https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-0.min.js
+
+# 📺 YouTube Premium - K4Z3X0R
+^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/youtube.response.js
+
+# 🎵 Spotify Premium (app2smile)
+^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(artistview\/v1\/artist|album-entity-view\/v2\/album)\/ url script-request-header https://locketgoldletuan.click/cdn/nnat/js/spotify-json.js
+^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)$ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/spotify-proto.js
+^https?:\/\/(api\.spotify\.com\/v1\/me|.*spclient.*\.spotify\.com(:443)?\/(identity\/v3\/me|device-capabilities\/v1\/capabilities|user-attributes\/v\d+\/attributes|melody\/v1\/check_license)) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/spotify.js?v=3.2.6
+
+# === SPOTIFY PREMIUM CACHE-BUST (xoá request validator để server trả 200, không 304) ===
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(user-customization-service\/v1\/customize|bootstrap\/v1\/bootstrap) url request-header (\r\n)If-None-Match:.+(\r\n) request-header $1
+^https?:\/\/api\.spotify\.com\/v1\/me url request-header (\r\n)If-None-Match:.+(\r\n) request-header $1
+^https?:\/\/api\.spotify\.com\/v1\/me url request-header (\r\n)If-Modified-Since:.+(\r\n) request-header $1
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(identity\/v3\/me|device-capabilities\/v1\/capabilities|user-attributes\/v\d+\/attributes) url request-header (\r\n)If-None-Match:.+(\r\n) request-header $1
+^https?:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(identity\/v3\/me|device-capabilities\/v1\/capabilities|user-attributes\/v\d+\/attributes) url request-header (\r\n)If-Modified-Since:.+(\r\n) request-header $1
+
+# === ITUNES REMOVE CACHE HEADERS ===
+^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$ url request-header (\r\n)If-None-Match:.+(\r\n) request-header $1
+^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$ url request-header (\r\n)If-Modified-Since:.+(\r\n) request-header $1
+
+# 🔐 RevenueCat Multi-App (Locket Gold)
+^https:\/\/api\.revenuecat\.com\/.*\/(receipts$|subscribers\/[^/]+$) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6
+^https:\/\/api\.rc-backup\.com\/.*\/(receipts$|subscribers\/[^/]+$) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js?v=3.2.6
+
+# 💛 Locket Gold 45s Video
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/.* url script-request-header https://locketgoldletuan.click/cdn/nnat/js/Locket_30s.js?v=3.2.6
+^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/.* url script-response-body https://locketgoldletuan.click/cdn/nnat/js/Locket_30s.js?v=3.2.6
+
+# 🎧 SoundCloud Go+ (K4Z3X0R)
+^https?:\/\/api-mobile\.soundcloud\.com\/configuration\/ios url script-response-body https://locketgoldletuan.click/cdn/nnat/js/soundcloud.js
+
+# 🎨 PicsArt Gold
+^https:\/\/api\.picsart\.com\/gw-v2\/shop\/subscription\/apple\/purchases url script-response-body https://locketgoldletuan.click/cdn/nnat/js/PicsArt.js
+^https:\/\/api\.picsart\.com\/gw-v2\/cloud-storage\/v1\/me\/storages url script-response-body https://locketgoldletuan.click/cdn/nnat/js/PicsArt.js
+^https?:\/\/api\.(picsart|meiease)\.c(n|om)\/users\/show\/me\.json url script-response-body https://locketgoldletuan.click/cdn/nnat/js/PicsArt.js
+
+# 🎨 Lightroom (yfamilys)
+^https:\/\/photos\.adobe\.io\/v2\/accounts url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 🎨 Photoshop Express
+^https:\/\/lcs-mobile-cops\.adobe\.io\/mobile_profile url script-response-body https://locketgoldletuan.click/cdn/nnat/js/photoshop.js
+
+# 🎬 Emby Premiere
+^https?:\/\/mb3admin\.com\/admin\/service\/registration\/validateDevice url script-response-body https://locketgoldletuan.click/cdn/nnat/js/emby.js
+
+# 🎬 Rophim VIP & T-Coin Unlimited (bypass-webfilm)
+^https?:\/\/.*rophim.*?\/(baseapi\/api\/v1\/(tcoin\/me|user|vip)|api\/auth\/session) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/rophim.js
+
+# 🎬 Cinema Webfilm Mobile Bypass & Anti-StreamGuard (bypass-webfilm)
+^https?:\/\/.*(rophim|phimmoi|xoiphim|subnhanh|dongphim|motphim).*?\/.* url script-response-body https://locketgoldletuan.click/cdn/nnat/js/webfilm_inject.js
+
+# 🎬 KineMaster Pro
+^https:\/\/api-account\.kinemasters\.com\/v\d\/user\/subscribe$ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/Kinemaster.js
+
+# 🎵 Djay Pro
+^https:\/\/app\.algoriddim\.com\/api\/v1\/validate-receipt url script-response-body https://locketgoldletuan.click/cdn/nnat/js/djay.js
+
+# 🧘 Calm (K4Z3X0R)
+^https?:\/\/api\.calm\.com\/(me|device|ios\/receipt) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/calm.js
+
+# 📚 Busuu
+^https:\/\/api\.busuu\.com\/users\/me url script-response-body https://locketgoldletuan.click/cdn/nnat/js/busuu.js
+
+# 🦉 Duolingo
+^https?:\/\/(api|ios-api-cdn)\.duolingo\.com\/(2017-06-30\/users\/|users\/) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/duolingo.js
+
+# 🎓 ELSA Speak VIP
+^https?:\/\/pool\.elsanow\.io\/(user\/api\/v\d\/purchase|entitlement\/api\/v\d\/user\/entitlements) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/elsa.js
+
+# 🛡️ AdGuard Safari Pro
+^https?:\/\/mobile-api\.adguard\.org\/api\/.+\/ios_validate_receipt\/ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/adguard.js
+
+# ✍️ Grammarly Premium
+^https?:\/\/.*\.grammarly\.com\/(api\/v\d\/subscription|v\d\/user\/oranonymous) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/grammarly.js
+
+# 🍰 Cake
+^https?:\/\/api\.mycake\.me\/v\d+\/users\/me url script-response-body https://locketgoldletuan.click/cdn/nnat/js/cake.js
+
+# 📑 Quizlet
+^https?:\/\/quizlet\.com\/webapi\/3\.4\/users\/ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/quizlet.js
+
+# 🧘 Headspace
+^https:\/\/api\.prod\.headspace\.com\/.*\/user-subscriptions url script-response-body https://locketgoldletuan.click/cdn/nnat/js/headspace.js
+
+# 🎬 AlightMotion Pro
+^https:\/\/us-central1-alight-creative\.cloudfunctions\.net\/getAccountStatusAndLicenses url script-response-body https://locketgoldletuan.click/cdn/nnat/js/AlightMotion.js
+
+# 💄 Wink Forever VIP
+^https?:\/\/api-sub\.meitu\.com\/.*vip url script-response-body https://locketgoldletuan.click/cdn/nnat/js/Wink.js
+
+# 📞 Truecaller Premium
+^https:\/\/premium-(.+)\.truecaller\.com\/v\d\/(subscriptions|products\/apple) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/TrueCaller.js
+
+# 📄 CamScanner Premium
+^https:\/\/(api|api-cs.*)\.intsig\.net\/(purchase\/cs\/query_prop|queryProperty|getPrivilegeItem) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/camScanner.js
+
+# 💄 BeautyPlus Premium
+^https:\/\/(api\.mr\.pixocial\.com\/v1\/manual_unlock|newbeee-api\.beautyplus\.com\/api\/v1\/asset\/balance) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/BeautyPlus.js
+
+# 📸 VSCO X
+^https:\/\/vsco\.co\/api\/subscriptions\/2\.1\/user-subscriptions url script-response-body https://locketgoldletuan.click/cdn/nnat/js/VSCO.js
+
+# ❄️ Snow / Epik
+^https?:\/\/user-snow-api\.snow\.me\/v\d\/purchase\/subscription\/subscriber\/status url script-response-body https://locketgoldletuan.click/cdn/nnat/js/Snow.js
+
+# 📷 B612 Kaji VIP (yfamilys)
+^https?:\/\/user-kaji-api\.b612kaji\.com\/v\d\/purchase\/subscription\/subscriber\/status url script-response-body https://locketgoldletuan.click/cdn/nnat/js/Snow.js
+
+# 🎨 Meitu XiuXiu
+^https?:\/\/(h5|api)\.xiuxiu\.meitu\.com\/v\d\/(h\d\/vip|vip|user)\/ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/meitu.js
+
+# 🎬 Funimate Pro
+^https:\/\/api\.funimate\.com\/users\/me url script-response-body https://locketgoldletuan.click/cdn/nnat/js/funimate.js
+
+# 🍎 iTunes Premium (250+ Apps)
+^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/iTunes.js
+
+# 📝 WPS Office (K4Z3X0R)
+^https?:\/\/.*?account\.wps\.(com|cn)(:\d+)?\/api\/users\/\w+\/overview$ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/wps.js
+
+# 🎨 Darkroom Pro (K4Z3X0R)
+^https:\/\/v1\.darkroom\.co\/v1\/receipts\/apple url script-response-body https://locketgoldletuan.click/cdn/nnat/js/darkroom.js
+
+# 📷 OldRoll Camera VIP (K4Z3X0R)
+^https?:\/\/com\.zijayrate\.analogcam\/vipforever10 url script-response-body https://locketgoldletuan.click/cdn/nnat/js/oldroll.js
+
+# 🧠 Xmind
+^https?:\/\/www\.xmind\.(cn|net|app)\/_res\/devices url script-response-body https://locketgoldletuan.click/cdn/nnat/js/xmind.js
+
+# 🔔 Alarmy Premium
+^https:\/\/ars\.alar\.my\/api\/v2\/user\/sync url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# ✍️ Grammarly Premium (yfamilys)
+^https?:\/\/subscription\.grammarly\.com\/api\/v1\/subscription$ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/grammarly.js
+
+# 📒 Notability Plus (yfamilys)
+^https:\/\/notability\.com\/subscriptions url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 🧮 Photomath Plus (yfamilys)
+^https?:\/\/lapi\.photomath\.net\/v4\/me url script-response-body https://locketgoldletuan.click/cdn/nnat/js/photomath.js
+
+# 📄 Smallpdf Pro (yfamilys)
+^https?:\/\/pro\.smallpdf\.com\/pro\/account url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 🧠 Peak Pro (yfamilys)
+^https:\/\/billing\.peakcloud\.org\/billing\/2\/user\/me url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 🎨 Polarr Pro (yfamilys)
+^https:\/\/api\.polaxiong\.com\/v1\/payments\/appleiap\/receipts\/confirmation url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 🏃 MyFitnessPal Premium (yfamilys)
+^https?:\/\/premium-api\.myfitnesspal\.com\/v3\/subscriptions\/MFP\/ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 🎼 Musixmatch Premium (yfamilys)
+^https?:\/\/apic\.musixmatch\.com\/ws\/1\.1\/config\.get url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 📷 Fimo Camera (K4Z3X0R)
+^https:\/\/server\.yoyiapp\.com\/fimo-user\/user$ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/fimo.js
+
+# 📷 Varlens Premium (yfamilys)
+^https:\/\/mid\.zineapi\.com\/@varlens\/api\/user\/info\/ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 🎵 Boom Equalizer (yfamilys)
+^https:\/\/apimboom2\.globaldelight\.net\/itunesreceipt_v2\.php$ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📅 Fantastical Premium (yfamilys)
+^https:\/\/api\.flexibits\.com\/(v1\/auth\/device|v1\/account\/details) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📝 Craft Premium (yfamilys)
+^https:\/\/api\.craft\.do\/auth\/v2\/profile url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📓 Day One Premium (yfamilys)
+^https?:\/\/dayone\.app\/api\/v2\/users\/(receipt|account-status) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 💬 Nicegram Premium (yfamilys)
+^https?:\/\/restore-access\.indream\.app\/restoreAccess\?id=\w+$ url script-request-header https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📄 iLovePDF Premium (yfamilys)
+^https?:\/\/service\.ilovepdf\.com\/v1\/user url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 🌐 Mondly Premium (yfamilys)
+^https:\/\/api\.mondlylanguages\.com\/v3\/ios\/user\/sync url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 🌐 Memrise Premium (yfamilys)
+^https:\/\/api\.memrise\.com\/v1\.18 url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 🌐 Aloha Browser (yfamilys)
+^https?:\/\/api\.alohaprofile\.com\/v1\/profile_info url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 🧘 Daily Yoga (yfamilys)
+^https?:\/\/pre\.dailyyoga\.com\/h2oapi\/user\/getUserDetail url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 🌤 AccuWeather (yfamilys)
+^https?:\/\/app-subscription-proxy\.accuweather\.com\/subscriptions\/v1\/apple\/validate url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 😴 Endel (yfamilys)
+^https:\/\/api-production\.endel\.io\/v4\/call url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📝 Flomo (yfamilys)
+^https:\/\/flomoapp\.com\/api\/v1\/user\/me url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# ✍ Drafts Pro (yfamilys)
+^https:\/\/backend\.getdrafts\.com\/api\/v1\/verification\/verify_receipt url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 💪 Keep Fitness (yfamilys)
+^https:\/\/api\.gotokeep\.com url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 🎨 Color Widgets → Đã gộp vào revenuecat_multi.js (generic fallback). Gỡ script riêng để tránh xung đột hostname với Locket Gold.
+# === iTRANSLATE PRO (dịch thuật) - 89996462 ===
+^https:\/\/ssl-api\.itranslateapp\.com\/accounts\/v\d\/subscriptions\/verify\/ios url script-request-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# === LINGVIST HỌC NGOẠI NGỮ - 89996462 ===
+^https:\/\/payment-api\.lingvist\.com\/.+\/user\/services url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# === BENDING SPOONS BUNDLE (Splice, Remini, FilmicPro, Focos, 30DayFitness...) - 89996462 ===
+^https?:\/\/.*\.oracle\.bendingspoonsapps\.com\/v\d\/(users\/.+|purchases\/verify) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+
+# 🎬 InVideo Premium
+^https?:\/\/payments\.invideo\.io\/(verify_purchase|subscription) url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📄 Adobe Scan (loại trừ /mobile_profile để tránh đụng Photoshop Express)
+^https?:\/\/lcs-mobile-cops\.adobe\.io\/(?!mobile_profile).+ url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📺 Bilibili
+^https?:\/\/app\.bilibili\.com\/x\/v2\/account\/myinfo url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📅 Agenda Premium
+^https:\/\/accounts\.agenda\.com\/users\/.*\/license url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📕 PDF Expert - Readdle (host riêng)
+^https:\/\/license\.pdfexpert\.com\/api\/2\.0\/pdfexpert6\/subscription\/refresh url script-request-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📁 Documents by Readdle
+^https:\/\/license\.pdfexpert\.com\/api\/2\.0\/documents\/subscription\/refresh url script-request-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js
+# 📆 Sorted Calendar/Planner
+^https:\/\/api\.sortedapp\.com\/receipts\/verify url script-response-body https://locketgoldletuan.click/cdn/nnat/js/revenuecat_multi.js

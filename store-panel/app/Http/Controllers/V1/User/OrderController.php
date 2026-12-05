@@ -117,6 +117,16 @@ class OrderController extends Controller
 
         $plan = $planService->plan;
         $user = User::find($request->user['id']);
+        $reqLocketUser = ltrim(trim((string)$request->input('locket_username', '')), '@');
+        if ($reqLocketUser !== '' && !preg_match('/^[a-zA-Z0-9._-]{2,64}$/', $reqLocketUser)) {
+            abort(422, 'Username Locket chỉ được chứa chữ, số, dấu chấm, gạch dưới hoặc gạch ngang (2-64 ký tự).');
+        }
+        if ($user && !empty($user->locket_username)) {
+            if ($reqLocketUser !== '' && strtolower($reqLocketUser) !== strtolower((string)$user->locket_username)) {
+                abort(422, 'Tài khoản đã khóa cố định @' . $user->locket_username . '; không thể đổi username khi mua thêm gói.');
+            }
+            $reqLocketUser = (string)$user->locket_username;
+        }
         $subscriptionService = new SubscriptionService();
         $requestedSubscriptionId = $request->input('subscription_id');
         $subscription = $requestedSubscriptionId

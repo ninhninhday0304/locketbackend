@@ -97,38 +97,38 @@ type PartnerAPIKey struct {
 
 // CTV2OrderRecord represents a downstream CTV2 transfer order awaiting verification.
 type CTV2OrderRecord struct {
-	BillCode   string `json:"bill_code"`
-	CTVName    string `json:"ctv_name"`
-	Customer   string `json:"customer"`
-	PlanName   string `json:"plan_name"`
-	AmountVND  int64  `json:"amount_vnd"`
-	Status     string `json:"status"` // pending | paid | unpaid
-	CreatedAt  string `json:"created_at"`
-	UpdatedAt  string `json:"updated_at"`
+	BillCode  string `json:"bill_code"`
+	CTVName   string `json:"ctv_name"`
+	Customer  string `json:"customer"`
+	PlanName  string `json:"plan_name"`
+	AmountVND int64  `json:"amount_vnd"`
+	Status    string `json:"status"` // pending | paid | unpaid
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
 }
 
 // GlobalLocketSettings holds all JayTeam-style Locket Feature Flags + VN App toggles (Web Mẹ).
 type GlobalLocketSettings struct {
-	GoldBadgeEnabled    bool               `json:"gold_badge_enabled"`
-	BadgeType           string             `json:"badge_type"`
-	BadgeLabel          string             `json:"badge_label"`
-	BadgeOwner          string             `json:"badge_owner"`
-	AICameraEnabled     bool               `json:"ai_camera_enabled"`
-	AIDailyQuota        int                `json:"ai_daily_quota"`
-	AIModel             string             `json:"ai_model"`
-	PhotoboothEnabled   bool               `json:"photobooth_enabled"`
-	Video60sEnabled     bool               `json:"video_60s_enabled"`
-	LongCaptionsEnabled bool               `json:"long_captions_enabled"`
-	UnlimitedFriends    bool               `json:"unlimited_friends"`
-	StreakRecovery      bool               `json:"streak_recovery"`
-	RemoveAds           bool               `json:"remove_ads"`
-	DazzCamEnabled      bool               `json:"dazz_cam_enabled"`
-	RVMapEnabled        bool               `json:"rv_map_enabled"`
-	TagMentionEnabled   bool               `json:"tag_mention_enabled"`
-	CustomWidgetFrames  bool               `json:"custom_widget_frames"`
-	WidgetFrameEnabled  bool               `json:"widget_frame_enabled"`
-	WidgetFrameID       string             `json:"widget_frame_id"`
-	WidgetFrameSize     int                `json:"widget_frame_size"`
+	GoldBadgeEnabled    bool                    `json:"gold_badge_enabled"`
+	BadgeType           string                  `json:"badge_type"`
+	BadgeLabel          string                  `json:"badge_label"`
+	BadgeOwner          string                  `json:"badge_owner"`
+	AICameraEnabled     bool                    `json:"ai_camera_enabled"`
+	AIDailyQuota        int                     `json:"ai_daily_quota"`
+	AIModel             string                  `json:"ai_model"`
+	PhotoboothEnabled   bool                    `json:"photobooth_enabled"`
+	Video60sEnabled     bool                    `json:"video_60s_enabled"`
+	LongCaptionsEnabled bool                    `json:"long_captions_enabled"`
+	UnlimitedFriends    bool                    `json:"unlimited_friends"`
+	StreakRecovery      bool                    `json:"streak_recovery"`
+	RemoveAds           bool                    `json:"remove_ads"`
+	DazzCamEnabled      bool                    `json:"dazz_cam_enabled"`
+	RVMapEnabled        bool                    `json:"rv_map_enabled"`
+	TagMentionEnabled   bool                    `json:"tag_mention_enabled"`
+	CustomWidgetFrames  bool                    `json:"custom_widget_frames"`
+	WidgetFrameEnabled  bool                    `json:"widget_frame_enabled"`
+	WidgetFrameID       string                  `json:"widget_frame_id"`
+	WidgetFrameSize     int                     `json:"widget_frame_size"`
 	QuickCaption        QuickCaptionConfig      `json:"quick_caption"`
 	PopupWelcome        PopupWelcomeConfig      `json:"popup_welcome"`
 	CKey                CKeyConfig              `json:"ckey_config"`
@@ -142,31 +142,31 @@ type GlobalLocketSettings struct {
 
 // CTVTenantConfig represents a child reseller site (Web Con / CTV) overriding branding & Locket flags.
 type CTVTenantConfig struct {
-	TenantID         string `json:"tenant_id"`
-	Name             string `json:"name"`
-	Domain           string `json:"domain"`
-	APIKey           string `json:"api_key"`
-	Active           bool   `json:"active"`
-	MaxUsers         int    `json:"max_users"`
-	BadgeLabel       string `json:"badge_label"`
-	BadgeOwner       string `json:"badge_owner"`
-	WidgetFrameID    string `json:"widget_frame_id"`
-	PopupTitle       string `json:"popup_title"`
-	PopupBody        string `json:"popup_body"`
-	PopupBannerURL   string `json:"popup_banner_url"`
-	QuickCaptionText string `json:"quick_caption_text"`
-	AICameraEnabled  *bool  `json:"ai_camera_enabled,omitempty"`
-	DazzCamEnabled   *bool  `json:"dazz_cam_enabled,omitempty"`
-	RVMapEnabled     *bool  `json:"rv_map_enabled,omitempty"`
-	TagMentionEnabled *bool `json:"tag_mention_enabled,omitempty"`
-	AIDailyQuota     int    `json:"ai_daily_quota"`
-	CKeyEnabled      *bool  `json:"ckey_enabled,omitempty"`
-	CKeyAPIKey       string `json:"ckey_api_key,omitempty"`
-	CKeyResetMode    string `json:"ckey_reset_mode,omitempty"` // daily_00 | total
-	CKeyTotalShots   int    `json:"ckey_total_shots"`
-	CKeyTodayShots   int    `json:"ckey_today_shots"`
-	GateMode         string `json:"gate_mode,omitempty"`
-	UpdatedAt        string `json:"updated_at"`
+	TenantID          string `json:"tenant_id"`
+	Name              string `json:"name"`
+	Domain            string `json:"domain"`
+	APIKey            string `json:"api_key"`
+	Active            bool   `json:"active"`
+	MaxUsers          int    `json:"max_users"`
+	BadgeLabel        string `json:"badge_label"`
+	BadgeOwner        string `json:"badge_owner"`
+	WidgetFrameID     string `json:"widget_frame_id"`
+	PopupTitle        string `json:"popup_title"`
+	PopupBody         string `json:"popup_body"`
+	PopupBannerURL    string `json:"popup_banner_url"`
+	QuickCaptionText  string `json:"quick_caption_text"`
+	AICameraEnabled   *bool  `json:"ai_camera_enabled,omitempty"`
+	DazzCamEnabled    *bool  `json:"dazz_cam_enabled,omitempty"`
+	RVMapEnabled      *bool  `json:"rv_map_enabled,omitempty"`
+	TagMentionEnabled *bool  `json:"tag_mention_enabled,omitempty"`
+	AIDailyQuota      int    `json:"ai_daily_quota"`
+	CKeyEnabled       *bool  `json:"ckey_enabled,omitempty"`
+	CKeyAPIKey        string `json:"ckey_api_key,omitempty"`
+	CKeyResetMode     string `json:"ckey_reset_mode,omitempty"` // daily_00 | total
+	CKeyTotalShots    int    `json:"ckey_total_shots"`
+	CKeyTodayShots    int    `json:"ckey_today_shots"`
+	GateMode          string `json:"gate_mode,omitempty"`
+	UpdatedAt         string `json:"updated_at"`
 }
 
 // SettingsPayload is persisted atomically on disk for Web Mẹ & Web Con management.
@@ -221,9 +221,9 @@ func DefaultLocketSettings() SettingsPayload {
 				Icon:      "✨",
 			},
 			PopupWelcome: PopupWelcomeConfig{
-				Enabled:   true,
-				Title:     "LocketVPS Gold 💛",
-				Body:      "Kích hoạt Locket Gold, AI Filter, Photobooth, Khung Widget 2048px & App VIP thành công.",
+				Enabled:        true,
+				Title:          "LocketVPS Gold 💛",
+				Body:           "Kích hoạt Locket Gold, AI Filter, Photobooth, Khung Widget 2048px & App VIP thành công.",
 				BannerURL:      "https://raw.githubusercontent.com/ninhninhday0304/locketbackend/main/assets/welcome_banner_wide.jpg",
 				TagPill:        "LOCKET VIP SHOP",
 				Subtitle:       "Cấu hình đã sẵn sàng",
@@ -250,6 +250,7 @@ func DefaultLocketSettings() SettingsPayload {
 				"picsart":      true,
 				"lightroom":    true,
 				"soundcloud":   true,
+				"duolingo":     true,
 				"truecaller":   true,
 				"camscanner":   true,
 				"alightmotion": true,
@@ -277,7 +278,15 @@ func NewLocketSettingsStore(filePath string) *LocketSettingsStore {
 		data:     DefaultLocketSettings(),
 	}
 	if raw, err := os.ReadFile(filePath); err == nil && len(raw) > 0 {
-		var parsed SettingsPayload
+		// Older settings files can omit these switches. JSON still overrides
+		// the defaults when an administrator has explicitly switched one off.
+		defaults := store.data.Global
+		parsed := SettingsPayload{Global: GlobalLocketSettings{
+			AICameraEnabled:   defaults.AICameraEnabled,
+			DazzCamEnabled:    defaults.DazzCamEnabled,
+			RVMapEnabled:      defaults.RVMapEnabled,
+			TagMentionEnabled: defaults.TagMentionEnabled,
+		}}
 		if json.Unmarshal(raw, &parsed) == nil {
 			if parsed.Tenants == nil {
 				parsed.Tenants = map[string]CTVTenantConfig{}
@@ -304,7 +313,13 @@ func NewLocketSettingsStore(filePath string) *LocketSettingsStore {
 				parsed.Global.DisabledAIPrompts = map[string]bool{}
 			}
 			if parsed.Global.EnabledVNApps == nil {
-				parsed.Global.EnabledVNApps = DefaultLocketSettings().Global.EnabledVNApps
+				parsed.Global.EnabledVNApps = defaults.EnabledVNApps
+			} else {
+				for k, v := range defaults.EnabledVNApps {
+					if _, exists := parsed.Global.EnabledVNApps[k]; !exists {
+						parsed.Global.EnabledVNApps[k] = v
+					}
+				}
 			}
 			store.data = parsed
 		}

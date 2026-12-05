@@ -1,0 +1,1586 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Tùy Chỉnh Locket Gold — Widget, Caption Động, Photobooth, Logo &amp; 15/15 UI</title>
+<style>
+:root{
+  --bg:#09090b;--bg2:#111116;--card:#17171f;--card2:#121219;--line:#272734;
+  --txt:#fafafa;--mut:#a1a1aa;--gold:#f59e0b;--gold2:#fbbf24;
+  --ok:#10b981;--rose:#f43f5e;--blue:#38bdf8;
+  --shadow:0 14px 36px rgba(0,0,0,.45);
+}
+html[data-theme="light"]{
+  --bg:#fffdf6;--bg2:#fef7e5;--card:#ffffff;--card2:#fbf8ef;--line:#e7dfc8;
+  --txt:#18181b;--mut:#64748b;--gold:#d97706;--gold2:#f59e0b;
+  --shadow:0 12px 30px rgba(15,23,42,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(960px 460px at 50% -10%,rgba(245,158,11,.15),transparent 65%),var(--bg);color:var(--txt);font:14.5px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;transition:background .25s,color .25s}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+.top-nav{position:sticky;top:0;z-index:45;backdrop-filter:blur(16px);background:rgba(9,9,11,.86);border-bottom:1px solid var(--line)}
+html[data-theme="light"] .top-nav{background:rgba(255,253,246,.88)}
+.nav-in{max-width:1320px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap}
+.brand{display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;letter-spacing:-.2px;white-space:nowrap}
+.brand-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.28);flex:0 0 30px;background:linear-gradient(135deg,#FFB800,#F59E0B)}
+.tabs{display:flex;gap:3px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{padding:6px 8px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;font-weight:600;font-size:12px;white-space:nowrap;transition:.15s}
+@media(max-width:1080px){.nav-in{flex-wrap:wrap}.tabs{flex-wrap:wrap}}
+.tab-btn:hover{color:var(--txt);background:rgba(128,128,128,.08)}
+.tab-btn.active{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:var(--gold2)}
+html[data-theme="light"] .tab-btn.active{color:#b45309}
+.wrap{max-width:1240px;margin:0 auto;padding:16px 16px 120px}
+.acct-bar{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;box-shadow:var(--shadow)}
+.acct-left{display:flex;align-items:center;gap:12px;flex:1;min-width:260px}
+.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--card2);border:2px solid var(--gold);display:none}
+.avatar.show{display:block}
+.inp{background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:11px;padding:9px 12px;outline:none;width:100%}
+.inp:focus{border-color:var(--gold)}
+.btn{border:none;border-radius:11px;padding:9px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s;white-space:nowrap;font-size:13.5px}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:9px}
+.btn-gold{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#181204}
+.btn-gold:hover{filter:brightness(1.06)}
+.btn-sec{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.btn-sec:hover{border-color:var(--gold)}
+.btn-ok{background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.45);color:#10b981}
+.btn-rose{background:rgba(244,63,94,.14);border:1px solid rgba(244,63,94,.4);color:#f43f5e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.grid-2{display:grid;grid-template-columns:1.32fr .98fr;gap:18px;align-items:start}
+@media(max-width:920px){.grid-2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 6px;font-size:18px}
+.card h3{margin:0 0 6px;font-size:15.5px}
+.mut{color:var(--mut);font-size:13px}
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.pill{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--mut);cursor:pointer;font-size:12.5px;font-weight:600;transition:.15s}
+.pill:hover{border-color:var(--gold)}
+.pill.active{background:var(--gold);border-color:var(--gold);color:#181204}
+.items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;max-height:540px;overflow:auto;padding-right:4px}
+.f-card{position:relative;background:var(--card2);border:2px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;text-align:center;transition:.15s}
+.f-card:hover{border-color:var(--gold)}
+.f-card.active{border-color:var(--gold);background:rgba(245,158,11,.1)}
+.f-thumb{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px;background:repeating-conic-gradient(#1f1f27 0% 25%,#14141b 0% 50%) 50%/14px 14px}
+html[data-theme="light"] .f-thumb{background:repeating-conic-gradient(#f1ede1 0% 25%,#faf7ee 0% 50%) 50%/14px 14px}
+.f-name{margin-top:6px;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-star{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.65);color:#fff;font-size:12px;display:grid;place-items:center;cursor:pointer}
+.pb-star.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.phone-shell{width:266px;margin:8px auto 10px;padding:12px;border-radius:34px;border:2.5px solid #2e2e3d;background:linear-gradient(160deg,#1e293b,#090d16);color:#fff;box-shadow:0 20px 44px rgba(0,0,0,.45);transition:.25s}
+.widget-box{position:relative;width:100%;aspect-ratio:1/1;border-radius:24px;overflow:hidden;background:#000;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.widget-photo{width:100%;height:100%;object-fit:cover;display:block}
+.widget-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2}
+.cam-slots{position:absolute;inset:0;display:grid;gap:4px;width:100%;height:100%}
+.cam-slots.s1{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.cam-slots.s2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+.cam-slots.s3{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.cam-slots.s3 img:first-child{grid-row:span 2}
+.cam-slots.s4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.cam-slots img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;display:block}
+.toggle-list{display:grid;gap:9px;margin-top:12px}
+.t-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.t-title{font-weight:700;font-size:13.5px}
+.t-sub{font-size:12px;color:var(--mut)}
+.switch{position:relative;width:46px;height:26px;flex:0 0 46px;appearance:none;background:#2a2a38;border-radius:999px;cursor:pointer;transition:.2s;outline:none}
+.switch:checked{background:var(--gold)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch:checked::after{transform:translateX(20px)}
+.cap-pill{position:relative;display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;font-weight:700;font-size:14.5px;box-shadow:0 8px 20px rgba(0,0,0,.35);overflow:hidden;max-width:100%}
+.cap-pill img.cap-bg-gif{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;pointer-events:none}
+.cap-pill .cap-ico-img{width:20px;height:20px;border-radius:5px;object-fit:cover;position:relative;z-index:1}
+.cap-pill span,.cap-pill svg{position:relative;z-index:1}
+.cap-item{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:var(--card2);border:1px solid var(--line);border-radius:13px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(245,158,11,.18);color:var(--gold2)}
+html[data-theme="light"] .badge{color:#b45309}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.74);display:none;place-items:center;z-index:85;padding:14px}
+.modal-bg.open{display:grid}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:20px;max-width:600px;width:100%;padding:20px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.sf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;max-height:175px;overflow:auto;padding:4px}
+.sf-btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font-size:10.5px;color:var(--mut)}
+.sf-btn.active{border-color:var(--gold);background:rgba(245,158,11,.14);color:var(--txt)}
+.grad-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+.gp-btn{border:2px solid transparent;border-radius:10px;padding:7px 8px;font-size:11px;font-weight:700;cursor:pointer;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.gp-btn.active{border-color:var(--txt);box-shadow:0 0 0 2px var(--gold)}
+.anim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;max-height:220px;overflow:auto}
+.anim-card{border:2px solid var(--line);border-radius:11px;overflow:hidden;cursor:pointer;background:#0d0d13;text-align:center}
+.anim-card.active{border-color:var(--gold)}
+.anim-card img{width:100%;height:48px;object-fit:cover;display:block}
+.anim-card div{padding:4px;font-size:10.5px;color:#e4e4e7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:9px;max-height:430px;overflow:auto}
+.logo-tile{background:var(--card2);border:2px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;text-align:center}
+.logo-tile.active{border-color:var(--gold);background:rgba(245,158,11,.1)}
+.logo-sq{width:54px;height:54px;border-radius:14px;margin:0 auto;display:grid;place-items:center;position:relative;box-shadow:0 6px 14px rgba(0,0,0,.28)}
+.theme-dots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.t-dot{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;transition:.15s}
+.t-dot.active{transform:scale(1.18);border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+.dropzone{border:2px dashed var(--line);border-radius:16px;padding:24px;text-align:center;cursor:pointer;background:var(--card2);transition:.15s}
+.dropzone:hover{border-color:var(--gold)}
+.faq-item{border:1px solid var(--line);border-radius:12px;background:var(--card2);margin-top:8px;overflow:hidden}
+.faq-q{width:100%;background:none;border:none;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:700;text-align:left;cursor:pointer}
+.faq-a{display:none;padding:0 14px 12px;font-size:13px;color:var(--mut)}
+.faq-item.open .faq-a{display:block}
+.faq-ico::before{content:"+"}
+.faq-item.open .faq-ico::before{content:"−"}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#18181f;border:1px solid var(--gold);color:#fff;padding:10px 18px;border-radius:12px;z-index:99;display:none;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.toast.show{display:block}
+.fab-zalo{position:fixed;right:12px;bottom:12px;z-index:50;background:#0068ff;color:#fff;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;box-shadow:0 8px 18px rgba(0,104,255,.35)}
+.fab-bot{position:fixed;left:12px;bottom:12px;z-index:50;background:var(--card);border:1.5px solid var(--gold);color:var(--gold2);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
+.bot-drawer{position:fixed;left:16px;bottom:70px;z-index:60;width:min(380px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 54px rgba(0,0,0,.6);display:none;flex-direction:column;max-height:72vh}
+.bot-drawer.open{display:flex}
+.bot-msgs{padding:12px;overflow:auto;display:grid;gap:8px;max-height:300px}
+.bot-msg{padding:9px 12px;border-radius:12px;font-size:12.5px;background:var(--card2);border:1px solid var(--line)}
+.bot-msg.user{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);justify-self:end}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header class="top-nav">
+  <div class="nav-in">
+    <a href="/" class="brand">
+      <span class="brand-ico" id="nav-brand-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#7C4A00"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </span>
+      <span>LocketGold Studio</span>
+    </a>
+    <nav class="tabs" id="nav-tabs">
+      <button class="tab-btn" data-tab="frames">🖼️ Khung Widget</button>
+      <button class="tab-btn" data-tab="captions">💬 Caption &amp; AI</button>
+      <button class="tab-btn" data-tab="photobooth">📸 Photobooth</button>
+      <button class="tab-btn" data-tab="locket-ui">🎛️ UI 15/15</button>
+      <button class="tab-btn" data-tab="logos-themes">🎨 Logo &amp; Theme</button>
+      <button class="tab-btn" data-tab="filter-ai">✨ Filter AI</button>
+      <button class="tab-btn" data-tab="install">⚙️ Cài DNS</button>
+    </nav>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn btn-sec btn-sm" id="btn-theme-mode" title="Đổi nền Sáng/Tối">🌙</button>
+      <button class="btn btn-sec btn-sm" onclick="openTour(0)">🧭 Hướng dẫn</button>
+      <a href="/" class="btn btn-sec btn-sm">← Trang chủ</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="acct-bar">
+    <div class="acct-left">
+      <img id="acct-avatar" class="avatar" alt="Avatar Locket">
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px">
+          Kết nối tài khoản Locket <span class="badge">Không cần mật khẩu</span>
+          <span class="badge hidden" id="badge-uid"></span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="inp-user" class="inp" style="flex:1;min-width:210px" placeholder="Nhập username (vd: ninhng) hoặc dán https://locket.cam/ten_ban">
+          <button class="btn btn-gold" id="btn-bind">🔍 Kiểm tra &amp; Kết nối</button>
+        </div>
+      </div>
+    </div>
+    <div id="acct-status" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="mut" id="lbl-user">Dán link Locket để tải hồ sơ &amp; đồng bộ trực tiếp vào app.</span>
+      <button class="btn btn-ok hidden" id="btn-open-dns">⬇️ Cài / Tải DNS</button>
+      <a class="btn btn-sec hidden" id="lnk-short-g" target="_blank">🔗 Link /g/</a>
+      <button class="btn btn-gold hidden" id="btn-save-all">💾 Lưu Vào Locket</button>
+    </div>
+  </section>
+
+  <!-- TAB 1: WIDGET FRAMES -->
+  <section id="tab-frames" class="tab-pane">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Kho Khung Viền Widget (120+ Mẫu &amp; Upload PNG Riêng)</h2>
+        <div class="mut">Chọn khung hiển thị ngoài Widget màn hình chính iPhone hoặc tải ảnh PNG trong suốt của riêng bạn (xuất 1024×1024).</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <input id="search-frame" class="inp" style="flex:1;min-width:180px" placeholder="Tìm khung (Shinchan, Kitty, Killua, Anime, Noel...)">
+          <label class="btn btn-sec" style="cursor:pointer">📤 Tải PNG Riêng<input type="file" id="up-widget" accept="image/png,image/webp,image/jpeg" hidden></label>
+        </div>
+        <div class="pills" id="frame-cats"></div>
+        <div class="items-grid" id="frame-grid"></div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h2>Xem Trước Màn Hình Chính iPhone</h2>
+        <div class="mut" id="lbl-active-frame">Đang chọn: Mặc định xoay vòng ngày</div>
+        <div class="phone-shell">
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;display:flex;justify-content:space-between"><span>09:41</span><span>5G · 100%</span></div>
+          <div class="widget-box">
+            <img class="widget-photo" id="prev-widget-photo" src="/cdn/tommm/preview_model.png" onerror="this.src='/cdn/welcome_banner_wide.jpg'" alt="preview">
+            <img class="widget-frame hidden" id="prev-widget-frame" alt="">
+          </div>
+          <div style="margin-top:8px;font-weight:700;font-size:13px;color:#e2e8f0">Locket</div>
+          <div style="margin-top:10px;display:flex;justify-content:center;gap:10px">
+            <button class="btn btn-sec btn-sm" onclick="cycleSamplePhoto()">🖼️ Đổi ảnh mẫu (<span class="sample-idx">1</span>/4)</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-sec" id="btn-dl-1024">⬇️ Tải PNG 1024×1024</button>
+          <button class="btn btn-gold" onclick="saveProfile()">💾 Lưu Khung Vào Locket</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CAPTIONS & DYNAMIC GIF/MP4 -->
+  <section id="tab-captions" class="tab-pane hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <h2>Quản Lý Thư Mục &amp; Chú Thích Caption</h2>
+            <div class="mut">Tạo thư mục riêng (Tâm trạng, Crush, VIP), phối màu gradient W3C, chọn 40 SF Symbols hoặc upload GIF/MP4 làm Caption Động.</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-sec btn-sm" id="btn-rename-cap-folder">✏️ Đổi tên thư mục</button>
+            <button class="btn btn-sec btn-sm" id="btn-add-cap-folder">+ Thư mục mới</button>
+          </div>
+        </div>
+        <div class="pills" id="cap-folders"></div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <button class="btn btn-gold" onclick="openCapModal('color')">+ Thêm Chú Thích Caption</button>
+          <button class="btn btn-sec" onclick="openCapModal('gif')">🎬 Thêm Caption Động (GIF/MP4)</button>
+          <button class="btn btn-ok" onclick="saveProfile()">💾 Lưu vào Locket</button>
+        </div>
+        <div class="toggle-list" id="cap-items"></div>
+      </div>
+      <div class="card">
+        <h2>✨ AI Caption &amp; Camera Thực Tế</h2>
+        <div class="mut">Groq Vision → Gemini Flash Lite → Tự động viết caption Tiếng Việt 100% khi bật Gold.</div>
+        <div class="pills">
+          <button class="pill active" onclick="demoCapMode('breaking',this)">📰 Xem thử Tin Nóng</button>
+          <button class="pill" onclick="demoCapMode('quote',this)">💬 Trích Dẫn (5 loại)</button>
+          <button class="pill" onclick="demoCapMode('std',this)">✨ Caption thường</button>
+        </div>
+        <div class="phone-shell" style="padding:14px">
+          <div class="widget-box" style="border-radius:22px">
+            <img class="widget-photo" id="prev-cap-photo" src="/cdn/tommm/preview_model.png" onerror="this.src='/cdn/welcome_banner_wide.jpg'">
+            <div style="position:absolute;bottom:14px;left:10px;right:10px;display:flex;justify-content:center">
+              <div id="demo-cap-pill" class="cap-pill" style="background:linear-gradient(135deg,#ef4444,#991b1b);color:#fff">🚨 TIN NÓNG: Phát hiện sinh vật lười nhất hệ mặt trời đang nhìn thẳng vào camera!</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;justify-content:center;gap:8px">
+            <button class="btn btn-sec btn-sm" onclick="cycleSamplePhoto()">🖼️ Đổi ảnh mẫu (<span class="sample-idx">1</span>/4)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PHOTOBOOTH STUDIO -->
+  <section id="tab-photobooth" class="tab-pane hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <h2>Kho Photobooth, Trend &amp; Hiệu Ứng Màu (550+ Mẫu)</h2>
+            <div class="mut">Duyệt đủ nhóm Trend, Bình luận, 1-4 Ô, bấm ★ để gom vào thư mục riêng hoặc tải khung PNG riêng.</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-sec btn-sm" id="btn-add-pb-folder">+ Thư mục mới</button>
+            <label class="btn btn-gold btn-sm" style="cursor:pointer">📤 Tải Khung Riêng (PNG)<input type="file" id="up-pb" accept="image/png,image/webp" hidden></label>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <input id="search-pb" class="inp" style="flex:1;min-width:180px" placeholder="Tìm photobooth, hàn quốc, 4 ô, bình luận, y2k...">
+          <select id="sel-pb-folder" class="inp" style="width:190px"><option value="Khung của tôi">📁 Lưu vào: Khung của tôi</option></select>
+        </div>
+        <div class="pills" id="pb-cats"></div>
+        <div class="items-grid" id="pb-grid"></div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h2>Mô Phỏng Chụp Photobooth Locket</h2>
+        <div class="pills" style="justify-content:center">
+          <button class="pill active" onclick="setSlots(1,this)">#1 (1 Ô)</button>
+          <button class="pill" onclick="setSlots(2,this)">#2 (2 Ô)</button>
+          <button class="pill" onclick="setSlots(3,this)">#3 (3 Ô)</button>
+          <button class="pill" onclick="setSlots(4,this)">#4 (4 Ô)</button>
+        </div>
+        <div class="phone-shell" style="padding:14px">
+          <div class="widget-box">
+            <div class="cam-slots s1" id="cam-slots">
+              <img src="/cdn/tommm/preview_model.png">
+            </div>
+            <img class="widget-frame hidden" id="prev-pb-frame" alt="">
+          </div>
+          <div id="lbl-active-pb" style="margin-top:10px;font-weight:700;font-size:13px">Chưa chọn khung</div>
+          <div style="margin-top:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+            <button class="btn btn-sec btn-sm" onclick="cycleSamplePhoto()">🖼️ Đổi ảnh mẫu (<span class="sample-idx">1</span>/4)</button>
+            <label class="btn btn-sec btn-sm" style="cursor:pointer">📷 Ảnh của bạn<input type="file" id="up-pb-sample" accept="image/*" hidden></label>
+          </div>
+        </div>
+        <button class="btn btn-gold" onclick="saveProfile()">💾 Lưu Khung Photobooth Vào Locket</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LOCKET UI 15/15 TOGGLES -->
+  <section id="tab-locket-ui" class="tab-pane hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <h2>Giao Diện Mới Locket iOS (15/15 Module)</h2>
+            <div class="mut">Tùy biến độc lập từng module: Gửi ảnh cá nhân (Chỉ mình tôi), Tab Bar, Rep ảnh, Tag bạn bè (@mention) &amp; DazzCam.</div>
+          </div>
+          <button class="btn btn-gold" onclick="saveProfile()">💾 Áp Dụng Giao Diện</button>
+        </div>
+        <div class="pills">
+          <button class="btn btn-gold btn-sm" onclick="applyPreset('full')">⚡ Khuyên dùng (15/15)</button>
+          <button class="btn btn-sec btn-sm" onclick="applyPreset('compact')">🎯 Gọn nhẹ (8/15)</button>
+          <button class="btn btn-sec btn-sm" onclick="applyPreset('classic')">🕰️ Truyền thống (0/15)</button>
+        </div>
+        <div class="toggle-list" id="ui-toggles-list"></div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h2>Mô Phỏng Giao Diện Đang Bật</h2>
+        <div class="mut" id="lbl-ui-count">Đang bật 15/15 tính năng mới</div>
+        <div class="phone-shell" style="padding:14px">
+          <div id="ui-sim-head" style="display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 8px;background:rgba(255,255,255,.08);border-radius:12px;margin-bottom:8px">
+            <span id="sim-profile">👤 Profile V2 · QR</span>
+            <span id="sim-self" style="background:rgba(245,158,11,.25);color:#fcd34d;padding:2px 7px;border-radius:999px">🔒 Chỉ mình tôi ▾</span>
+            <span id="sim-live" style="color:#f87171;font-weight:700">◎ LIVE</span>
+          </div>
+          <div class="widget-box" style="aspect-ratio:4/4.3">
+            <img class="widget-photo" src="/cdn/tommm/preview_model.png">
+            <div id="sim-cap" style="position:absolute;bottom:10px;left:8px;right:8px;font-size:11px;background:rgba(0,0,0,.65);padding:5px 8px;border-radius:999px">📰 AI Caption · Tag @banbe · 📍 Hà Nội</div>
+          </div>
+          <div id="sim-act" style="margin-top:8px;font-size:11px;color:#cbd5e1">🔥 Hoạt động · ❤️ 😂 😮 Reactions V2 · Rep ảnh</div>
+          <div id="sim-tabbar" style="margin-top:10px;display:flex;justify-content:space-around;padding:8px;background:rgba(255,255,255,.08);border-radius:14px;font-size:11px">
+            <span>📷 Camera</span><span>📅 Lịch</span><span>💬 Chat V2</span><span>⚡ Rollcall</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: 35 APP LOGOS & 14 CAMERA THEMES -->
+  <section id="tab-logos-themes" class="tab-pane hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <h2>Thay Logo Locket (35 Biểu Tượng Độc Quyền)</h2>
+            <div class="mut">Bấm chọn mẫu: logo thanh menu đổi theo ngay &amp; lưu cấu hình `app_icon_picker` cho tài khoản Gold.</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="saveProfile()">💾 Lưu Logo &amp; Theme</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;padding:12px;margin:10px 0;background:var(--card2);border:1px solid var(--line);border-radius:14px">
+          <div class="logo-sq" id="active-logo-preview" style="width:62px;height:62px;border-radius:16px"></div>
+          <div>
+            <div style="font-weight:800;font-size:15px" id="active-logo-name">Mặc định</div>
+            <div class="mut">Mở khóa trọn bộ Icon trên Locket iOS (Profile → App Icon)</div>
+          </div>
+        </div>
+        <div class="logo-grid" id="logo-grid"></div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h2>Thay Nền Locket — 14 Chủ Đề Máy Ảnh</h2>
+        <div class="mut">Chọn chủ đề: khung máy ảnh đổi màu ngay. Có thể bật camera thật để test chụp / giữ quay thử!</div>
+        <div class="phone-shell" id="theme-cam-card" style="padding:14px;background:#262629">
+          <div class="widget-box" id="theme-ring-box" style="border:4px solid #f6b40e;aspect-ratio:4/4.2">
+            <img class="widget-photo" id="theme-sample-img" src="/cdn/tommm/preview_model.png">
+            <video id="live-cam-video" class="hidden widget-photo" autoplay playsinline muted style="transform:scaleX(-1)"></video>
+            <div id="rec-timer" class="hidden" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#ef4444;color:#fff;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800">● REC 0.0s / 30s</div>
+          </div>
+          <div style="display:flex;justify-content:space-around;align-items:center;margin-top:12px">
+            <button class="btn btn-sec btn-sm" id="btn-cam-toggle">📷 Bật camera thử</button>
+            <button id="btn-shutter" title="Chạm chụp, giữ để quay video" style="width:52px;height:52px;border-radius:50%;border:4px solid #f6b40e;background:#fff;cursor:pointer"></button>
+            <button class="btn btn-sec btn-sm" id="btn-cam-flip">🔄 Lật</button>
+          </div>
+          <div style="margin-top:8px;font-weight:700;font-size:13px" id="active-theme-name">Chủ đề: Tối</div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px">
+          <button class="btn btn-sec btn-sm" onclick="stepTheme(-1)">‹</button>
+          <div class="theme-dots" id="theme-dots" style="margin:6px 0"></div>
+          <button class="btn btn-sec btn-sm" onclick="stepTheme(1)">›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: FILTER AI, VIDEO CHECKER & PRIVATE DEMO -->
+  <section id="tab-filter-ai" class="tab-pane hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Thư Viện Filter AI &amp; Dazz Cam (550+ Mẫu Miễn Phí)</h2>
+        <div class="mut">Hóa thân Người nổi tiếng, Nghề nghiệp, Douyin, Manga, Retro &amp; Dazz Cam — mở khóa full lượt mỗi ngày trên hồ sơ DNS Gold.</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <input id="search-ai" class="inp" style="flex:1" placeholder="Tìm Filter AI / Dazz (J97, Bác sĩ, Sơn Tùng, ShopeeFood, Retro...)">
+        </div>
+        <div class="pills" id="ai-cats"></div>
+        <div class="items-grid" id="ai-grid" style="margin-top:8px"></div>
+      </div>
+      <div style="display:grid;gap:16px">
+        <div class="card">
+          <h2>📤 Kiểm Tra Video Upload (30s / 20MB)</h2>
+          <div class="mut">🔒 Video chỉ kiểm tra trực tiếp trên máy bạn, tuyệt đối không tải lên máy chủ nào cả.</div>
+          <label class="dropzone" style="display:block;margin-top:10px">
+            <div style="font-size:26px">🎬</div>
+            <div style="font-weight:700">Chạm để chọn hoặc kéo thả video vào đây</div>
+            <div class="mut">Chuẩn Locket: tối đa 30s (hồ sơ VIP hỗ trợ 60s) · Dung lượng ≤ 20MB</div>
+            <input type="file" id="inp-video-check" accept="video/*" hidden>
+          </label>
+          <div id="video-check-res" style="margin-top:10px;padding:11px;border-radius:12px;background:var(--card2);border:1px solid var(--line)" class="mut">Chưa chọn video.</div>
+        </div>
+        <div class="card">
+          <h2>🔒 Mô Phỏng Chọn Người Xem Riêng Tư</h2>
+          <div class="pills">
+            <button class="pill active" onclick="setPrivMode('self',this)">🔒 Riêng tư (Chỉ mình bạn)</button>
+            <button class="pill" onclick="setPrivMode('all',this)">👥 Tất cả bạn bè</button>
+            <button class="pill" onclick="setPrivMode('pick',this)">⭐ Chọn bạn</button>
+          </div>
+          <div class="pills" id="priv-friends"></div>
+          <div id="priv-status" class="mut" style="padding:10px;border-radius:12px;background:var(--card2);border:1px solid var(--line)">Chỉ mình bạn thấy khoảnh khắc này. Bạn bè sẽ không thấy.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: INSTALL & REINSTALL DNS -->
+  <section id="tab-install" class="tab-pane hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Cài Lại Hồ Sơ DNS Theo Username (Safari iOS)</h2>
+        <div class="mut">Mỗi tài khoản có đường dẫn DoH SHA-256 &amp; định danh UID riêng biệt. Không hỏi mật khẩu Locket, không cần Shadowrocket/Loon.</div>
+        <div style="margin-top:12px;display:grid;gap:10px">
+          <label class="mut">Chế độ Match Domains:</label>
+          <select id="sel-dns-mode" class="inp">
+            <option value="full">Đầy đủ Locket Gold + Photobooth + Widget + VN Apps + AdBlock (Khuyên dùng)</option>
+            <option value="clean">Clean HeyLocket (Chỉ Locket RC + YouTube 0 Ads + Spotify + SoundCloud)</option>
+          </select>
+          <div style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;font-family:monospace;font-size:12px;word-break:break-all" id="box-doh-url">Nhập username hoặc dán https://locket.cam/... ở thanh phía trên để lấy URL DoH riêng...</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a id="lnk-install-mc" class="btn btn-gold" href="/LocketGold-VPS.mobileconfig">⬇️ Tải Hồ Sơ DNS Đã Ký (.mobileconfig)</a>
+            <button class="btn btn-sec" id="btn-copy-mc">📋 Copy Link Safari</button>
+            <button class="btn btn-sec" onclick="openDnsModal()">🔍 Kiểm tra link Locket</button>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <h3>❓ Gặp lỗi khi cài? (4 Câu Hỏi Thường Gặp)</h3>
+          <div class="faq-item"><button class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>1. Không thấy dòng “Đã tải về hồ sơ” trong Cài đặt?</span><span class="faq-ico"></span></button><div class="faq-a">Hồ sơ tải về từ Safari chỉ chờ khoảng 8 phút. Mở lại link cài bằng đúng Safari → Cho phép → vào lại Cài đặt → Cài đặt chung → VPN &amp; Quản lý thiết bị.</div></div>
+          <div class="faq-item"><button class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>2. Không thấy chứng chỉ ở mục Tin cậy chứng nhận?</span><span class="faq-ico"></span></button><div class="faq-a">Hồ sơ DNS chưa được cài xong ở bước 2. Mở lại Safari tải lại file .mobileconfig và bấm Cài đặt ở góc trên bên phải cho tới khi báo Đã xác minh.</div></div>
+          <div class="faq-item"><button class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>3. Đã cài xong mà Locket chưa có Gold / chưa nhận Caption mới?</span><span class="faq-ico"></span></button><div class="faq-a">Kiểm tra trong VPN &amp; Quản lý thiết bị xem DNS đã bật chưa, và Giới thiệu → Cài đặt tin cậy chứng nhận đã gạt bật <b>LocketVPS Root CA</b> chưa. Sau đó xóa hẳn app Locket tải lại từ App Store.</div></div>
+          <div class="faq-item"><button class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>4. Đổi máy mới, lỡ xóa hồ sơ hoặc mất link cài?</span><span class="faq-ico"></span></button><div class="faq-a">Chỉ cần nhập username hoặc dán link Locket ở thanh trên (hoặc nút Kiểm tra link Locket) là lấy lại miễn phí file .mobileconfig giữ nguyên toàn bộ cài đặt cũ.</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Hướng Dẫn 4 Bước Trên iPhone + Video Thực Tế</h2>
+        <ol style="padding-left:18px;margin:8px 0 14px;display:grid;gap:7px;font-size:13.5px">
+          <li>Mở link bằng <b>Safari</b> (không dùng Zalo/Chrome/TikTok) → Bấm <b>Cho phép</b>.</li>
+          <li>Vào <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b> → Nhập mật khẩu máy.</li>
+          <li>Vào <b>Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận</b> → Gạt bật <b>LocketVPS Root CA</b>.</li>
+          <li><b>Xóa app Locket cũ</b> và tải lại từ <b>App Store</b> để nhận cấu hình Gold mới.</li>
+        </ol>
+        <video controls playsinline preload="none" poster="/cdn/tommm/video/guide_poster.jpg" style="width:100%;border-radius:14px;border:1px solid var(--line);background:#000;max-height:420px">
+          <source src="/cdn/tommm/video/huong_dan_locket_gold.mp4" type="video/mp4">
+        </video>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- CAPTION DESIGNER MODAL -->
+<div class="modal-bg" id="cap-modal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0" id="cap-modal-title">Tùy chỉnh &amp; Phối màu Chú Thích Caption</h2>
+      <button class="btn btn-sec btn-sm" onclick="closeCapModal()">✕</button>
+    </div>
+    <div style="text-align:center;padding:18px 12px;margin:12px 0;background:#0c0c12;border-radius:16px">
+      <div class="mut" style="margin-bottom:8px;font-size:11px;letter-spacing:.4px" id="cap-prev-caption-lbl">XEM TRƯỚC THANH CHÚ THÍCH CAPTION:</div>
+      <span id="cap-prev-pill" class="cap-pill" style="background:linear-gradient(135deg,#FF416C,#FF8E53);color:#fff"><span>✨</span><span>Xinh lung linh</span></span>
+    </div>
+    <div class="pills" style="margin-top:0">
+      <button class="pill active" id="btn-mode-color" onclick="setCapModalMode('color')">🎨 Chú thích màu</button>
+      <button class="pill" id="btn-mode-gif" onclick="setCapModalMode('gif')">🎬 Caption Động (GIF / MP4)</button>
+    </div>
+    <div style="display:grid;gap:10px">
+      <div>
+        <div class="mut" style="margin-bottom:4px">📁 Thư mục Chú Thích Caption:</div>
+        <input id="cap-folder-input" class="inp" placeholder="Gõ tên thư mục tùy thích (vd: Tâm trạng, Crush, VIP...)">
+        <div class="pills" id="cap-folder-chips" style="margin:6px 0 0"></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between" class="mut">
+          <span id="cap-text-lbl">Nội dung Chú Thích Caption:</span>
+          <span id="cap-char-cnt">(0/120)</span>
+        </div>
+        <input id="cap-text" maxlength="120" class="inp" placeholder="Nhập nội dung hiển thị trên ảnh Locket…">
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="mut">Biểu tượng (Apple SF Symbols &amp; Emoji):</span>
+          <div class="pills" style="margin:0">
+            <button class="pill active" id="btn-ico-sf" onclick="setCapIconTab('sf_symbol')">SF Symbols</button>
+            <button class="pill" id="btn-ico-em" onclick="setCapIconTab('emoji')">Emoji</button>
+            <button class="pill" id="btn-ico-none" onclick="setCapIconTab('none')">Không icon</button>
+          </div>
+        </div>
+        <div id="cap-sf-panel" style="margin-top:6px">
+          <div class="pills" id="sf-cat-pills" style="margin:4px 0"></div>
+          <div class="sf-grid" id="sf-grid"></div>
+        </div>
+        <div id="cap-emoji-panel" class="hidden" style="margin-top:6px">
+          <input id="cap-emoji-inp" class="inp" placeholder="Gõ hoặc dán emoji (vd: ❤️, ✨, 🌸, 👑...)">
+          <div class="pills" id="emoji-quick-bar"></div>
+        </div>
+      </div>
+
+      <div id="cap-color-panel" style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+          <span class="mut">Phối màu &amp; Gradient (Tương phản <b id="cap-contrast" class="badge">AA</b>):</span>
+          <div class="pills" style="margin:0">
+            <button class="pill active" id="btn-bg-grad" onclick="setBgMode('gradient')">Gradient</button>
+            <button class="pill" id="btn-bg-solid" onclick="setBgMode('solid')">Màu đơn</button>
+          </div>
+        </div>
+        <div class="grad-presets" id="grad-presets"></div>
+        <div id="cap-stops-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-sec btn-sm" onclick="addBgStop()">+ Thêm màu</button>
+          <button class="btn btn-sec btn-sm" onclick="reverseBgStops()">⇄ Đảo chiều</button>
+          <button class="btn btn-sec btn-sm" onclick="mixBgStops()">🎨 Pha màu</button>
+          <button class="btn btn-sec btn-sm" onclick="randomBgStops()">🎲 Ngẫu nhiên</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="mut">Màu chữ hiển thị:</span>
+          <button class="pill active" id="tc-white" onclick="setTextColorMode('#FFFFFF')">Trắng</button>
+          <button class="pill" id="tc-black" onclick="setTextColorMode('#111827')">Đen đậm</button>
+          <button class="pill" id="tc-auto" onclick="autoContrastText()">⚡ Tự động W3C</button>
+          <input type="color" id="cap-tc" value="#FFFFFF" style="width:36px;height:30px;border:none;background:none;cursor:pointer">
+        </div>
+      </div>
+
+      <div id="cap-gif-panel" class="hidden" style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="btn btn-gold btn-sm" style="cursor:pointer">📤 Tải GIF / MP4 từ máy<input type="file" id="up-cap-gif" accept="image/gif,video/mp4,video/quicktime,video/webm,image/png,image/webp" hidden></label>
+          <span class="mut" id="gif-up-status">Hỗ trợ .GIF (≤8MB) hoặc .MP4 (≤15MB, tự chuyển thành GIF mượt).</span>
+        </div>
+        <input id="cap-anim-url" class="inp" placeholder="URL nền động GIF (hoặc chọn nhanh 14 nền bên dưới)">
+        <div class="mut">Chọn nhanh 14 nền động có sẵn:</div>
+        <div class="anim-grid" id="anim-preset-grid"></div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+        <button class="btn btn-sec" onclick="closeCapModal()">Hủy bỏ</button>
+        <button class="btn btn-gold" onclick="submitCaptionModal()">✓ Xác nhận &amp; Cập nhật</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REINSTALL DNS / LINK CHECKER MODAL -->
+<div class="modal-bg" id="dns-modal">
+  <div class="modal" style="max-width:460px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0">🔑 Kiểm Tra Link &amp; Cài Lại DNS</h2>
+      <button class="btn btn-sec btn-sm" onclick="document.getElementById('dns-modal').classList.remove('open')">✕</button>
+    </div>
+    <p class="mut">Dán link trang cá nhân Locket (`https://locket.cam/ten_cua_ban`) để kiểm tra UID &amp; tải lại hồ sơ `.mobileconfig` miễn phí.</p>
+    <input id="dns-modal-inp" class="inp" placeholder="https://locket.cam/ten_cua_ban">
+    <div id="dns-modal-res" style="margin-top:10px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-sec" onclick="document.getElementById('dns-modal').classList.remove('open')">Đóng</button>
+      <button class="btn btn-gold" onclick="runDnsModalCheck()">Kiểm tra link Locket</button>
+    </div>
+  </div>
+</div>
+
+<!-- ONBOARDING 5-STEP TOUR MODAL -->
+<div class="modal-bg" id="tour-modal">
+  <div class="modal" style="max-width:460px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span class="badge" id="tour-step-badge">Bước 1/5</span>
+      <button class="btn btn-sec btn-sm" onclick="closeTour()">✕</button>
+    </div>
+    <h2 id="tour-title" style="margin:10px 0 6px">Bước 1 · Nhập link hoặc username Locket</h2>
+    <p id="tour-body" class="mut">Dán link `https://locket.cam/ten_ban` vào thanh đầu trang để lấy UID &amp; hồ sơ riêng tư, không hỏi mật khẩu.</p>
+    <div style="display:flex;justify-content:space-between;margin-top:14px">
+      <button class="btn btn-sec btn-sm" id="tour-prev" onclick="stepTour(-1)">Quay lại</button>
+      <button class="btn btn-gold btn-sm" id="tour-next" onclick="stepTour(1)">Tiếp</button>
+    </div>
+  </div>
+</div>
+
+<!-- FLOATING ASSISTANT & ZALO -->
+<button class="fab-bot" onclick="toggleBot()">🤖 Trợ lý ảo</button>
+<a class="fab-zalo" href="https://zalo.me/0862366790" target="_blank" rel="noopener">💬 Zalo Hỗ Trợ</a>
+<div class="bot-drawer" id="bot-drawer">
+  <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
+    <div><div style="font-weight:800">🤖 Trợ lý ảo LocketGold 24/7</div><div class="mut" style="font-size:11.5px">Giải đáp cài DNS, Caption Động &amp; Filter AI</div></div>
+    <button class="btn btn-sec btn-sm" onclick="toggleBot()">✕</button>
+  </div>
+  <div class="bot-msgs" id="bot-msgs">
+    <div class="bot-msg">Chào cậu! Mình có thể hướng dẫn cài DNS 4 bước, xử lý lỗi chưa hiện Gold, cách tạo Caption Động GIF/MP4 hoặc tùy chỉnh 15/15 tính năng Locket iOS. Bấm nhanh bên dưới hoặc gõ câu hỏi nhé!</div>
+  </div>
+  <div class="pills" style="padding:0 12px;margin:4px 0">
+    <button class="pill" onclick="askBot('Hướng dẫn cài DNS 4 bước')">Cài DNS 4 bước</button>
+    <button class="pill" onclick="askBot('Cài xong nhưng chưa thấy Gold?')">Chưa thấy Gold?</button>
+    <button class="pill" onclick="askBot('Cách tạo Caption Động GIF MP4')">Caption Động</button>
+    <button class="pill" onclick="askBot('Đổi máy hoặc cài lại DNS')">Cài lại DNS</button>
+  </div>
+  <form onsubmit="event.preventDefault();const v=this.q.value.trim();if(v){askBot(v);this.q.value='';}" style="display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)">
+    <input name="q" class="inp" style="padding:7px 10px;font-size:12.5px" placeholder="Nhập câu hỏi (DNS, Gold, GIF, Filter AI...)">
+    <button class="btn btn-gold btn-sm">Gửi</button>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const UI_ITEMS = [
+  ["cam_v2","Giao diện Camera mới & History V2","Dazz Cam, Viewfinder Controls, Camera Styles & lịch sử mới"],
+  ["tab_bar","Bottom Tab Bar","Thanh điều hướng Tab Bar mới dưới đáy màn hình"],
+  ["nav_header","New Nav Header","Thanh tiêu đề điều hướng V2 hiện đại"],
+  ["v2_refresh","V2 Refresh","Tối ưu làm mới Feed & Firestore V2/V3"],
+  ["profile_v2","Profile Menu V2 & QR","Nút Bạn bè, menu Profile V2 và quét mã QR kết bạn"],
+  ["send_to_self","Gửi ảnh cá nhân (Chỉ mình tôi)","Mở khóa gửi moment riêng tư cho bản thân trước mục Tất cả"],
+  ["private_groups","Riêng tư, Bạn thân & Nhóm","Private Mode, Close Friends, Viewer Mode & Nhóm chat"],
+  ["activity_views","Activity Bar & Lượt xem V2","Thanh hoạt động, người đã xem moment & thả reaction V2"],
+  ["journal_cal","Journal & Lịch cá nhân","Nhật ký Lịch tháng & xóa ảnh trực tiếp trên lịch"],
+  ["live_photos","Live Photos & Ảnh của bạn","Chụp/xem ảnh động Live Photos & Photos of You"],
+  ["chat_photo_reply","Chụp đoạn chat, Rep ảnh & Chat V2","Trả lời moment bằng ảnh, gửi ảnh trong đoạn chat & Chat V2"],
+  ["overlays_rv_tag","Đánh giá 5 sao, Vị trí & @mention","Caption Review, Location Map, Overlay V2 & Tag bạn bè (@mention)"],
+  ["rewind_v2","Time Travel Rewind V2","Nhìn lại kỷ niệm hàng tháng & xuất video Rewind V2"],
+  ["rollcall_profile","Rollcall Profile","Hiển thị Rollcall, bình luận & streak trên trang cá nhân"],
+  ["beta_features","Beta Features","Mở khóa cụm cờ tính năng giao diện Beta"]
+];
+
+const SF_SYMBOLS = {
+  "Hot Locket":[
+    ["exclamationmark.circle.fill","!","Chấm than (!)"],["photo.tv","🖼️","Điện ảnh"],["xmark","✕","Dấu X"],
+    ["bolt.circle.fill","⚡","Sét tròn"],["eye.fill","👁️","Mắt đầy"],["checkmark.seal.fill","☑️","Tích xanh"],
+    ["face.smiling.inverse","😄","Mặt cười"],["star.fill","★","Ngôi sao"],["bolt.fill","⚡","Tia chớp"],
+    ["person.fill","👤","Người"],["camera.aperture","📷","Ống kính"],["flame.fill","🔥","Ngọn lửa"],
+    ["heart.fill","❤️","Trái tim"],["questionmark.circle.fill","❓","Ủa alo"],["exclamationmark.octagon.fill","🛑","Bát giác"],
+    ["arrow.up.right","↗️","Mũi tên chéo"],["arrow.up.circle.fill","⬆️","Mũi tên lên"],["checkmark","✓","Dấu tích"],
+    ["person.2.fill","👥","Đôi bạn"],["person.crop.circle.fill","🪪","Avatar"]
+  ],
+  "Biểu cảm & VIP":[
+    ["face.smiling","😊","Mặt cười nét"],["sparkles","✨","Lấp lánh"],["crown.fill","👑","Vương miện Gold"],
+    ["trophy.fill","🏆","Cúp vô địch"],["hand.thumbsup.fill","👍","Thích"]
+  ],
+  "Thiên nhiên":[
+    ["sun.max.fill","☀️","Mặt trời"],["moon.stars.fill","🌙","Mặt trăng"],["bolt","⚡","Sét mảnh"]
+  ],
+  "Đồ vật":[
+    ["bell.fill","🔔","Thông báo"],["music.note","🎵","Nốt nhạc"],["shield.checkered","🛡️","Khiên VIP"],
+    ["flag.fill","🚩","Cờ đích"],["mappin.and.ellipse","📍","Ghim vị trí"],["paperplane.fill","✈️","Máy bay giấy"],
+    ["bubble.left.and.bubble.right.fill","💬","Hội thoại"],["gift.fill","🎁","Quà tặng"],["lock.fill","🔒","Riêng tư"],
+    ["location.fill","🧭","Check-in"],["clock.fill","⏰","Thời gian"],["gearshape.fill","⚙️","Cài đặt"]
+  ]
+};
+
+const GRAD_PRESETS = [
+  ["Hoàng Hôn",["#FF416C","#FF8E53"]],["Cực Quang",["#00C9FF","#92FE9D"]],
+  ["Kẹo Bông",["#FBC2EB","#A6C1EE"]],["Neon Cyber",["#F72585","#7209B7"]],
+  ["Đào Sữa",["#FF9A9E","#FECFEF"]],["Cầu Vồng",["#FF512F","#DD2476","#4776E6"]],
+  ["Bầu Trời Đêm",["#0F2027","#2C5364"]],["Tím Mộng Mơ",["#8E2DE2","#4A00E0"]],
+  ["Matcha Kem",["#56AB2F","#A8E063"]],["Hồng Lửa",["#FF0844","#FFB199"]],
+  ["Hoàng Kim VIP",["#F59E0B","#FDE047"]],["Biển Sâu",["#2193B0","#6DD5ED"]],
+  ["Đen Tuyền",["#18181B","#27272A"]],["Trắng Sứ",["#F8FAFC","#E2E8F0"]]
+];
+
+const QUICK_EMOJIS = ["❤️","✨","🔥","👑","🌸","⚡","☕","🌟","🍀","🍓","🧸","📸"];
+
+let CATALOG = { widget_frames:[], filters:[], filter_groups:[], anim_presets:[], app_logos:[], camera_themes:[], sample_photos:[] };
+let PROFILE = null;
+let ACTIVE_CAP_FOLDER = 0;
+let FRAME_CAT = 'all';
+let PB_CAT = 'all';
+let AI_CAT = 'all';
+let SAMPLE_IDX = 0;
+let CUSTOM_PB_IMG = '';
+let PRIV_MODE = 'self';
+let PRIV_PICKED = new Set(['Kyle']);
+let CAM_STREAM = null;
+let ACTIVE_THEME_IDX = 0;
+let TOUR_IDX = 0;
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+(function initTheme(){
+  const saved = localStorage.getItem('studio_theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+  const b = document.getElementById('btn-theme-mode');
+  b.textContent = saved==='light' ? '☀️' : '🌙';
+  b.onclick = () => {
+    const nxt = document.documentElement.getAttribute('data-theme')==='light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', nxt);
+    localStorage.setItem('studio_theme', nxt);
+    b.textContent = nxt==='light' ? '☀️' : '🌙';
+  };
+})();
+
+function switchTab(tab){
+  if(!tab) tab='frames';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('hidden', p.id!=='tab-'+tab));
+  const uq = PROFILE ? '&u='+encodeURIComponent(PROFILE.username) : '';
+  if(location.pathname === '/tuy-chinh' || location.pathname === '/tuy-chinh/'){
+    history.replaceState(null,'','?tab='+encodeURIComponent(tab)+uq);
+  }
+}
+document.getElementById('nav-tabs').addEventListener('click', e=>{
+  const b = e.target.closest('.tab-btn');
+  if(b) switchTab(b.dataset.tab);
+});
+
+function cycleSamplePhoto(){
+  const list = (CATALOG.sample_photos && CATALOG.sample_photos.length) ? CATALOG.sample_photos : ['/cdn/tommm/preview_model.png'];
+  SAMPLE_IDX = (SAMPLE_IDX + 1) % list.length;
+  const src = list[SAMPLE_IDX];
+  document.querySelectorAll('.sample-idx').forEach(el=>el.textContent = String(SAMPLE_IDX+1));
+  const w = document.getElementById('prev-widget-photo'); if(w) w.src = src;
+  const c = document.getElementById('prev-cap-photo'); if(c) c.src = src;
+  const t = document.getElementById('theme-sample-img'); if(t) t.src = src;
+  const slots = document.querySelectorAll('#cam-slots img');
+  if(!CUSTOM_PB_IMG) slots.forEach(img=>img.src = src);
+}
+
+async function loadCatalog(){
+  try{
+    const r = await fetch('/api/customizer/catalog');
+    const d = await r.json();
+    if(d && d.ok) CATALOG = d;
+  }catch(e){}
+  renderFrames();
+  renderPhotobooth();
+  renderAI();
+  renderLogos();
+  renderThemes();
+  renderAnimPresets();
+}
+
+async function bindUser(raw){
+  const u = (raw||document.getElementById('inp-user').value||'').trim();
+  if(!u){ toast('Nhập username Locket hoặc dán https://locket.cam/...'); return; }
+  const r = await fetch('/api/customizer/check-link?u='+encodeURIComponent(u));
+  const d = await r.json();
+  if(!d.ok){ toast(d.error||'Lỗi kết nối'); return; }
+  PROFILE = d.profile;
+  if(!PROFILE.caption_folders || !PROFILE.caption_folders.length){
+    PROFILE.caption_folders = [
+      {id:'mood',name:'Tâm trạng 💭',items:[]},
+      {id:'crush',name:'Crush 💘',items:[]},
+      {id:'vip',name:'VIP 👑',items:[]}
+    ];
+  }
+  if(!PROFILE.custom_filters) PROFILE.custom_filters = [];
+  if(!PROFILE.photobooth_folders) PROFILE.photobooth_folders = [];
+  if(!PROFILE.ui_flags) PROFILE.ui_flags = {};
+  document.getElementById('inp-user').value = PROFILE.username;
+
+  const av = document.getElementById('acct-avatar');
+  if(PROFILE.avatar_url){ av.src = PROFILE.avatar_url; av.classList.add('show'); }
+  else { av.classList.remove('show'); }
+
+  const uidBadge = document.getElementById('badge-uid');
+  if(PROFILE.uid){ uidBadge.textContent = 'UID: '+PROFILE.uid.slice(0,10)+'… ✓'; uidBadge.classList.remove('hidden'); }
+  else { uidBadge.classList.add('hidden'); }
+
+  document.getElementById('lbl-user').innerHTML = 'Đã gắn: <b>@'+PROFILE.username+'</b> <span class="badge">'+(PROFILE.ui_preset||'full')+'</span>';
+  document.getElementById('btn-open-dns').classList.remove('hidden');
+  document.getElementById('btn-save-all').classList.remove('hidden');
+  const glnk = document.getElementById('lnk-short-g');
+  glnk.href = d.short_link || ('/g/'+PROFILE.username);
+  glnk.classList.remove('hidden');
+
+  document.getElementById('box-doh-url').textContent = d.doh_url;
+  document.getElementById('sel-dns-mode').value = PROFILE.dns_mode || 'full';
+  updateDNSLink();
+  renderUIToggles();
+  renderCaptions();
+  renderFrames();
+  renderPhotobooth();
+  renderLogos();
+  if(PROFILE.selected_theme_id){
+    const ti = (CATALOG.camera_themes||[]).findIndex(x=>x.id===PROFILE.selected_theme_id);
+    if(ti >= 0) pickCameraTheme(ti, true);
+  }
+  toast(d.public_found ? ('✓ Đã xác minh Locket @'+PROFILE.username) : ('Đã gắn @'+PROFILE.username));
+}
+
+function updateDNSLink(){
+  if(!PROFILE) return;
+  const mode = document.getElementById('sel-dns-mode').value || 'full';
+  document.getElementById('lnk-install-mc').href = location.origin + '/LocketGold-VPS.mobileconfig?u=' + encodeURIComponent(PROFILE.username) + '&mode=' + encodeURIComponent(mode);
+}
+document.getElementById('sel-dns-mode').addEventListener('change', ()=>{
+  if(PROFILE){ PROFILE.dns_mode = document.getElementById('sel-dns-mode').value; updateDNSLink(); }
+});
+document.getElementById('btn-open-dns').addEventListener('click', ()=>switchTab('install'));
+document.getElementById('btn-bind').addEventListener('click', ()=>bindUser());
+document.getElementById('btn-save-all').addEventListener('click', ()=>saveProfile());
+document.getElementById('btn-copy-mc').addEventListener('click', ()=>{
+  const u = document.getElementById('lnk-install-mc').href;
+  navigator.clipboard?.writeText(u);
+  toast('Đã copy link Safari!');
+});
+
+async function saveProfile(){
+  if(!PROFILE){ toast('Vui lòng kết nối username Locket ở trên trước!'); return; }
+  const r = await fetch('/api/customizer/save', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(PROFILE)
+  });
+  const d = await r.json();
+  if(d.ok){
+    PROFILE = d.profile;
+    updateDNSLink();
+    toast('✅ Đã lưu vào Locket! Vuốt đóng app Locket mở lại để nhận.');
+  }else{
+    toast('Lỗi lưu: '+(d.error||'unknown'));
+  }
+}
+
+/* ----- WIDGET FRAMES ----- */
+function renderFrames(){
+  const q = (document.getElementById('search-frame').value||'').toLowerCase();
+  const list = CATALOG.widget_frames || [];
+  const cats = ['all', ...new Set(list.map(x=>x.group).filter(Boolean))];
+  document.getElementById('frame-cats').innerHTML = cats.map(c=>`<button class="pill ${FRAME_CAT===c?'active':''}" onclick="FRAME_CAT='${c}';renderFrames()">${c==='all'?'Tất cả ('+list.length+')':c}</button>`).join('');
+  const filtered = list.filter(x=>(FRAME_CAT==='all'||x.group===FRAME_CAT) && (!q || (x.name+x.id).toLowerCase().includes(q)));
+  const activeID = PROFILE ? PROFILE.widget_frame_id : '';
+  const noFrame = `<div class="f-card ${!activeID&&(!PROFILE||!PROFILE.custom_widget_url)?'active':''}" onclick="pickWidgetFrame('','')">
+      <div class="f-thumb" style="display:grid;place-items:center;font-size:28px;color:var(--mut)">∅</div>
+      <div class="f-name">Không khung / Mặc định</div>
+    </div>`;
+  document.getElementById('frame-grid').innerHTML = noFrame + filtered.slice(0,180).map(x=>`
+    <div class="f-card ${activeID===x.id?'active':''}" onclick="pickWidgetFrame('${x.id}','${x.url}')">
+      <img class="f-thumb" loading="lazy" src="/f/${x.id}" alt="${x.name}">
+      <div class="f-name">${x.name||x.id}</div>
+    </div>`).join('');
+  const wFrame = document.getElementById('prev-widget-frame');
+  if(PROFILE && (PROFILE.custom_widget_url || PROFILE.widget_frame_id)){
+    const u = PROFILE.custom_widget_url || ('/f/'+PROFILE.widget_frame_id);
+    wFrame.src = u;
+    wFrame.classList.remove('hidden');
+    document.getElementById('lbl-active-frame').textContent = 'Đang chọn: ' + (PROFILE.custom_widget_url ? 'PNG tự tải lên' : PROFILE.widget_frame_id);
+  }else{
+    wFrame.removeAttribute('src');
+    wFrame.classList.add('hidden');
+    document.getElementById('lbl-active-frame').textContent = 'Đang chọn: Mặc định xoay vòng ngày';
+  }
+}
+function pickWidgetFrame(id, url){
+  if(!PROFILE){ toast('Hãy gắn username Locket ở trên trước!'); return; }
+  PROFILE.widget_frame_id = id;
+  PROFILE.custom_widget_url = '';
+  renderFrames();
+}
+document.getElementById('search-frame').addEventListener('input', renderFrames);
+document.getElementById('up-widget').addEventListener('change', async e=>{
+  if(!PROFILE){ toast('Hãy gắn username Locket trước!'); return; }
+  const f = e.target.files[0]; if(!f) return;
+  const img = new Image(); img.src = URL.createObjectURL(f);
+  await new Promise(res=>img.onload=res);
+  const c = document.createElement('canvas'); c.width=1024; c.height=1024;
+  c.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+  const dataURL = c.toDataURL('image/png');
+  const wImg = document.getElementById('prev-widget-frame'); wImg.src = dataURL; wImg.classList.remove('hidden');
+  const up = await fetch('/api/customizer/upload-asset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:PROFILE.username,kind:'widget',data_url:dataURL})}).then(r=>r.json());
+  if(up.ok){
+    PROFILE.custom_widget_url = up.url;
+    PROFILE.widget_frame_id = '';
+    renderFrames();
+    toast('Đã tải khung PNG 1024×1024! Bấm Lưu để đồng bộ Locket.');
+  }else{ toast(up.error||'Upload thất bại'); }
+});
+document.getElementById('btn-dl-1024').addEventListener('click', ()=>{
+  const src = document.getElementById('prev-widget-frame').src;
+  if(!src || src===location.href){ toast('Chọn hoặc tải 1 khung trước!'); return; }
+  const a = document.createElement('a'); a.href = src; a.download = 'locket-widget-1024.png'; a.click();
+});
+
+/* ----- CAPTIONS & W3C COLOR MIXER + GIF/MP4 MODAL ----- */
+let CAP_EDIT_IDX = -1;
+let CAP_MODE = 'color';
+let CAP_ICON_TAB = 'sf_symbol';
+let CAP_SF_CAT = 'Hot Locket';
+let CAP_SELECTED_SF = 'sparkles';
+let CAP_SELECTED_EMOJI = '✨';
+let CAP_BG_MODE = 'gradient';
+let CAP_BG_STOPS = ['#FF416C','#FF8E53'];
+
+function renderCaptions(){
+  const folders = (PROFILE && PROFILE.caption_folders) || [];
+  if(ACTIVE_CAP_FOLDER >= folders.length) ACTIVE_CAP_FOLDER = 0;
+  document.getElementById('cap-folders').innerHTML = folders.map((f,i)=>`<button class="pill ${i===ACTIVE_CAP_FOLDER?'active':''}" onclick="ACTIVE_CAP_FOLDER=${i};renderCaptions()">${escHTML(f.name)} (${(f.items||[]).length})</button>`).join('');
+  const items = (folders[ACTIVE_CAP_FOLDER] && folders[ACTIVE_CAP_FOLDER].items) || [];
+  document.getElementById('cap-items').innerHTML = items.length ? items.map((it,idx)=>{
+    const cols = (it.bg_colors && it.bg_colors.length) ? it.bg_colors : ['#FF416C','#FF8E53'];
+    const bgCss = cols.length>1 ? `linear-gradient(135deg,${cols.join(',')})` : cols[0];
+    const ico = it.anim_url ? '' : (it.icon_type==='sf_symbol' ? sfFallbackEmoji(it.icon) : (it.icon||''));
+    return `<div class="cap-item">
+      <span class="cap-pill" style="background:${bgCss};color:${it.text_color||'#fff'}">
+        ${it.anim_url?`<img class="cap-bg-gif" src="${it.anim_url}" alt="">`:''}
+        <span>${ico}</span><span>${escHTML(it.text||(it.anim_url?'(GIF Động)':'Caption'))}</span>
+      </span>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn btn-sec btn-sm" onclick="moveCapItem(${idx},-1)" title="Lên">↑</button>
+        <button class="btn btn-sec btn-sm" onclick="moveCapItem(${idx},1)" title="Xuống">↓</button>
+        <button class="btn btn-sec btn-sm" onclick="openCapModal('edit',${idx})">✏️ Sửa</button>
+        <button class="btn btn-sec btn-sm" onclick="dupCapItem(${idx})">📑</button>
+        <button class="btn btn-rose btn-sm" onclick="delCaptionItem(${idx})">🗑️</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="mut">Thư mục trống — bấm "+ Thêm Chú Thích Caption" hoặc "🎬 Caption Động" để thêm.</div>';
+}
+
+function sfFallbackEmoji(name){
+  for(const arr of Object.values(SF_SYMBOLS)){
+    const f = arr.find(x=>x[0]===name);
+    if(f) return f[1];
+  }
+  return '✨';
+}
+function escHTML(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+document.getElementById('btn-add-cap-folder').addEventListener('click', ()=>{
+  if(!PROFILE){ toast('Gắn username trước!'); return; }
+  const n = prompt('Tên thư mục mới (vd: Vibe Đêm, Học Đường):');
+  if(!n) return;
+  PROFILE.caption_folders.push({id:'cf_'+Date.now(),name:n.trim(),items:[]});
+  ACTIVE_CAP_FOLDER = PROFILE.caption_folders.length - 1;
+  renderCaptions();
+});
+document.getElementById('btn-rename-cap-folder').addEventListener('click', ()=>{
+  if(!PROFILE || !PROFILE.caption_folders.length){ toast('Gắn username trước!'); return; }
+  const cur = PROFILE.caption_folders[ACTIVE_CAP_FOLDER];
+  const n = prompt('Đổi tên thư mục:', cur.name);
+  if(!n) return;
+  cur.name = n.trim();
+  renderCaptions();
+});
+
+function moveCapItem(idx, dir){
+  const items = PROFILE.caption_folders[ACTIVE_CAP_FOLDER].items;
+  const nxt = idx + dir;
+  if(nxt<0 || nxt>=items.length) return;
+  const t = items[idx]; items[idx] = items[nxt]; items[nxt] = t;
+  renderCaptions();
+}
+function dupCapItem(idx){
+  const items = PROFILE.caption_folders[ACTIVE_CAP_FOLDER].items;
+  const copy = JSON.parse(JSON.stringify(items[idx]));
+  copy.id = 'c_' + Date.now();
+  items.splice(idx+1, 0, copy);
+  renderCaptions();
+}
+function delCaptionItem(idx){
+  PROFILE.caption_folders[ACTIVE_CAP_FOLDER].items.splice(idx,1);
+  renderCaptions();
+}
+
+function openCapModal(mode, editIdx=-1){
+  if(!PROFILE){ toast('Gắn username ở trên trước!'); return; }
+  CAP_EDIT_IDX = editIdx;
+  const curF = PROFILE.caption_folders[ACTIVE_CAP_FOLDER];
+  document.getElementById('cap-folder-input').value = curF ? curF.name : 'Tâm trạng 💭';
+  document.getElementById('cap-folder-chips').innerHTML = PROFILE.caption_folders.map(f=>`<button class="pill" onclick="document.getElementById('cap-folder-input').value='${escHTML(f.name)}'">📁 ${escHTML(f.name)}</button>`).join('');
+
+  if(mode==='edit' && editIdx>=0){
+    const it = curF.items[editIdx];
+    document.getElementById('cap-modal-title').textContent = 'Tùy chỉnh & Phối màu Chú Thích Caption';
+    document.getElementById('cap-text').value = it.text || '';
+    document.getElementById('cap-tc').value = it.text_color || '#FFFFFF';
+    CAP_BG_STOPS = (it.bg_colors && it.bg_colors.length) ? [...it.bg_colors] : ['#FF416C','#FF8E53'];
+    CAP_BG_MODE = CAP_BG_STOPS.length > 1 ? 'gradient' : 'solid';
+    document.getElementById('cap-anim-url').value = it.anim_url || '';
+    CAP_ICON_TAB = it.icon_type === 'sf_symbol' ? 'sf_symbol' : (it.icon ? 'emoji' : 'none');
+    if(CAP_ICON_TAB==='sf_symbol') CAP_SELECTED_SF = it.icon || 'sparkles';
+    if(CAP_ICON_TAB==='emoji') CAP_SELECTED_EMOJI = it.icon || '✨';
+    setCapModalMode(it.anim_url ? 'gif' : 'color');
+  }else{
+    document.getElementById('cap-modal-title').textContent = 'Tạo Chú Thích Caption mới';
+    document.getElementById('cap-text').value = mode==='gif' ? '' : 'Xinh lung linh';
+    document.getElementById('cap-tc').value = '#FFFFFF';
+    CAP_BG_STOPS = ['#FF416C','#FF8E53'];
+    CAP_BG_MODE = 'gradient';
+    document.getElementById('cap-anim-url').value = '';
+    CAP_ICON_TAB = 'sf_symbol';
+    CAP_SELECTED_SF = 'sparkles';
+    setCapModalMode(mode==='gif' ? 'gif' : 'color');
+  }
+  renderSFControls();
+  renderEmojiControls();
+  renderBgStops();
+  renderGradPresets();
+  updateCapPreview();
+  document.getElementById('cap-modal').classList.add('open');
+}
+function closeCapModal(){ document.getElementById('cap-modal').classList.remove('open'); }
+
+function setCapModalMode(m){
+  CAP_MODE = m;
+  document.getElementById('btn-mode-color').classList.toggle('active', m==='color');
+  document.getElementById('btn-mode-gif').classList.toggle('active', m==='gif');
+  document.getElementById('cap-gif-panel').classList.toggle('hidden', m!=='gif');
+  document.getElementById('cap-prev-caption-lbl').textContent = m==='gif' ? 'XEM TRƯỚC CAPTION ĐỘNG (GIF / MP4 — HIỂN THỊ KHI GỬI LOCKET):' : 'XEM TRƯỚC THANH CHÚ THÍCH CAPTION:';
+  document.getElementById('cap-text-lbl').textContent = m==='gif' ? 'Nội dung Chú Thích (bỏ trống nếu chỉ hiện GIF/MP4):' : 'Nội dung Chú Thích Caption:';
+  updateCapPreview();
+}
+
+function setCapIconTab(t){
+  CAP_ICON_TAB = t;
+  document.getElementById('btn-ico-sf').classList.toggle('active', t==='sf_symbol');
+  document.getElementById('btn-ico-em').classList.toggle('active', t==='emoji');
+  document.getElementById('btn-ico-none').classList.toggle('active', t==='none');
+  document.getElementById('cap-sf-panel').classList.toggle('hidden', t!=='sf_symbol');
+  document.getElementById('cap-emoji-panel').classList.toggle('hidden', t!=='emoji');
+  updateCapPreview();
+}
+
+function renderSFControls(){
+  const cats = Object.keys(SF_SYMBOLS);
+  document.getElementById('sf-cat-pills').innerHTML = cats.map(c=>`<button class="pill ${CAP_SF_CAT===c?'active':''}" onclick="CAP_SF_CAT='${c}';renderSFControls()">${c}</button>`).join('');
+  document.getElementById('sf-grid').innerHTML = (SF_SYMBOLS[CAP_SF_CAT]||[]).map(([id,em,lbl])=>`
+    <button type="button" class="sf-btn ${CAP_SELECTED_SF===id?'active':''}" onclick="CAP_SELECTED_SF='${id}';renderSFControls();updateCapPreview()">
+      <span style="font-size:17px">${em}</span><span>${lbl}</span>
+    </button>`).join('');
+}
+
+function renderEmojiControls(){
+  const inp = document.getElementById('cap-emoji-inp');
+  inp.value = CAP_SELECTED_EMOJI;
+  inp.oninput = ()=>{ CAP_SELECTED_EMOJI = inp.value; updateCapPreview(); };
+  document.getElementById('emoji-quick-bar').innerHTML = QUICK_EMOJIS.map(e=>`<button type="button" class="pill" onclick="CAP_SELECTED_EMOJI='${e}';document.getElementById('cap-emoji-inp').value='${e}';updateCapPreview()">${e}</button>`).join('');
+}
+
+function renderGradPresets(){
+  document.getElementById('grad-presets').innerHTML = GRAD_PRESETS.map(([name,cols],i)=>`
+    <button type="button" class="gp-btn" style="background:linear-gradient(135deg,${cols.join(',')})" onclick="pickGradPreset(${i})">${name}</button>`).join('');
+}
+function pickGradPreset(i){
+  CAP_BG_STOPS = [...GRAD_PRESETS[i][1]];
+  CAP_BG_MODE = CAP_BG_STOPS.length>1 ? 'gradient' : 'solid';
+  setBgMode(CAP_BG_MODE);
+  autoContrastText();
+}
+function setBgMode(m){
+  CAP_BG_MODE = m;
+  document.getElementById('btn-bg-grad').classList.toggle('active', m==='gradient');
+  document.getElementById('btn-bg-solid').classList.toggle('active', m==='solid');
+  if(m==='solid' && CAP_BG_STOPS.length>1) CAP_BG_STOPS = [CAP_BG_STOPS[0]];
+  if(m==='gradient' && CAP_BG_STOPS.length<2) CAP_BG_STOPS.push('#FF8E53');
+  renderBgStops();
+  updateCapPreview();
+}
+function renderBgStops(){
+  document.getElementById('cap-stops-row').innerHTML = CAP_BG_STOPS.map((hex,i)=>`
+    <div style="display:flex;align-items:center;gap:4px;background:var(--card2);padding:4px 7px;border-radius:10px;border:1px solid var(--line)">
+      <input type="color" value="${hex}" onchange="CAP_BG_STOPS[${i}]=this.value;renderBgStops();updateCapPreview()" style="width:28px;height:26px;border:none;background:none;cursor:pointer">
+      <input value="${hex}" onchange="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){CAP_BG_STOPS[${i}]=this.value;renderBgStops();updateCapPreview()}" style="width:66px;background:none;border:none;font-family:monospace;font-size:11.5px">
+      ${CAP_BG_STOPS.length>2?`<button type="button" onclick="CAP_BG_STOPS.splice(${i},1);renderBgStops();updateCapPreview()" style="background:none;border:none;color:var(--mut);cursor:pointer">×</button>`:''}
+    </div>`).join('');
+}
+function addBgStop(){ if(CAP_BG_STOPS.length<4){ CAP_BG_STOPS.push('#A855F7'); CAP_BG_MODE='gradient'; setBgMode('gradient'); } }
+function reverseBgStops(){ CAP_BG_STOPS.reverse(); renderBgStops(); updateCapPreview(); }
+function mixBgStops(){
+  const a = CAP_BG_STOPS[0]||'#FF416C', b = CAP_BG_STOPS[CAP_BG_STOPS.length-1]||'#FF8E53';
+  const n1=parseInt(a.slice(1),16), n2=parseInt(b.slice(1),16);
+  const mid='#'+[0,1,2].map(k=>Math.round((((n1>>(16-8*k))&255)+((n2>>(16-8*k))&255))/2).toString(16).padStart(2,'0')).join('');
+  CAP_BG_STOPS = [a, mid, b]; CAP_BG_MODE='gradient'; setBgMode('gradient');
+}
+function randomBgStops(){
+  const rnd=()=>'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0');
+  CAP_BG_STOPS = [rnd(), rnd()]; CAP_BG_MODE='gradient'; setBgMode('gradient'); autoContrastText();
+}
+function relLum(hex){
+  const n = parseInt((hex||'#000000').replace('#',''),16)||0;
+  const c = [(n>>16)&255,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});
+  return .2126*c[0]+.7152*c[1]+.0722*c[2];
+}
+function contrastRatio(hexA, hexB){
+  const l1=relLum(hexA), l2=relLum(hexB);
+  return (Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05);
+}
+function setTextColorMode(hex){
+  document.getElementById('cap-tc').value = hex;
+  document.getElementById('tc-white').classList.toggle('active', hex==='#FFFFFF');
+  document.getElementById('tc-black').classList.toggle('active', hex==='#111827');
+  document.getElementById('tc-auto').classList.remove('active');
+  updateCapPreview();
+}
+function autoContrastText(){
+  const best = contrastRatio(CAP_BG_STOPS[0],'#FFFFFF') >= contrastRatio(CAP_BG_STOPS[0],'#111827') ? '#FFFFFF' : '#111827';
+  document.getElementById('cap-tc').value = best;
+  document.getElementById('tc-auto').classList.add('active');
+  document.getElementById('tc-white').classList.toggle('active', best==='#FFFFFF');
+  document.getElementById('tc-black').classList.toggle('active', best==='#111827');
+  updateCapPreview();
+}
+function updateCapPreview(){
+  const txt = document.getElementById('cap-text').value;
+  document.getElementById('cap-char-cnt').textContent = '('+txt.length+'/120)';
+  const tc = document.getElementById('cap-tc').value || '#FFFFFF';
+  const anim = CAP_MODE==='gif' ? document.getElementById('cap-anim-url').value.trim() : '';
+  const cols = CAP_BG_STOPS;
+  const bgCss = cols.length>1 ? `linear-gradient(135deg,${cols.join(',')})` : cols[0];
+  const p = document.getElementById('cap-prev-pill');
+  p.style.background = bgCss; p.style.color = tc;
+  const ico = anim ? '' : (CAP_ICON_TAB==='sf_symbol' ? sfFallbackEmoji(CAP_SELECTED_SF) : (CAP_ICON_TAB==='emoji' ? CAP_SELECTED_EMOJI : ''));
+  p.innerHTML = (anim?`<img class="cap-bg-gif" src="${anim}" alt="">`:'') + (ico?`<span>${escHTML(ico)}</span>`:'') + `<span>${escHTML(txt||(anim?'(GIF Động)':''))}</span>`;
+  const cr = contrastRatio(cols[0], tc);
+  document.getElementById('cap-contrast').textContent = (cr>=7?'AAA ':cr>=4.5?'AA ':'Thấp ') + cr.toFixed(1);
+}
+['cap-text','cap-tc','cap-anim-url'].forEach(id=>document.getElementById(id).addEventListener('input',updateCapPreview));
+
+function renderAnimPresets(){
+  const list = CATALOG.anim_presets || [];
+  document.getElementById('anim-preset-grid').innerHTML = list.map(a=>`
+    <div class="anim-card" onclick="pickAnimPreset('${a.url}','${escHTML(a.label)}')">
+      <img loading="lazy" src="${a.url}" alt="${a.label}">
+      <div>${a.emoji} ${escHTML(a.label)}</div>
+    </div>`).join('');
+}
+function pickAnimPreset(url, suggested){
+  document.getElementById('cap-anim-url').value = url;
+  if(!document.getElementById('cap-text').value.trim()) document.getElementById('cap-text').value = suggested;
+  updateCapPreview();
+}
+
+document.getElementById('up-cap-gif').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f || !PROFILE) return;
+  const st = document.getElementById('gif-up-status');
+  st.textContent = '⏳ Đang tải / chuyển đổi sang ảnh động mượt...';
+  const fd = new FormData();
+  fd.append('username', PROFILE.username);
+  fd.append('kind', 'anim');
+  fd.append('file', f);
+  try{
+    const up = await fetch('/api/customizer/upload-asset', { method:'POST', body: fd }).then(r=>r.json());
+    if(up.ok){
+      document.getElementById('cap-anim-url').value = up.url;
+      updateCapPreview();
+      st.textContent = up.converted_from_video ? '✅ Đã chuyển MP4 sang GIF mượt thành công!' : '✅ Đã tải ảnh GIF động thành công!';
+      toast(st.textContent);
+    }else{
+      st.textContent = '❌ ' + (up.error||'Upload thất bại');
+      toast(up.error||'Upload thất bại');
+    }
+  }catch(err){ st.textContent = '❌ Lỗi kết nối upload'; }
+});
+
+function submitCaptionModal(){
+  const fName = document.getElementById('cap-folder-input').value.trim() || 'Tâm trạng 💭';
+  let folder = PROFILE.caption_folders.find(x=>x.name.toLowerCase()===fName.toLowerCase());
+  if(!folder){
+    folder = {id:'cf_'+Date.now(), name:fName, items:[]};
+    PROFILE.caption_folders.push(folder);
+  }
+  ACTIVE_CAP_FOLDER = PROFILE.caption_folders.indexOf(folder);
+  const anim = CAP_MODE==='gif' ? document.getElementById('cap-anim-url').value.trim() : '';
+  const txt = document.getElementById('cap-text').value.trim();
+  if(!txt && !anim){ toast('Nhập nội dung chữ hoặc chọn nền GIF/MP4 động!'); return; }
+  const item = {
+    id: (CAP_EDIT_IDX>=0 && PROFILE.caption_folders[ACTIVE_CAP_FOLDER]?.items[CAP_EDIT_IDX]?.id) || ('c_'+Date.now()),
+    text: txt,
+    text_color: document.getElementById('cap-tc').value || '#FFFFFF',
+    bg_colors: [...CAP_BG_STOPS],
+    icon: CAP_ICON_TAB==='sf_symbol' ? CAP_SELECTED_SF : (CAP_ICON_TAB==='emoji' ? CAP_SELECTED_EMOJI : ''),
+    icon_type: CAP_ICON_TAB==='none' ? 'emoji' : CAP_ICON_TAB,
+    anim_url: anim
+  };
+  if(CAP_EDIT_IDX>=0 && folder.items[CAP_EDIT_IDX]){
+    folder.items[CAP_EDIT_IDX] = item;
+  }else{
+    folder.items.push(item);
+  }
+  closeCapModal();
+  renderCaptions();
+}
+
+const BREAKING_SAMPLES = [
+  '🚨 TIN NÓNG: Phát hiện sinh vật lười nhất hệ mặt trời đang nhìn thẳng vào camera!',
+  '📣 KHẨN CẤP: Ai đó vừa mở Locket chỉ để ngắm crush 👀',
+  '🗞️ ĐỘC QUYỀN: Cảnh báo dễ thương vượt mức quy định hôm nay!'
+];
+const QUOTE_SAMPLES = [
+  '💭 "Bình yên là lúc không cần vội, cứ sống trọn từng khoảnh khắc."',
+  '☕ "Một ly cà phê sáng và vài khung ảnh đẹp gửi cho người thương."',
+  '🌙 "Đêm muộn rồi, chúc ai đang xem Locket ngủ ngon nhé."'
+];
+let _brkIdx=0, _qIdx=0;
+function demoCapMode(m, btn){
+  btn.parentElement.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const p = document.getElementById('demo-cap-pill');
+  if(m==='breaking'){ p.style.background='linear-gradient(135deg,#ef4444,#991b1b)'; p.textContent=BREAKING_SAMPLES[(_brkIdx++)%BREAKING_SAMPLES.length]; }
+  else if(m==='quote'){ p.style.background='linear-gradient(135deg,#6366f1,#3b82f6)'; p.textContent=QUOTE_SAMPLES[(_qIdx++)%QUOTE_SAMPLES.length]; }
+  else { p.style.background='linear-gradient(135deg,#27272a,#111116)'; p.textContent='✨ Vibe cuối tuần'; }
+}
+
+/* ----- PHOTOBOOTH STUDIO ----- */
+function savedPBSet(){
+  const s = new Set();
+  ((PROFILE && PROFILE.photobooth_folders)||[]).forEach(f=>(f.filter_ids||[]).forEach(id=>s.add(id.toLowerCase())));
+  return s;
+}
+function renderPhotobooth(){
+  const q = (document.getElementById('search-pb').value||'').toLowerCase();
+  const base = CATALOG.filters || [];
+  const custom = (PROFILE && PROFILE.custom_filters || []).map(x=>({id:x.id,name:x.name,category:x.folder||'Khung Riêng',imageUrl:x.image_url}));
+  const all = [...custom, ...base];
+  const groups = CATALOG.filter_groups || [];
+  const userFolders = (PROFILE && PROFILE.photobooth_folders) || [];
+  const favSet = savedPBSet();
+
+  const selF = document.getElementById('sel-pb-folder');
+  const fNames = userFolders.length ? userFolders.map(x=>x.name) : ['Khung của tôi'];
+  selF.innerHTML = fNames.map(n=>`<option value="${escHTML(n)}">📁 Lưu vào: ${escHTML(n)}</option>`).join('');
+
+  const pills = [
+    ['all','Tất cả ('+all.length+')'],
+    ['__mine','⭐ Khung của tôi ('+favSet.size+')'],
+    ...groups.map(g=>[g.id,(g.title&&(g.title.vi||g.title.en))||g.id])
+  ];
+  document.getElementById('pb-cats').innerHTML = pills.map(([id,lbl])=>`<button class="pill ${PB_CAT===id?'active':''}" onclick="PB_CAT='${id}';renderPhotobooth()">${escHTML(lbl)}</button>`).join('');
+
+  let allowedIDs = null;
+  if(PB_CAT==='__mine'){
+    allowedIDs = favSet;
+  }else if(PB_CAT!=='all'){
+    const g = groups.find(x=>x.id===PB_CAT);
+    if(g) allowedIDs = new Set((g.filterIds||g.filter_ids||[]).map(s=>s.toLowerCase()));
+  }
+  const filtered = all.filter(x=>(!allowedIDs || allowedIDs.has((x.id||'').toLowerCase())) && (!q || (x.name+x.id+(x.category||'')).toLowerCase().includes(q)));
+  document.getElementById('pb-grid').innerHTML = filtered.slice(0,150).map(x=>{
+    const isFav = favSet.has((x.id||'').toLowerCase());
+    return `<div class="f-card" onclick="pickPB('${escHTML(x.id)}','${escHTML(x.imageUrl||x.iconUrl||'')}','${escHTML((x.name||x.id).replace(/'/g,''))}')">
+      <button type="button" class="pb-star ${isFav?'on':''}" onclick="event.stopPropagation();toggleSavePB('${escHTML(x.id)}')" title="Lưu vào thư mục Photobooth">${isFav?'★':'+'}</button>
+      <img class="f-thumb" loading="lazy" src="${x.iconUrl||x.imageUrl||''}" alt="">
+      <div class="f-name">${escHTML(x.name||x.id)}</div>
+    </div>`;
+  }).join('') || '<div class="mut">Không có khung nào trong mục này.</div>';
+}
+function toggleSavePB(id){
+  if(!PROFILE){ toast('Gắn username Locket ở trên trước!'); return; }
+  const fname = document.getElementById('sel-pb-folder').value || 'Khung của tôi';
+  let folder = PROFILE.photobooth_folders.find(x=>x.name===fname);
+  if(!folder){
+    folder = {id:'pbf_'+Date.now(), name:fname, filter_ids:[]};
+    PROFILE.photobooth_folders.push(folder);
+  }
+  const i = folder.filter_ids.indexOf(id);
+  if(i>=0) folder.filter_ids.splice(i,1);
+  else folder.filter_ids.push(id);
+  renderPhotobooth();
+}
+document.getElementById('btn-add-pb-folder').addEventListener('click', ()=>{
+  if(!PROFILE){ toast('Gắn username trước!'); return; }
+  const n = prompt('Tên thư mục Photobooth mới:');
+  if(!n) return;
+  PROFILE.photobooth_folders.push({id:'pbf_'+Date.now(), name:n.trim(), filter_ids:[]});
+  renderPhotobooth();
+  document.getElementById('sel-pb-folder').value = n.trim();
+});
+function pickPB(id,img,name){
+  const el = document.getElementById('prev-pb-frame');
+  if(img){ el.src = img; el.classList.remove('hidden'); }
+  else { el.removeAttribute('src'); el.classList.add('hidden'); }
+  document.getElementById('lbl-active-pb').textContent = name + ' (' + id + ')';
+}
+function setSlots(n,btn){
+  btn.parentElement.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const el = document.getElementById('cam-slots');
+  el.className = 'cam-slots s'+n;
+  const img = CUSTOM_PB_IMG || (CATALOG.sample_photos&&CATALOG.sample_photos[SAMPLE_IDX]) || '/cdn/tommm/preview_model.png';
+  el.innerHTML = Array.from({length:n},()=>`<img src="${img}" onerror="this.src='/cdn/welcome_banner_wide.jpg'">`).join('');
+}
+document.getElementById('up-pb-sample').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  CUSTOM_PB_IMG = URL.createObjectURL(f);
+  document.querySelectorAll('#cam-slots img').forEach(im=>im.src = CUSTOM_PB_IMG);
+});
+document.getElementById('search-pb').addEventListener('input', renderPhotobooth);
+document.getElementById('up-pb').addEventListener('change', async e=>{
+  if(!PROFILE){ toast('Gắn username Locket trước!'); return; }
+  const f = e.target.files[0]; if(!f) return;
+  const name = prompt('Tên khung Photobooth của bạn:', f.name.replace(/\.[^.]+$/,'')) || 'Khung Riêng';
+  const fd = new FormData();
+  fd.append('username', PROFILE.username); fd.append('kind', 'photobooth'); fd.append('file', f);
+  const up = await fetch('/api/customizer/upload-asset',{method:'POST',body:fd}).then(r=>r.json());
+  if(up.ok){
+    const nid = 'user_pb_'+Date.now();
+    PROFILE.custom_filters.push({id:nid,name:name,folder:'Khung Riêng Của Tôi',image_url:up.url});
+    pickPB(nid, up.url, name);
+    renderPhotobooth();
+    toast('Đã tải khung Photobooth! Bấm Lưu để đồng bộ Locket.');
+  }else{ toast(up.error||'Upload thất bại'); }
+});
+
+/* ----- 15 UI TOGGLES ----- */
+function renderUIToggles(){
+  const flags = (PROFILE && PROFILE.ui_flags) || {};
+  let cnt = 0;
+  for(const [k] of UI_ITEMS) if(flags[k]) cnt++;
+  document.getElementById('lbl-ui-count').textContent = PROFILE ? `Đang bật ${cnt}/15 tính năng giao diện mới` : 'Chế độ xem thử 15/15';
+  document.getElementById('sim-profile').style.opacity = (!PROFILE||flags.profile_v2)?'1':'.25';
+  document.getElementById('sim-self').style.opacity = (!PROFILE||flags.send_to_self)?'1':'.2';
+  document.getElementById('sim-live').style.opacity = (!PROFILE||flags.live_photos)?'1':'.2';
+  document.getElementById('sim-act').style.opacity = (!PROFILE||flags.activity_views||flags.chat_photo_reply)?'1':'.2';
+  document.getElementById('sim-tabbar').style.opacity = (!PROFILE||flags.tab_bar)?'1':'.25';
+  document.getElementById('ui-toggles-list').innerHTML = UI_ITEMS.map(([k,t,sub],idx)=>`
+    <label class="t-row">
+      <div><div class="t-title">${idx+1}. ${t}</div><div class="t-sub">${sub}</div></div>
+      ${PROFILE ? `<input type="checkbox" class="switch" ${flags[k]?'checked':''} onchange="setUIFlag('${k}',this.checked)">` : `<span class="badge">Kết nối để sửa</span>`}
+    </label>`).join('');
+}
+function setUIFlag(k,val){
+  if(!PROFILE){ toast('Gắn username trước!'); return; }
+  PROFILE.ui_flags[k] = val;
+  PROFILE.ui_preset = 'custom';
+  renderUIToggles();
+}
+function applyPreset(p){
+  if(!PROFILE){ toast('Gắn username Locket trước!'); return; }
+  PROFILE.ui_preset = p;
+  const compactSet = new Set(['cam_v2','tab_bar','nav_header','v2_refresh','profile_v2','send_to_self','chat_photo_reply','overlays_rv_tag']);
+  for(const [k] of UI_ITEMS){
+    PROFILE.ui_flags[k] = p==='full' ? true : (p==='compact' ? compactSet.has(k) : false);
+  }
+  renderUIToggles();
+  toast('Đã chọn preset '+p+' — bấm Áp dụng Giao diện để lưu!');
+}
+
+/* ----- 35 LOGOS & 14 CAMERA THEMES ----- */
+function heartSVG(fill, stroke, size=28){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill||'none'}" stroke="${stroke||'none'}" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+}
+function renderLogos(){
+  const list = CATALOG.app_logos || [];
+  const activeID = (PROFILE && PROFILE.selected_logo_id) || (list[0] && list[0].id) || 'app_icon';
+  document.getElementById('logo-grid').innerHTML = list.map((l,i)=>`
+    <div class="logo-tile ${l.id===activeID?'active':''}" onclick="pickLogo(${i})">
+      <div class="logo-sq" style="background:${l.bg}">
+        ${heartSVG(l.heart, l.outline, 26)}
+        ${l.pattern?`<span style="position:absolute;right:3px;bottom:1px;font-size:12px">${l.pattern}</span>`:''}
+      </div>
+      <div class="f-name">${l.name}</div>
+    </div>`).join('');
+  const cur = list.find(x=>x.id===activeID) || list[0];
+  if(cur) applyLogoPreview(cur);
+}
+function applyLogoPreview(l){
+  const big = document.getElementById('active-logo-preview');
+  big.style.background = l.bg;
+  big.innerHTML = heartSVG(l.heart, l.outline, 34) + (l.pattern?`<span style="position:absolute;right:4px;bottom:2px;font-size:14px">${l.pattern}</span>`:'');
+  document.getElementById('active-logo-name').textContent = 'Icon: ' + l.name;
+  const nav = document.getElementById('nav-brand-ico');
+  nav.style.background = l.bg;
+  nav.innerHTML = heartSVG(l.heart, l.outline, 20);
+}
+function pickLogo(i){
+  const l = CATALOG.app_logos[i]; if(!l) return;
+  applyLogoPreview(l);
+  if(PROFILE){ PROFILE.selected_logo_id = l.id; }
+  renderLogos();
+}
+
+function renderThemes(){
+  const list = CATALOG.camera_themes || [];
+  document.getElementById('theme-dots').innerHTML = list.map((t,i)=>`
+    <button type="button" class="t-dot ${i===ACTIVE_THEME_IDX?'active':''}" style="background:${t.ring}" title="${t.name}" onclick="pickCameraTheme(${i},false)"></button>`).join('');
+  if(list[ACTIVE_THEME_IDX]) pickCameraTheme(ACTIVE_THEME_IDX, true);
+}
+function stepTheme(dir){
+  const n = (CATALOG.camera_themes||[]).length;
+  if(!n) return;
+  pickCameraTheme((ACTIVE_THEME_IDX + dir + n) % n, false);
+}
+function pickCameraTheme(i, skipSaveProfile){
+  const list = CATALOG.camera_themes || [];
+  const t = list[i]; if(!t) return;
+  ACTIVE_THEME_IDX = i;
+  document.getElementById('theme-cam-card').style.background = t.card;
+  document.getElementById('theme-ring-box').style.borderColor = t.accent || '#f6b40e';
+  document.getElementById('btn-shutter').style.borderColor = t.accent || '#f6b40e';
+  document.getElementById('active-theme-name').textContent = 'Chủ đề máy ảnh: ' + t.name;
+  document.documentElement.style.setProperty('--gold', t.accent || '#f59e0b');
+  document.querySelectorAll('#theme-dots .t-dot').forEach((d,idx)=>d.classList.toggle('active', idx===i));
+  if(!skipSaveProfile && PROFILE){ PROFILE.selected_theme_id = t.id; }
+}
+
+document.getElementById('btn-cam-toggle').addEventListener('click', async ()=>{
+  const vid = document.getElementById('live-cam-video');
+  const img = document.getElementById('theme-sample-img');
+  const btn = document.getElementById('btn-cam-toggle');
+  if(CAM_STREAM){
+    CAM_STREAM.getTracks().forEach(tr=>tr.stop());
+    CAM_STREAM = null;
+    vid.classList.add('hidden'); img.classList.remove('hidden');
+    btn.textContent = '📷 Bật camera thử';
+    return;
+  }
+  try{
+    CAM_STREAM = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user' }, audio:false });
+    vid.srcObject = CAM_STREAM;
+    img.classList.add('hidden'); vid.classList.remove('hidden');
+    btn.textContent = '⏹️ Tắt camera';
+  }catch(e){ toast('Trình duyệt không cấp quyền Camera — vẫn dùng ảnh mẫu bình thường!'); }
+});
+let CAM_MIRROR = true;
+document.getElementById('btn-cam-flip').addEventListener('click', ()=>{
+  CAM_MIRROR = !CAM_MIRROR;
+  document.getElementById('live-cam-video').style.transform = CAM_MIRROR ? 'scaleX(-1)' : 'scaleX(1)';
+  toast(CAM_MIRROR ? 'Camera trước (Gương)' : 'Camera sau');
+});
+let _recTimer=null, _recSec=0;
+const shutter = document.getElementById('btn-shutter');
+shutter.addEventListener('mousedown', startHoldRec);
+shutter.addEventListener('touchstart', startHoldRec);
+['mouseup','mouseleave','touchend'].forEach(ev=>shutter.addEventListener(ev, stopHoldRec));
+function startHoldRec(){
+  _recSec=0;
+  document.getElementById('rec-timer').classList.remove('hidden');
+  clearInterval(_recTimer);
+  _recTimer=setInterval(()=>{
+    _recSec+=0.2;
+    document.getElementById('rec-timer').textContent = '● REC '+Math.min(_recSec,30).toFixed(1)+'s / 30s';
+    if(_recSec>=30) stopHoldRec();
+  },200);
+}
+function stopHoldRec(){
+  if(!_recTimer) return;
+  clearInterval(_recTimer); _recTimer=null;
+  document.getElementById('rec-timer').classList.add('hidden');
+  toast(_recSec>=0.6 ? `🎬 Đã quay thử ${_recSec.toFixed(1)}s chuẩn Gold!` : '📸 Tách! Đã chụp thử khoảnh khắc.');
+}
+
+/* ----- FILTER AI, VIDEO CHECKER & PRIVATE AUDIENCE ----- */
+function renderAI(){
+  const q = (document.getElementById('search-ai').value||'').toLowerCase();
+  const base = CATALOG.filters || [];
+  const cats = ['all', ...new Set(base.map(x=>x.category||'Filter').filter(Boolean))];
+  document.getElementById('ai-cats').innerHTML = cats.slice(0,18).map(c=>`<button class="pill ${AI_CAT===c?'active':''}" onclick="AI_CAT='${c}';renderAI()">${c==='all'?'Tất cả ('+base.length+')':escHTML(c)}</button>`).join('');
+  const filtered = base.filter(x=>(AI_CAT==='all'||(x.category||'Filter')===AI_CAT) && (!q || (x.name+x.id+(x.category||'')).toLowerCase().includes(q)));
+  document.getElementById('ai-grid').innerHTML = filtered.slice(0,120).map(x=>`
+    <div class="f-card"><img class="f-thumb" loading="lazy" src="${x.iconUrl||x.imageUrl||''}" alt=""><div class="f-name">${escHTML(x.name||x.id)}</div></div>`).join('');
+}
+document.getElementById('search-ai').addEventListener('input', renderAI);
+
+document.getElementById('inp-video-check').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const v = document.createElement('video');
+  v.preload = 'metadata';
+  v.onloadedmetadata = () => {
+    URL.revokeObjectURL(v.src);
+    const mb = (f.size/(1024*1024)).toFixed(2);
+    const ok20 = f.size <= 20*1024*1024;
+    const ok30 = v.duration <= 30.5;
+    const ok60 = v.duration <= 60.5;
+    document.getElementById('video-check-res').innerHTML =
+      `${ok30&&ok20?'✅ <b>Hợp lệ chuẩn Locket (≤30s &amp; ≤20MB)</b>':(ok60&&ok20?'⚡ <b>Video dài (≤60s — cần Locket Gold VPS!)</b>':'⚠️ <b>Vượt chuẩn thời lượng / 20MB</b>')}<br>Thời lượng: <b>${v.duration.toFixed(1)}s</b> · Dung lượng: <b>${mb} MB</b> · Độ phân giải: <b>${v.videoWidth}×${v.videoHeight}</b>`;
+  };
+  v.src = URL.createObjectURL(f);
+});
+
+const DEMO_FRIENDS = ['Kyle','Karima','Laurel','Preslee'];
+function setPrivMode(m, btn){
+  PRIV_MODE = m;
+  btn.parentElement.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPrivFriends();
+}
+function renderPrivFriends(){
+  const wrap = document.getElementById('priv-friends');
+  const st = document.getElementById('priv-status');
+  wrap.innerHTML = DEMO_FRIENDS.map(n=>`<button class="pill ${PRIV_MODE==='all'||(PRIV_MODE==='pick'&&PRIV_PICKED.has(n))?'active':''}" onclick="togglePrivFriend('${n}')">${PRIV_MODE==='pick'&&PRIV_PICKED.has(n)?'✓ ':'👤 '}${n}</button>`).join('');
+  if(PRIV_MODE==='self') st.innerHTML = '🔒 <b>Chỉ mình bạn</b> thấy ảnh/video này. Bạn bè sẽ không nhìn thấy (Send to Self).';
+  else if(PRIV_MODE==='all') st.innerHTML = '👥 <b>Tất cả bạn bè</b> trong danh sách Locket đều nhìn thấy.';
+  else st.innerHTML = '⭐ <b>Chỉ định người xem:</b> Chỉ ' + ([...PRIV_PICKED].join(', ')||'chưa chọn ai') + ' xem được khoảnh khắc này.';
+}
+function togglePrivFriend(n){
+  if(PRIV_MODE!=='pick') setPrivMode('pick', document.querySelector('#tab-filter-ai .pills button:nth-child(3)'));
+  if(PRIV_PICKED.has(n)) PRIV_PICKED.delete(n); else PRIV_PICKED.add(n);
+  renderPrivFriends();
+}
+renderPrivFriends();
+
+/* ----- DNS MODAL & TOUR & BOT ----- */
+function openDnsModal(){
+  document.getElementById('dns-modal-inp').value = PROFILE ? ('https://locket.cam/'+PROFILE.username) : '';
+  document.getElementById('dns-modal-res').innerHTML = '';
+  document.getElementById('dns-modal').classList.add('open');
+}
+async function runDnsModalCheck(){
+  const raw = document.getElementById('dns-modal-inp').value.trim();
+  const box = document.getElementById('dns-modal-res');
+  if(!raw){ toast('Dán link Locket trước!'); return; }
+  box.innerHTML = '<div class="mut">⏳ Đang kiểm tra tài khoản Locket...</div>';
+  const r = await fetch('/api/customizer/check-link', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link:raw})}).then(x=>x.json()).catch(()=>({ok:false}));
+  if(!r.ok){ box.innerHTML = `<div class="mut" style="color:var(--rose)">${r.error||'Link chưa hợp lệ'}</div>`; return; }
+  await bindUser(r.profile.username);
+  box.innerHTML = `<div style="padding:12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:grid;gap:8px">
+    <div style="display:flex;align-items:center;gap:10px">
+      ${r.profile.avatar_url?`<img src="${r.profile.avatar_url}" style="width:40px;height:40px;border-radius:50%;object-fit:cover">`:''}
+      <div><b>@${r.profile.username}</b> ${r.profile.uid?`<span class="badge">UID: ${r.profile.uid.slice(0,10)}…</span>`:''}<div class="mut">${r.public_found?'Đã tìm thấy hồ sơ Locket công khai':'Sẵn sàng tạo hồ sơ DNS riêng'}</div></div>
+    </div>
+    <a class="btn btn-gold" href="${r.mobileconfig_url}">⬇️ Cài Đặt Hồ Sơ DNS Ngay (Full)</a>
+    <a class="btn btn-sec btn-sm" href="${r.mobileconfig_clean}">⬇️ Tải Bản Clean (Locket + YouTube + Spotify)</a>
+  </div>`;
+}
+
+const TOUR_STEPS = [
+  ['Bước 1 · Chọn hoặc Kết nối Locket','Nhập username hoặc dán link trang cá nhân `https://locket.cam/ten_ban` vào thanh đầu trang (không cần mật khẩu).'],
+  ['Bước 2 · Kiểm tra & Lấy hồ sơ DNS','Hệ thống tự tìm Firebase UID + ảnh đại diện và sinh đường dẫn DoH + file `.mobileconfig` riêng cho đúng tài khoản của bạn.'],
+  ['Bước 3 · Cài đặt DNS & Tin cậy chứng chỉ','Mở bằng Safari → Cài hồ sơ → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận → Bật <b>LocketVPS Root CA</b> → Xóa app tải lại.'],
+  ['Bước 4 · Đổi Khung Widget, Caption Động & 15/15 UI','Tùy chọn 120+ khung viền Home Screen, tạo thư mục Caption Động (GIF/MP4), 550+ Photobooth & bật/tắt 15 tính năng Locket iOS.'],
+  ['Bước 5 · Xem lại bất cứ lúc nào','Nhấn nút “🧭 Hướng dẫn” trên thanh menu bất cứ khi nào cần xem lại quy trình 5 bước hoặc mở Trợ lý ảo 24/7!']
+];
+function openTour(idx){
+  TOUR_IDX = idx;
+  renderTour();
+  document.getElementById('tour-modal').classList.add('open');
+}
+function closeTour(){ document.getElementById('tour-modal').classList.remove('open'); }
+function stepTour(d){
+  if(TOUR_IDX + d >= TOUR_STEPS.length){ closeTour(); return; }
+  TOUR_IDX = Math.max(0, TOUR_IDX + d);
+  renderTour();
+}
+function renderTour(){
+  document.getElementById('tour-step-badge').textContent = `Bước ${TOUR_IDX+1}/5`;
+  document.getElementById('tour-title').textContent = TOUR_STEPS[TOUR_IDX][0];
+  document.getElementById('tour-body').innerHTML = TOUR_STEPS[TOUR_IDX][1];
+  document.getElementById('tour-prev').style.visibility = TOUR_IDX===0 ? 'hidden' : 'visible';
+  document.getElementById('tour-next').textContent = TOUR_IDX===TOUR_STEPS.length-1 ? 'Đã hiểu ✓' : 'Tiếp';
+}
+
+function toggleBot(){ document.getElementById('bot-drawer').classList.toggle('open'); }
+function askBot(q){
+  const box = document.getElementById('bot-msgs');
+  box.innerHTML += `<div class="bot-msg user">${escHTML(q)}</div>`;
+  const l = q.toLowerCase();
+  let ans = 'Bạn vào tab <b>Cài DNS &amp; HD</b> xem video 4 bước hoặc nhắn <a href="https://zalo.me/0862366790" target="_blank" style="color:var(--gold2);text-decoration:underline">Zalo Admin 0862366790</a> để được hỗ trợ ngay nhé!';
+  if(l.includes('4 bước') || l.includes('cài dns')){
+    ans = '<b>4 bước Safari iPhone:</b><br>1) Mở link bằng <b>Safari</b> → Cho phép.<br>2) Cài đặt → Đã tải về hồ sơ → Cài đặt.<br>3) Giới thiệu → Cài đặt tin cậy chứng nhận → Bật <b>LocketVPS Root CA</b>.<br>4) Xóa app Locket cũ, tải lại từ App Store.';
+  }else if(l.includes('chưa thấy gold') || l.includes('lỗi')){
+    ans = 'Kiểm tra 4 điểm: (1) Tắt VPN/iCloud Private Relay; (2) Trong VPN &amp; Quản lý thiết bị phải có DNS LocketGold đang bật; (3) Tin cậy chứng chỉ <b>LocketVPS Root CA</b> đã BẬT xanh; (4) Đã <b>xóa hẳn app Locket tải lại</b> chứ chưa đủ nếu chỉ vuốt tắt app.';
+  }else if(l.includes('caption') || l.includes('gif') || l.includes('mp4')){
+    ans = 'Vào tab <b>💬 Caption &amp; AI</b> → Bấm <b>🎬 Thêm Caption Động (GIF/MP4)</b> → Chọn 14 GIF có sẵn hoặc tải file .GIF (≤8MB) / .MP4 (≤15MB, hệ thống tự nén sang GIF mượt), có thể bỏ trống chữ rồi bấm <b>Lưu vào Locket</b>!';
+  }else if(l.includes('đổi máy') || l.includes('cài lại')){
+    ans = 'Bấm <b>🔍 Kiểm tra link Locket</b> ở trên, dán link `https://locket.cam/...` cũ để tải lại file `.mobileconfig` miễn phí (toàn bộ khung, caption &amp; cờ 15/15 vẫn giữ nguyên theo UID!).';
+  }
+  box.innerHTML += `<div class="bot-msg">${ans}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+(function init(){
+  loadCatalog();
+  const qs = new URLSearchParams(location.search);
+  const routeInit = window.__LOCKET_ROUTE_INIT || {};
+  const tab = qs.get('tab') || routeInit.tab || 'frames';
+  switchTab(tab);
+  const u = qs.get('u') || routeInit.user;
+  if(u) bindUser(u);
+  else renderUIToggles();
+})();
+</script>
+</body>
+</html>
+

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -59,4 +61,25 @@ func CallAIFilterEngineWithTenant(ctx context.Context, endpoint string, origHead
 		return nil, resp.StatusCode, http.ErrHandlerTimeout
 	}
 	return CleanFilterResponse(body), http.StatusOK, nil
+}
+
+var reEngineAddr = regexp.MustCompile(`http://(?:172\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+):8088`)
+
+// RewriteEngineOutputURLs doi URL noi bo cua ai-engine (http://ai-engine:8088/uploads/...)
+// sang URL public de iPhone tai duoc anh ket qua.
+func RewriteEngineOutputURLs(body []byte) []byte {
+	if len(body) == 0 {
+		return body
+	}
+	base := strings.TrimRight(os.Getenv("PUBLIC_BASE_URL"), "/")
+	if base == "" {
+		base = "https://locketgoldletuan.click"
+	}
+	pub := base + "/api/locket"
+	s := string(body)
+	for _, h := range []string{"http://ai-engine:8088", "http://localhost:8088", "http://127.0.0.1:8088"} {
+		s = strings.ReplaceAll(s, h, pub)
+	}
+	s = reEngineAddr.ReplaceAllString(s, pub)
+	return []byte(s)
 }

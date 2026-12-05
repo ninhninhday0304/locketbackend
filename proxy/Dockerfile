@@ -29,12 +29,13 @@ RUN go build -trimpath -ldflags="-s -w" -o /out/b1steam-locketgold .
 
 FROM alpine:3.20
 
-RUN apk add --no-cache ca-certificates tzdata && \
+RUN apk add --no-cache ca-certificates tzdata nodejs openssl ffmpeg && \
     adduser -D -H -u 10001 b1steam
 
 WORKDIR /app
 
 COPY --from=builder /out/b1steam-locketgold /app/b1steam-locketgold
+COPY yt-engine /app/yt-engine
 
 # Root CA lấy từ biến môi trường (ROOT_CA_CRT / ROOT_CA_KEY).
 # Nếu cần dùng file đĩa: mount thêm vào /app/ca/root-ca.crt + /app/ca/root-ca.key

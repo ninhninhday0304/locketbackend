@@ -22,9 +22,13 @@ const dohTTL = 60
 //   - Target MITM domains -> VPS_IP (A record) / NODATA (AAAA so iOS uses IPv4 MITM)
 //   - Everything else -> forwarded to UpstreamDoH (default 1.1.1.1)
 type DoHHandler struct {
-	cfg    *config.Config
-	client *http.Client
-	Binder *TenantSessionBinder
+	cfg      *config.Config
+	client   *http.Client
+	Binder   *TenantSessionBinder
+	Profiles *UserProfileStore
+	// Scope, when set, restricts VPS-IP answers to one app's hostnames.
+	// Every other name is resolved upstream like normal (per-app isolation).
+	Scope *AppScope
 }
 
 // NewDoHHandler creates a VPS DoH gateway handler.
@@ -41,6 +45,9 @@ func extractDoHTenant(r *http.Request) string {
 	if t := strings.TrimSpace(r.URL.Query().Get("tenant")); t != "" {
 		return t
 	}
+	if t := strings.TrimSpace(r.URL.Query().Get("token")); t != "" {
+		return t
+	}
 	p := strings.TrimPrefix(r.URL.Path, "/fly")
 	if strings.HasPrefix(p, "/dns-query/") {
 		rest := strings.TrimPrefix(p, "/dns-query/")
@@ -52,9 +59,15 @@ func extractDoHTenant(r *http.Request) string {
 
 // ServeHTTP handles /dns-query, /dns-query/<tenant>, /fly/dns-query, and JSON queries.
 func (d *DoHHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if d.Binder != nil {
-		if tenant := extractDoHTenant(r); tenant != "" {
-			d.Binder.Bind(ClientIPFromRequest(r), tenant)
+	dohTenant := extractDoHTenant(r)
+	tokenBlocked := d.Profiles != nil && dohTenant != "" && d.Profiles.IsTokenBlockedOrPaused(dohTenant)
+	if dohTenant != "" && !tokenBlocked {
+		cip := ClientIPFromRequest(r)
+		if d.Binder != nil {
+			d.Binder.Bind(cip, dohTenant)
+		}
+		if d.Profiles != nil {
+			d.Profiles.RecordDoHAccess(dohTenant, cip, r.Header.Get("User-Agent"))
 		}
 	}
 	w.Header().Set("Access-Control-Allow-Origin", "*")
@@ -105,6 +118,35 @@ func (d *DoHHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	host := config.NormalizeHost(qName)
+
+	// Per-app scope: only this app's hosts are pulled onto the VPS. Anything else
+	// (other apps, Apple/Google services, the open internet) is resolved upstream
+	// exactly as it would be without the profile installed.
+	if d.Scope != nil && !d.Scope.Matches(host) {
+		upWire, status, ferr := d.forwardWireUpstream(wire)
+		if ferr != nil || len(upWire) < 12 {
+			writeDoHJSONError(w, http.StatusBadGateway, "upstream DoH unreachable")
+			return
+		}
+		w.Header().Set("Content-Type", "application/dns-message")
+		w.Header().Set("Cache-Control", "max-age=60")
+		w.WriteHeader(status)
+		_, _ = w.Write(upWire)
+		return
+	}
+
+	if tokenBlocked {
+		upWire, status, ferr := d.forwardWireUpstream(wire)
+		if ferr != nil || len(upWire) < 12 {
+			writeDoHJSONError(w, http.StatusBadGateway, "upstream DoH unreachable")
+			return
+		}
+		w.Header().Set("Content-Type", "application/dns-message")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(status)
+		_, _ = w.Write(upWire)
+		return
+	}
 	if d.cfg.IsAdSinkholeHost(host) {
 		ip := ""
 		if qType == 1 {
@@ -148,7 +190,10 @@ func (d *DoHHandler) handleJSON(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if d.cfg.IsAdSinkholeHost(name) {
+	jsonBlocked := d.Profiles != nil && extractDoHTenant(r) != "" && d.Profiles.IsTokenBlockedOrPaused(extractDoHTenant(r))
+	scoped := !jsonBlocked && (d.Scope == nil || d.Scope.Matches(name))
+
+	if scoped && d.cfg.IsAdSinkholeHost(name) {
 		ans := []map[string]any{}
 		if qType == "A" {
 			ans = append(ans, map[string]any{"name": name, "type": 1, "TTL": 300, "data": "0.0.0.0"})
@@ -157,7 +202,7 @@ func (d *DoHHandler) handleJSON(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if d.cfg.IsAllowedHost(name) && !d.cfg.IsAuthPassthroughHost(name) && d.cfg.VPSIP != "" {
+	if scoped && d.cfg.IsAllowedHost(name) && !d.cfg.IsAuthPassthroughHost(name) && d.cfg.VPSIP != "" {
 		ans := []map[string]any{}
 		if qType == "A" {
 			ans = append(ans, map[string]any{"name": name, "type": 1, "TTL": dohTTL, "data": d.cfg.VPSIP})

@@ -1,0 +1,19 @@
+services:
+  wink-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wink-vip-server
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: "8443"
+      STATIC_PORT: "8080"
+      ROOT_CA_FILE: "/app/ca/root-ca.crt"
+      ROOT_CA_KEY_FILE: "/app/ca/root-ca.key"
+    ports:
+      - "${WINK_MITM_PORT:-443}:8443"
+      - "${WINK_HTTP_PORT:-8080}:8080"
+    volumes:
+      - ../ca:/app/ca:ro
