@@ -1,7 +1,7 @@
 {
   "name": "EZ-Zic",
   "description": "EZ-Zic user theme for ZicBoard.",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "images": "",
   "config": {
     "PANEL_TYPE": "Xiao-V2board",
@@ -113,10 +113,10 @@
       "renewPlanDisplayMode": "always",
       "expiringThreshold": 7,
       "showOnlineDevicesLimit": true,
-      "showImportSubscription": true
+      "showImportSubscription": false
     },
     "CLIENT_CONFIG": {
-      "showDownloadCard": true,
+      "showDownloadCard": false,
       "showIOS": true,
       "showAndroid": true,
       "showMacOS": true,

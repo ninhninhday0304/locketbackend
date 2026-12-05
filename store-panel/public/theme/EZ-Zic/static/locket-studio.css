@@ -86,6 +86,20 @@ body.dark-theme {
   border-color: rgba(0, 180, 42, 0.26);
 }
 
+/* Hide native VPN cards inside EZ-Zic Dashboard (preserve system notices, pending alerts & Locket inline controls) */
+.dashboard-container .dashboard-inner .welcome-card,
+.dashboard-container .dashboard-inner .subscription-card,
+.dashboard-container .dashboard-inner .import-card,
+.dashboard-container .dashboard-inner .download-card,
+.dashboard-container .dashboard-inner .stats-grid,
+.dashboard-container .dashboard-inner .stats-card,
+.dashboard-container .dashboard-inner .no-plan-card,
+.dashboard-container .dashboard-inner .chart-card,
+.dashboard-container .dashboard-inner .devices-card,
+.dashboard-container .dashboard-inner .skeleton-card {
+  display: none !important;
+}
+
 /* Primary root wrappers mounted inside EZ-Zic .dashboard-inner */
 #locketDashInline,
 #locketStudioPage,

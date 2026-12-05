@@ -113,15 +113,23 @@
   var SAMPLE_IDX = 0;
   var CAP_MODE = 'color';
 
+  function getAuthToken() {
+    return localStorage.getItem('auth_data') || localStorage.getItem('token') || '';
+  }
+
   function captureRouteIntent() {
     try {
+      if (window.location.pathname && /^\/studio(\/|$)/i.test(window.location.pathname)) {
+        location.replace('/panel#/studio' + (window.location.search || ''));
+        return;
+      }
       var info = parseHashInfo();
       var subParam = info.qp.get('sub');
       var tabParam = info.qp.get('locket_tab');
       if (subParam && STUDIO_TABS.some(function (t) { return t[0] === subParam; })) {
         ACTIVE_STUDIO_SUB = subParam;
       }
-      if (info.path.indexOf('/studio') === 0 && !localStorage.getItem('auth_data')) {
+      if (info.path.indexOf('/studio') === 0 && !getAuthToken()) {
         sessionStorage.setItem('lk_pending_studio_sub', subParam || ACTIVE_STUDIO_SUB || 'frames');
         return;
       }
@@ -194,7 +202,7 @@
   }
 
   async function apiReq(path, opts) {
-    var auth = localStorage.getItem('auth_data') || '';
+    var auth = getAuthToken();
     if (!auth) throw new Error('Chưa đăng nhập');
     var headers = Object.assign({ Authorization: auth, Accept: 'application/json' }, (opts && opts.headers) || {});
     var r = await fetch(path, Object.assign({}, opts, { headers: headers }));
@@ -204,7 +212,7 @@
   }
 
   async function fetchPortal(force) {
-    var auth = localStorage.getItem('auth_data') || '';
+    var auth = getAuthToken();
     if (!auth) return null;
     if (!force && portalData && portalLoadedForToken === auth) return portalData;
     try {
@@ -1162,23 +1170,16 @@
   // ===================== MOUNT ORCHESTRATOR =====================
   function injectStorefrontEnhancements() {
     captureRouteIntent();
-    var auth = localStorage.getItem('auth_data') || '';
+    var auth = getAuthToken();
     var info = parseHashInfo();
 
     // 1. Mount Dashboard inside .dashboard-inner (preserve notices & pending alerts!)
     if (auth && (info.path === '/' || info.path.indexOf('/dashboard') === 0)) {
       var dashInner = document.querySelector('.dashboard-container .dashboard-inner');
       if (dashInner) {
-        Array.from(dashInner.children).forEach(function (ch) {
-          if (ch.id === 'locketDashInline') return;
-          if (ch.classList.contains('welcome-card') ||
-              ch.classList.contains('subscription-card') ||
-              ch.classList.contains('import-card') ||
-              ch.classList.contains('stats-card') ||
-              ch.classList.contains('no-plan-card') ||
-              ch.classList.contains('download-card')) {
-            ch.style.display = 'none';
-          }
+        Array.from(dashInner.querySelectorAll('.welcome-card, .subscription-card, .import-card, .stats-grid, .stats-card, .no-plan-card, .download-card, .chart-card, .devices-card, .skeleton-card')).forEach(function (ch) {
+          if (ch.id === 'locketDashInline' || ch.closest('#locketDashInline')) return;
+          ch.style.display = 'none';
         });
         if (!document.getElementById('locketDashInline')) {
           var box = document.createElement('div');
@@ -1198,9 +1199,27 @@
       }
     }
 
-    // 2. Mount dedicated Studio page inside #locketStudioRoot rendered by Vue's /studio route
+    // 2. Mount dedicated Studio page inside #locketStudioRoot (with fallback if router missed /studio)
     if (auth && info.path.indexOf('/studio') === 0) {
+      var nf = document.querySelector('.not-found-container');
+      if (nf) nf.style.display = 'none';
       var studioRoot = document.getElementById('locketStudioRoot');
+      if (!studioRoot) {
+        var fallbackParent = (nf && nf.parentElement) || document.querySelector('#app main') || document.querySelector('.content-container') || document.querySelector('.main-content');
+        if (fallbackParent) {
+          var host = document.getElementById('lkStudioRouteHost');
+          if (!host) {
+            host = document.createElement('div');
+            host.id = 'lkStudioRouteHost';
+            host.className = 'dashboard-container';
+            fallbackParent.appendChild(host);
+          }
+          studioRoot = document.createElement('div');
+          studioRoot.id = 'locketStudioRoot';
+          studioRoot.className = 'dashboard-inner';
+          host.appendChild(studioRoot);
+        }
+      }
       if (studioRoot) {
         var existingPage = document.getElementById('locketStudioPage');
         if (!existingPage) {
