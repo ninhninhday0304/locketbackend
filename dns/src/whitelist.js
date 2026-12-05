@@ -19,7 +19,7 @@ export const AUTH_PASSTHROUGH_HOSTS = Object.freeze([
   'gsa.apple.com',
 ]);
 
-/** Ad-serving hosts sinkholed to 0.0.0.0 at DNS layer (Google, YouTube, Spotify, Meitu, mobile ad SDKs). */
+/** Ad-serving hosts sinkholed to 0.0.0.0 at DNS layer (Google, YouTube, Spotify, mobile ad SDKs; excludes Meitu hosts to avoid pinning errors). */
 export const AD_SINKHOLE_HOSTS = Object.freeze([
   'pagead2.googlesyndication.com',
   'pagead.l.google.com',
@@ -29,7 +29,6 @@ export const AD_SINKHOLE_HOSTS = Object.freeze([
   'googleadservices.com',
   'www.googleadservices.com',
   'aet.spotify.com',
-  'stat.meitudata.com',
   'ads-bridge.pixocial.com',
   'pangolin.snssdk.com',
 ]);
@@ -39,10 +38,6 @@ export const AD_SINKHOLE_SUFFIXES = Object.freeze([
   '.googlesyndication.com',
   '.googleadservices.com',
   '.2mdn.net',
-  '.tg.meitu.com',
-  '.gg.meitu.com',
-  '.tuiguang.meitu.com',
-  '.meitustat.com',
   '.pangle.io',
   '.pangolin-sdk-toutiao.com',
   '.pglstatp-toutiao.com',
@@ -71,11 +66,9 @@ export const EXACT_HOSTS = Object.freeze([
   'spclient.wg.spotify.com',
   'youtubei.googleapis.com',
   'api-sub.meitu.com',
+  'api-sub-backup.meitu.com',
+  'api.wink.meitu.com',
   'user-kaji-api.b612kaji.com',
-  'xiuxiu.meitu.com',
-  'h5.xiuxiu.meitu.com',
-  'api.xiuxiu.meitu.com',
-  'api.posters.meitu.com',
   'api.mr.pixocial.com',
   'newbeee-api.beautyplus.com',
   'user-snow-api.snow.me',
@@ -87,7 +80,16 @@ export const EXACT_HOSTS = Object.freeze([
   'excess.duolingo.com',
   'goals-api.duolingo.com',
   'us-central1-alight-creative.cloudfunctions.net',
+  'europe-west1-alight-creative.cloudfunctions.net',
+  'asia-east1-alight-creative.cloudfunctions.net',
+  'api.alightcreative.com',
   'api-account.kinemasters.com',
+  'api-asset.kinemasters.com',
+  'api-assetstore.kinemasters.com',
+  'api-kinemaster-assetstore.kinemasters.com',
+  'api.kinemaster.com',
+  'api-assetstore.kinemaster.com',
+  'buy.itunes.apple.com',
 ]);
 
 /** Suffix patterns (`*.example.com`), the apex host is included as well. */
@@ -96,7 +98,10 @@ export const SUFFIX_HOSTS = Object.freeze([
   '.firebaseremoteconfig.google.com',
   '.remoteconfig.googleapis.com',
   '.spclient.spotify.com',
-  '.xiuxiu.meitu.com',
+  '.wink.com',
+  '.kinemasters.com',
+  '.kinemaster.com',
+  '.alightcreative.com',
   '.truecaller.com',
   '.intsig.net',
 ]);
@@ -178,6 +183,9 @@ export function whitelistReason(host) {
     if (normalized.endsWith(suffix)) return 'suffix';
   }
   if (normalized.startsWith('ios-api-') && normalized.endsWith('.duolingo.com')) {
+    return 'suffix';
+  }
+  if (normalized.endsWith('-alight-creative.cloudfunctions.net')) {
     return 'suffix';
   }
   return null;

@@ -298,7 +298,7 @@ func TestLogoThemeRCAndEmptyTextGifOverlay(t *testing.T) {
 		t.Fatalf("expected BgColors clamped to 4, got %d", len(bgColors))
 	}
 	iconObj := capObj["icon"].(map[string]any)
-	if iconObj["type"] != "url" || !strings.Contains(iconObj["data"].(string), "snow_blue.gif") {
+	if iconObj["type"] != "image" || iconObj["source"] != "url" || !strings.Contains(iconObj["data"].(string), "snow_blue.gif") {
 		t.Fatalf("unexpected icon object: %+v", iconObj)
 	}
 

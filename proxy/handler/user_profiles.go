@@ -1019,7 +1019,7 @@ func (p *UserCustomProfile) MergeOverlaySections(rawJSON string) string {
 				capObj["localized_text"] = map[string]string{"en": txt, "vi": txt}
 			}
 			if strings.TrimSpace(item.AnimURL) != "" && !p.HasDisabledFeature("caption_gif") {
-				capObj["icon"] = map[string]any{"type": "url", "data": strings.TrimSpace(item.AnimURL)}
+				capObj["icon"] = map[string]any{"type": "image", "data": strings.TrimSpace(item.AnimURL), "source": "url"}
 			} else if strings.TrimSpace(item.Icon) != "" {
 				iType := item.IconType
 				if iType == "" {

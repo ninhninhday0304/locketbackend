@@ -8,24 +8,15 @@
    "hosts": [
     "api.wink.com",
     "api-kubernetes.wink.com",
-    "api-sub.meitu.com"
+    "api.wink.meitu.com",
+    "api-sub.meitu.com",
+    "api-sub-backup.meitu.com"
    ]
   },
   {
    "slug": "meitu",
-   "name": "Meitu / 美图秀秀",
-   "hosts": [
-    "api.xiuxiu.meitu.com",
-    "h5.xiuxiu.meitu.com",
-    "api.meitu.com",
-    "api.account.meitu.com",
-    "api.data.meitu.com",
-    "api.payment.meitu.com",
-    "api.wallet.meitu.com",
-    "api-xiuxiupro.meitu.com",
-    "api.mplus.meitu.com",
-    "*.meitu.com"
-   ]
+   "name": "Meitu / 美图秀秀 (Bypass pinning via direct upstream)",
+   "hosts": []
   },
   {
    "slug": "b612",
@@ -98,15 +89,24 @@
    "slug": "alightmotion",
    "name": "Alight Motion",
    "hosts": [
-    "us-central1-alight-creative.cloudfunctions.net"
+    "us-central1-alight-creative.cloudfunctions.net",
+    "europe-west1-alight-creative.cloudfunctions.net",
+    "asia-east1-alight-creative.cloudfunctions.net",
+    "*.alightcreative.com"
    ]
   },
   {
    "slug": "kinemaster",
    "name": "KineMaster",
    "hosts": [
+    "api-account.kinemasters.com",
+    "api-asset.kinemasters.com",
+    "api-assetstore.kinemasters.com",
+    "api-kinemaster-assetstore.kinemasters.com",
     "api.kinemaster.com",
-    "api-account.kinemaster.com"
+    "api-assetstore.kinemaster.com",
+    "*.kinemasters.com",
+    "*.kinemaster.com"
    ]
   },
   {

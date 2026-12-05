@@ -592,6 +592,13 @@ func (s *proxyServer) modify(resp *http.Response) error {
 		}
 		trimmed := bytes.TrimSpace(body)
 		if len(trimmed) == 0 && resp.StatusCode == http.StatusOK {
+			if out, ok := handler.SynthForApp(vnApp, path); ok {
+				replaceBody(resp, out)
+				resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+				resp.Header.Del("ETag")
+				resp.Header.Set("Cache-Control", "no-store")
+				return nil
+			}
 			replaceBody(resp, body)
 			return nil
 		}
@@ -813,7 +820,7 @@ func (s *proxyServer) modify(resp *http.Response) error {
 				resp.StatusCode = http.StatusOK
 			}
 		}
-		if os.Getenv("RC_RAW_DUMP") == "1" {
+		if os.Getenv("RC_RAW_DUMP") == "1" && resp.StatusCode == http.StatusOK && len(body) > 500 {
 			lp := strings.ToLower(path)
 			if strings.Contains(lp, "getmomentoverlaydata") {
 				_ = os.WriteFile("/app/data/overlay_data_dump.json", body, 0644)
@@ -822,11 +829,18 @@ func (s *proxyServer) modify(resp *http.Response) error {
 			}
 		}
 		lpOverlay := strings.ToLower(path)
-		bodyForRewrite := body
 		if strings.Contains(lpOverlay, "getmomentoverlaydata") || strings.Contains(lpOverlay, "getmomentoverlayrecommendations") {
-			bodyForRewrite = handler.RewriteMomentOverlayResponse(body, &effective, &gate, profile)
+			out := handler.RewriteMomentOverlayResponse(body, &effective, &gate, profile)
+			if !gate.GateBlocked {
+				resp.StatusCode = http.StatusOK
+			}
+			replaceBody(resp, out)
+			resp.Header.Set("Content-Type", "application/json; charset=utf-8")
+			resp.Header.Del("ETag")
+			resp.Header.Set("Cache-Control", "no-store")
+			return nil
 		}
-		out := handler.RewriteLocketAPIForUser(bodyForRewrite, &effective, &gate)
+		out := handler.RewriteLocketAPIForUser(body, &effective, &gate)
 		replaceBody(resp, out)
 		resp.Header.Set("Content-Type", "application/json; charset=utf-8")
 		resp.Header.Del("ETag")

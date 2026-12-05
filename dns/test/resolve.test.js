@@ -282,21 +282,36 @@ test('auth passthrough bypasses MITM and ad domains sinkhole to 0.0.0.0', async 
 
   assert.equal(isAdSinkhole('aet.spotify.com'), true);
   assert.equal(isWhitelisted('api-sub.meitu.com'), true);
+  assert.equal(isWhitelisted('api-sub-backup.meitu.com'), true);
+  assert.equal(isWhitelisted('api.wink.meitu.com'), true);
   assert.equal(isWhitelisted('user-kaji-api.b612kaji.com'), true);
   assert.equal(isWhitelisted('api.picsart.com'), true);
-  assert.equal(isWhitelisted('api.posters.meitu.com'), true);
+  assert.equal(isWhitelisted('api.xiuxiu.meitu.com'), false);
+  assert.equal(isWhitelisted('api.posters.meitu.com'), false);
   assert.equal(isWhitelisted('ios-api-2.duolingo.com'), true);
   assert.equal(isWhitelisted('ios-api-cf.duolingo.com'), true);
   assert.equal(isWhitelisted('excess.duolingo.com'), true);
   assert.equal(isWhitelisted('goals-api.duolingo.com'), true);
   assert.equal(isWhitelisted('www.duolingo.com'), false);
 
-  // Meitu first-party ad/tracking & mobile ad SDKs sinkhole to 0.0.0.0; CDN assets stay allowed
+  // KineMaster (kinemasters.com + kinemaster.com) & Alight Motion regional endpoints + Apple receipt fallback
+  for (const h of [
+    'us-central1-alight-creative.cloudfunctions.net',
+    'europe-west1-alight-creative.cloudfunctions.net',
+    'api.alightcreative.com',
+    'api-account.kinemasters.com',
+    'api-asset.kinemasters.com',
+    'api-assetstore.kinemasters.com',
+    'api-kinemaster-assetstore.kinemasters.com',
+    'api.kinemaster.com',
+    'api-assetstore.kinemaster.com',
+    'buy.itunes.apple.com',
+  ]) {
+    assert.equal(isWhitelisted(h), true, `expected ${h} whitelisted`);
+  }
+
+  // Mobile ad SDKs sinkhole to 0.0.0.0; Meitu feature/stat/CDN hosts stay reachable directly
   for (const adHost of [
-    'adui.tg.meitu.com',
-    'gg.meitu.com',
-    'mdc.meitustat.com',
-    'stat.meitudata.com',
     'ads-bridge.pixocial.com',
     'pangolin-sdk-toutiao.com',
     'rt.applovin.com',
@@ -304,5 +319,13 @@ test('auth passthrough bypasses MITM and ad domains sinkhole to 0.0.0.0', async 
   ]) {
     assert.equal(isAdSinkhole(adHost), true, `expected ${adHost} sinkholed`);
   }
-  assert.equal(isAdSinkhole('xximg1.meitudata.com'), false);
+  for (const directHost of [
+    'xximg1.meitudata.com',
+    'adui.tg.meitu.com',
+    'gg.meitu.com',
+    'mdc.meitustat.com',
+    'stat.meitudata.com',
+  ]) {
+    assert.equal(isAdSinkhole(directHost), false, `expected ${directHost} not sinkholed`);
+  }
 });

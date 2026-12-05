@@ -210,8 +210,8 @@ func TestGitHubFeaturesDazzOverlayCamUIAndRC(t *testing.T) {
 		t.Fatalf("result.data missing sheetFilters")
 	}
 
-	// 4. RewriteMomentOverlayResponse injects sections cleanly
-	ovResp := RewriteMomentOverlayResponse([]byte(`{"result":{"status":200,"data":{"overlay_items":[]}}}`), nil, nil, nil)
+	// 4. RewriteMomentOverlayResponse injects sections, Locket 5188 categories+overlays, and recommendations with GIF icons
+	ovResp := RewriteMomentOverlayResponse([]byte(`{"result":{"status":200,"data":{"type":"moment_overlays","categories":[{"id":"general","title":"General"}],"overlays":[]}}}`), nil, nil, nil)
 	var ovMap map[string]any
 	if err := json.Unmarshal(ovResp, &ovMap); err != nil {
 		t.Fatal(err)
@@ -220,6 +220,28 @@ func TestGitHubFeaturesDazzOverlayCamUIAndRC(t *testing.T) {
 	ovItems, _ := ovData["overlay_items"].([]any)
 	if len(ovItems) < 15 {
 		t.Fatalf("expected >=15 overlay sections in /getMomentOverlayData, got %d", len(ovItems))
+	}
+	ovCats, _ := ovData["categories"].([]any)
+	ovFlat, _ := ovData["overlays"].([]any)
+	if len(ovCats) < 15 || len(ovFlat) < 100 {
+		t.Fatalf("expected populated Locket 5188 categories (%d) & overlays (%d)", len(ovCats), len(ovFlat))
+	}
+	foundGif := false
+	for _, x := range ovFlat {
+		m, _ := x.(map[string]any)
+		d, _ := m["data"].(map[string]any)
+		ic, _ := d["icon"].(map[string]any)
+		if ic != nil && ic["type"] == "image" && ic["source"] == "url" && strings.Contains(asString(ic["data"]), "snow_blue.gif") {
+			foundGif = true
+			break
+		}
+	}
+	if !foundGif {
+		t.Fatalf("expected built-in .gif caption with type=image, source=url in /getMomentOverlayData overlays")
+	}
+	recResp := RewriteMomentOverlayResponse([]byte(`{"result":{"status":200,"data":{"ranked":[]}}}`), nil, nil, nil)
+	if !strings.Contains(string(recResp), `"overlay_id":"caption:anim_snow_blue"`) || !strings.Contains(string(recResp), "caption:anim_gold_shimmer") {
+		t.Fatalf("expected animated GIF caption candidates in /getMomentOverlayRecommendations ranked, got: %s", string(recResp))
 	}
 
 	// 5. Dazz Cam iTunes receipt verification parity (test_all_functional.js#L411)

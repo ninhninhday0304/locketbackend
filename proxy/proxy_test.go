@@ -1493,13 +1493,28 @@ func TestDuolingoMaxAndMeituAdStripping(t *testing.T) {
 		}
 		return false
 	}
-	for _, d := range []string{"tg.meitu.com", "gg.meitu.com", "duolingo.com", "pagead2.googlesyndication.com", "xiuxiu.meitu.com"} {
+	for _, d := range []string{"wink.com", "duolingo.com", "pagead2.googlesyndication.com", "api-sub.meitu.com", "api-sub-backup.meitu.com", "kinemasters.com", "kinemaster.com", "us-central1-alight-creative.cloudfunctions.net"} {
 		if !hasDomain(d) {
 			t.Fatalf("DoHMatchDomains missing %q", d)
 		}
 	}
-	if !cfg.IsAdSinkholeHost("adui.tg.meitu.com") || !cfg.IsAdSinkholeHost("mdc.meitustat.com") {
-		t.Fatal("expected Meitu ad/stat hosts to sinkhole at DoH layer")
+	for _, excluded := range []string{"xiuxiu.meitu.com", "api.xiuxiu.meitu.com", "api.posters.meitu.com", "adui.tg.meitu.com", "mdc.meitustat.com"} {
+		if hasDomain(excluded) {
+			t.Fatalf("DoHMatchDomains must NOT intercept/sinkhole pinned Meitu host %q", excluded)
+		}
+		if cfg.IsAllowedHost(excluded) || cfg.IsAdSinkholeHost(excluded) {
+			t.Fatalf("Meitu host %q must bypass MITM and AdSinkhole", excluded)
+		}
+	}
+	for _, d := range matchDomains {
+		if strings.HasPrefix(d, "*.") {
+			t.Fatalf("DoHMatchDomains must strip *. for iOS SupplementalMatchDomains, got %q", d)
+		}
+	}
+	for _, h := range []string{"api-account.kinemasters.com", "api-assetstore.kinemasters.com", "api.kinemaster.com", "us-central1-alight-creative.cloudfunctions.net", "europe-west1-alight-creative.cloudfunctions.net", "buy.itunes.apple.com", "api-sub.meitu.com", "api-sub-backup.meitu.com"} {
+		if !cfg.IsAllowedHost(h) {
+			t.Fatalf("expected IsAllowedHost(%q)=true", h)
+		}
 	}
 	if cfg.IsAdSinkholeHost("xximg1.meitudata.com") {
 		t.Fatal("Meitu media CDN xximg1.meitudata.com must not be sinkholed")

@@ -210,7 +210,7 @@ func buildOverlayDynamicCaptions() string {
 		"standard", "color_palette", "review", "music", "location",
 		"weather", "time", "streak", "star_sign", "party_time",
 		"locket_count", "good_morning", "goodnight", "ootd", "miss_you",
-		"custom", "static_content",
+		"custom", "static_content", "quote", "breaking_news", "poll", "live",
 	}
 	b, _ := json.Marshal(s)
 	return string(b)
@@ -456,17 +456,31 @@ func buildPopupWelcomeFromConfig(pw PopupWelcomeConfig, now int64) string {
 // filter_groups) vi app chi doc remoteFilters + filterGroups + pickerFilters.
 // Payload RC truoc day 1.3MB (vuot han muc SDK) nen app bo luon ca bo config.
 
-// capCameraFilterConfigForRC keeps entries["camera_filter_config"] safely under
-// Firebase Remote Config's 512KB per-parameter limit while preserving all groups,
-// flags, Dazz presets, and AI prompts (full 341-filter catalog is still served on /getFilters).
+// capCameraFilterConfigForRC keeps entries["camera_filter_config"] compact under
+// Firebase Remote Config's 512KB limit: preserves filterGroups, sheetFilters, pickerFilters,
+// and compact dazz_* / custom remoteFilters while dropping duplicate snake_case arrays
+// (full 550+ filter catalog with all aliases is still served on /getFilters).
 func capCameraFilterConfigForRC(raw string) string {
 	var cfg map[string]any
 	if err := json.Unmarshal([]byte(raw), &cfg); err != nil || cfg == nil {
 		return raw
 	}
-	delete(cfg, "remoteFilters")
+	compactRemote := make([]map[string]any, 0, 24)
+	for _, rf := range toMapSlice(cfg["remoteFilters"]) {
+		id := strings.ToLower(strVal(rf["id"]))
+		if id == "" {
+			id = strings.ToLower(strVal(rf["uid"]))
+		}
+		if strings.HasPrefix(id, "dazz") || strings.HasPrefix(id, "user_") || strings.HasPrefix(id, "custom_") || strings.HasPrefix(id, "c_") {
+			compactRemote = append(compactRemote, rf)
+		}
+	}
+	cfg["remoteFilters"] = compactRemote
 	delete(cfg, "remote_filters")
 	delete(cfg, "filters")
+	delete(cfg, "filter_groups")
+	delete(cfg, "sheet_filters")
+	delete(cfg, "picker_filters")
 	// Strip non-standard extra keys on group objects so Swift JSONDecoder succeeds cleanly.
 	cleanGroups := func(key string) {
 		arr, ok := cfg[key].([]any)
@@ -475,6 +489,7 @@ func capCameraFilterConfigForRC(raw string) string {
 		}
 		for _, item := range arr {
 			if g, ok := item.(map[string]any); ok {
+				delete(g, "filter_ids")
 				if t, ok := g["title"].(map[string]any); ok {
 					if _, hasEn := t["en"]; !hasEn {
 						for _, v := range t {
@@ -487,10 +502,48 @@ func capCameraFilterConfigForRC(raw string) string {
 		}
 	}
 	cleanGroups("filterGroups")
-	cleanGroups("filter_groups")
 	cleanGroups("sheetFilters")
-	cleanGroups("sheet_filters")
 	out, err := json.Marshal(cfg)
+	if err != nil {
+		return raw
+	}
+	return string(out)
+}
+
+func capOverlayItemsForRC(raw string, maxBytes int, disableGIF bool) string {
+	sections := parseOverlaySectionsSlice(raw)
+	if disableGIF {
+		sections = stripGIFOverlaysFromSections(sections)
+	}
+	if len(sections) == 0 {
+		return raw
+	}
+	if maxBytes <= 0 {
+		return raw
+	}
+	bFull, err := json.Marshal(sections)
+	if err == nil && len(bFull) <= maxBytes {
+		return string(bFull)
+	}
+	kept := make([]map[string]any, 0, len(sections))
+	curBytes := 2 // "[]"
+	for i, sec := range sections {
+		sb, mErr := json.Marshal(sec)
+		if mErr != nil {
+			continue
+		}
+		// Always keep at least 15 sections (preserving General, GIFs, custom folders, VIP essentials)
+		// and stop appending lower-priority static text sections once RC overlay budget is reached.
+		if len(kept) >= 15 && curBytes+len(sb)+1 > maxBytes {
+			continue
+		}
+		kept = append(kept, sec)
+		curBytes += len(sb) + 1
+		if i > 20 && curBytes > maxBytes {
+			break
+		}
+	}
+	out, err := json.Marshal(kept)
 	if err != nil {
 		return raw
 	}
@@ -617,6 +670,18 @@ func injectFirebaseForUserInner(body []byte, catalog *FrameCatalog, workers []st
 		entries[k] = "true"
 	}
 	entries["celebrity_filter_config"] = `{"celebrityUid":"locket_admin_custom","cameraFilterConfig":{"remoteFilters":[],"filterGroups":[],"pickerFilters":[],"sheetFilters":[],"showFilterButton":true,"show_filter_button":true,"sheetEnabled":true,"sheet_enabled":true,"allowsCustomFilters":true,"allows_custom_filters":true,"all_filters_free":true,"is_subscriber":true,"unlocked":true,"allow_saving_all":true}}`
+	entries["celebrity_camera_filter_config"] = entries["celebrity_filter_config"]
+	entries["filter_enabled"] = "true"
+	entries["camera_filter"] = "enabled"
+	entries["camera_filters"] = "enabled"
+	entries["camera_filter_sheet"] = "enabled"
+	entries["camera_filter_generation"] = "enabled"
+	entries["camera_filter_pack"] = "enabled"
+	entries["camera_themes"] = "enabled"
+	entries["camera_theme_sheet"] = "enabled"
+	entries["camera_themes_profile_menu"] = "true"
+	entries["gold_camera_themes"] = "true"
+	entries["gold_camera_themes_profile_menu"] = "true"
 	entries["camera_filter_sheet_enabled"] = "true"
 	entries["camera_filter_picker_enabled"] = "true"
 	entries["camera_filter_sheet_selection_enabled"] = "true"
@@ -719,6 +784,7 @@ func injectFirebaseForUserInner(body []byte, catalog *FrameCatalog, workers []st
 					for _, lk := range []string{"pickerFilters", "picker_filters"} {
 						cfg[lk] = mergeUniqueStrings(cIDs, toStringSlice(cfg[lk]))
 					}
+					cfg["remoteFilters"] = append(cFilters, toMapSlice(cfg["remoteFilters"])...)
 					grps := append(cGroups, toMapSlice(cfg["filterGroups"])...)
 					setFilterGroups(cfg, grps)
 					if b, err := json.Marshal(cfg); err == nil {
@@ -731,6 +797,25 @@ func injectFirebaseForUserInner(body []byte, catalog *FrameCatalog, workers []st
 	if rawCFC, ok := entries["camera_filter_config"].(string); ok && rawCFC != "" {
 		entries["camera_filter_config"] = capCameraFilterConfigForRC(rawCFC)
 	}
+	entries["activity_bar_enabled"] = "true"
+	entries["moment_views_v2"] = "true"
+	entries["record_moment_views"] = "true"
+	entries["time_travel_rewind_v2_enabled"] = "true"
+	entries["calendar_delete_moment_enabled"] = "true"
+	entries["music_caption_enabled"] = "true"
+	entries["link_caption_link_enabled"] = "true"
+	entries["conversations_enabled"] = "true"
+	entries["android_conversations_enabled"] = "true"
+	entries["messages_integration"] = "true"
+	entries["fetch_moments_in_conversation"] = "true"
+	entries["widget_stale_state_enabled"] = "true"
+	entries["widget_badge_enabled"] = "true"
+	entries["widget_badge_v2"] = "true"
+	entries["custom_profile_pics"] = "true"
+	entries["signup_custom_profile_picture"] = "true"
+	entries["gold_since_badge"] = "true"
+	entries["share_history_prompt_enabled"] = "true"
+	entries["share_history_config"] = `{"prompt_enabled":true,"fetching_enabled":true}`
 
 	// 4c) Locket 2.75.0+ full beta flags (following filter-unlock flow: aliases + feature_gates + feature_gates_override)
 	betaTrueKeys := []string{
@@ -873,12 +958,25 @@ func injectFirebaseForUserInner(body []byte, catalog *FrameCatalog, workers []st
 	if !effective.TagMentionEnabled {
 		entries["tag_mention_enabled"] = "false"
 	}
+	if curOI, ok := entries["overlay_items"].(string); ok && curOI != "" {
+		entries["overlay_items"] = capOverlayItemsForRC(curOI, 68000, profile != nil && profile.HasDisabledFeature("caption_gif"))
+	}
 	// 5) Catalog khung (150 khung — raw GitHub) + xoay vòng widget mỗi ngày 1 khung.
 	if catalog != nil && len(catalog.Frames) > 0 {
 		// Catalog → URL raw GitHub (verified 200, không qua worker).
 		b1sCatalog := make([]map[string]any, 0, len(catalog.Frames))
+		b1sURLs := make([]string, 0, len(catalog.Frames))
+		slimFrames := make([]map[string]any, 0, len(catalog.Frames))
 		for _, f := range catalog.Frames {
 			b1sCatalog = append(b1sCatalog, frameEntryFor(f, ""))
+			if f.URL != "" {
+				b1sURLs = append(b1sURLs, f.URL)
+			}
+			slimFrames = append(slimFrames, map[string]any{
+				"id":   f.ID,
+				"name": f.Name,
+				"url":  f.URL,
+			})
 		}
 
 		// Xoay vòng 8 khung đẹp theo ngày (UTC day-of-year mod 8) hoặc dùng khung do Admin/CTV chọn.
@@ -904,12 +1002,12 @@ func injectFirebaseForUserInner(body []byte, catalog *FrameCatalog, workers []st
 		}
 
 		entries["b1s_frame_catalog"] = toJSONString(b1sCatalog)
-		entries["b1s_frame_urls"] = toJSONString(b1sCatalog)
+		entries["b1s_frame_urls"] = toJSONString(b1sURLs)
 		entries["camera_frame_config"] = toJSONString(map[string]any{
 			"enabled":   true,
 			"default":   daily.ID,
 			"placement": "above",
-			"frames":    b1sCatalog,
+			"frames":    slimFrames,
 		})
 		frameEvent := map[string]any{
 			"uid":                 "b1steam_frame_event",

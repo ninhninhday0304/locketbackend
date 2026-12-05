@@ -35,24 +35,23 @@ var DefaultSANS = []string{
 	"api.us-east1.picsart.com",
 	"api-skinai-us.camscanner.com",
 	"cc-api-cp.adobe.io",
-	"*.meitu.com",
+	"*.wink.com",
 	"*.b612kaji.com",
 	"*.snow.me",
 	"*.beautyplus.com",
 	"*.pixocial.com",
 	"*.kinemaster.com",
+	"*.kinemasters.com",
+	"*.alightcreative.com",
 	"youtubei.googleapis.com",
 	"*.googlevideo.com",
 	"s.youtube.com",
 	"www.youtube.com",
-	// Vietnamese youth-popular apps (auto-unlocked via iPhone DNS profile)
+	// Vietnamese youth-popular apps (auto-unlocked via iPhone DNS profile; Meitu feature APIs passthrough due to TLS pinning, keep Wink)
 	"api-sub.meitu.com",
 	"api-sub-backup.meitu.com",
+	"api.wink.meitu.com",
 	"user-kaji-api.b612kaji.com",
-	"h5.xiuxiu.meitu.com",
-	"xiuxiu.meitu.com",
-	"api.xiuxiu.meitu.com",
-	"api.posters.meitu.com",
 	"api.mr.pixocial.com",
 	"newbeee-api.beautyplus.com",
 	"user-snow-api.snow.me",
@@ -60,12 +59,19 @@ var DefaultSANS = []string{
 	"photos.adobe.io",
 	"api-mobile.soundcloud.com",
 	"us-central1-alight-creative.cloudfunctions.net",
+	"europe-west1-alight-creative.cloudfunctions.net",
+	"asia-east1-alight-creative.cloudfunctions.net",
+	"api-account.kinemasters.com",
+	"api-asset.kinemasters.com",
+	"api-assetstore.kinemasters.com",
+	"api-kinemaster-assetstore.kinemasters.com",
 	"api-account.kinemaster.com",
+	"api-assetstore.kinemaster.com",
+	"api.alightcreative.com",
 	// Wildcards so generated .mobileconfig covers every regional subdomain.
 	"*.truecaller.com",
 	"*.intsig.net",
 	// Extended VN-app coverage (extra hosts each app actually talks to).
-	"api.meitu.com",
 	"api.wink.com",
 	"api-kubernetes.wink.com",
 	"api.b612kaji.com",
@@ -190,12 +196,6 @@ var DefaultAdSinkhole = []string{
 	"admob.com",
 	"firebaselogging.googleapis.com",
 	"firebaselogging-pa.googleapis.com",
-	// Meitu first-party ad/splash/tracking domains (preserve CDN assets on xximg1.meitudata.com)
-	"tg.meitu.com",
-	"gg.meitu.com",
-	"tuiguang.meitu.com",
-	"meitustat.com",
-	"stat.meitudata.com",
 	"ads-bridge.pixocial.com",
 	// Mobile in-app ad SDKs (Pangle/ByteDance, AppLovin, Vungle, Unity Ads, InMobi, IronSource)
 	"pangle.io",
@@ -352,7 +352,11 @@ func Load() *Config {
 // parent domains for regional MITM subdomains and ad-sinkhole roots so ad/tracking lookups
 // also reach the VPS DoH gateway (non-MITM, non-sinkhole subdomains pass through to UpstreamDoH).
 func (c *Config) DoHMatchDomains() []string {
-	extras := []string{"spotify.com", "truecaller.com", "intsig.net", "duolingo.com", "xiuxiu.meitu.com", "rc-backup.com"}
+	extras := []string{
+		"spotify.com", "truecaller.com", "intsig.net", "duolingo.com",
+		"wink.com", "rc-backup.com", "kinemaster.com", "kinemasters.com",
+		"alightcreative.com", "buy.itunes.apple.com",
+	}
 	extraLen := len(extras) + len(c.AdSinkhole)
 	seen := make(map[string]bool, len(c.AllowedHosts)+extraLen)
 	out := make([]string, 0, len(c.AllowedHosts)+extraLen)
@@ -361,7 +365,8 @@ func (c *Config) DoHMatchDomains() []string {
 	combined = append(combined, extras...)
 	combined = append(combined, c.AdSinkhole...)
 	for _, h := range combined {
-		n := NormalizeHost(h)
+		// iOS SupplementalMatchDomains expects suffix domains, not leading "*.".
+		n := strings.TrimPrefix(NormalizeHost(h), "*.")
 		if n != "" && !seen[n] {
 			seen[n] = true
 			out = append(out, n)
@@ -426,9 +431,13 @@ func (c *Config) IsAllowedHost(host string) bool {
 	if strings.HasSuffix(h, "-spclient.spotify.com") || strings.HasSuffix(h, ".spclient.spotify.com") {
 		return true
 	}
-	// Truecaller & CamScanner regional subdomains
+	// Truecaller, CamScanner, KineMaster & Alight Motion regional/multi-estate hosts
 	if (strings.HasPrefix(h, "premium-") && strings.HasSuffix(h, ".truecaller.com")) ||
-		(strings.HasPrefix(h, "api") && strings.HasSuffix(h, ".intsig.net")) {
+		(strings.HasPrefix(h, "api") && strings.HasSuffix(h, ".intsig.net")) ||
+		strings.HasSuffix(h, ".kinemasters.com") || h == "kinemasters.com" ||
+		strings.HasSuffix(h, ".kinemaster.com") || h == "kinemaster.com" ||
+		strings.HasSuffix(h, "-alight-creative.cloudfunctions.net") ||
+		h == "buy.itunes.apple.com" {
 		return true
 	}
 	return false

@@ -5,6 +5,7 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"encoding/json"
+	"strconv"
 	"strings"
 )
 
@@ -311,12 +312,15 @@ func RewriteMomentOverlayResponse(body []byte, settings *GlobalLocketSettings, g
 
 	rewriteLocketNode(root, settings)
 
-	// Build merged sections including any per-user custom overlays from /tuy-chinh
+	// Build merged sections including built-in animated GIFs & per-user custom overlays from /tuy-chinh
 	mergedJSON := normalizedTommmOverlayItems("")
 	if profile != nil && mergedJSON != "" {
 		mergedJSON = profile.MergeOverlaySections(mergedJSON)
 	}
 	sections := parseOverlaySectionsSlice(mergedJSON)
+	if profile != nil && profile.HasDisabledFeature("caption_gif") {
+		sections = stripGIFOverlaysFromSections(sections)
+	}
 	if len(sections) == 0 {
 		out, err := json.Marshal(root)
 		if err != nil {
@@ -346,55 +350,307 @@ func RewriteMomentOverlayResponse(body []byte, settings *GlobalLocketSettings, g
 		return out
 	}
 
+	cats, flatOverlays, rankedExtras := convertSectionsToOverlayV2(sections)
+
+	mergeOverlayV2Data := func(dMap map[string]any) {
+		if exRanked, ok := dMap["ranked"].([]any); ok {
+			dMap["ranked"] = mergeRankedOverlays(exRanked, rankedExtras)
+			return
+		}
+		for _, lk := range []string{"overlay_items", "sections", "items", "recommendations"} {
+			if arr, ok := dMap[lk].([]any); ok {
+				dMap[lk] = mergeSectionsIntoSlice(arr)
+			}
+		}
+		if _, has := dMap["overlay_items"]; !has {
+			dMap["overlay_items"] = sections
+		}
+		if _, has := dMap["sections"]; !has {
+			dMap["sections"] = sections
+		}
+		if _, has := dMap["type"]; !has {
+			dMap["type"] = "moment_overlays"
+		}
+		exCats, _ := dMap["categories"].([]any)
+		exOverlays, _ := dMap["overlays"].([]any)
+		dMap["categories"] = mergeOverlayCategories(exCats, cats)
+		dMap["overlays"] = mergeOverlayFlatItems(exOverlays, flatOverlays)
+	}
+
 	injected := false
-	for _, holder := range []map[string]any{root, childObject(root, "result"), childObject(root, "data")} {
-		if holder == nil {
-			continue
-		}
-		if dMap, ok := holder["data"].(map[string]any); ok && dMap != nil {
-			for _, lk := range []string{"overlay_items", "sections", "items", "recommendations"} {
-				if arr, ok := dMap[lk].([]any); ok {
-					dMap[lk] = mergeSectionsIntoSlice(arr)
-					injected = true
-				}
-			}
-			if !injected {
-				dMap["sections"] = sections
-				dMap["overlay_items"] = sections
-				injected = true
-			}
-		}
-		if arr, ok := holder["data"].([]any); ok {
-			// If data is a flat array of sections or overlay objects
+	resMap, _ := root["result"].(map[string]any)
+	if resMap != nil {
+		if dMap, ok := resMap["data"].(map[string]any); ok && dMap != nil {
+			mergeOverlayV2Data(dMap)
+			injected = true
+		} else if arr, ok := resMap["data"].([]any); ok {
 			if len(arr) == 0 {
-				holder["data"] = sections
+				resMap["data"] = sections
 				injected = true
 			} else if first, ok := arr[0].(map[string]any); ok {
 				if _, hasSec := first["section"]; hasSec {
-					holder["data"] = mergeSectionsIntoSlice(arr)
+					resMap["data"] = mergeSectionsIntoSlice(arr)
 					injected = true
 				}
 			}
 		}
 		for _, lk := range []string{"overlay_items", "sections"} {
-			if arr, ok := holder[lk].([]any); ok {
-				holder[lk] = mergeSectionsIntoSlice(arr)
+			if arr, ok := resMap[lk].([]any); ok {
+				resMap[lk] = mergeSectionsIntoSlice(arr)
 				injected = true
 			}
 		}
 	}
 	if !injected {
-		res := childObject(root, "result")
-		d := childObject(res, "data")
-		d["sections"] = sections
-		d["overlay_items"] = sections
-		res["data"] = d
-		root["result"] = res
+		if dMap, ok := root["data"].(map[string]any); ok && dMap != nil {
+			mergeOverlayV2Data(dMap)
+			injected = true
+		} else {
+			for _, lk := range []string{"overlay_items", "sections"} {
+				if arr, ok := root[lk].([]any); ok {
+					root[lk] = mergeSectionsIntoSlice(arr)
+					injected = true
+				}
+			}
+		}
+	}
+	if !injected {
+		if resMap == nil {
+			resMap = map[string]any{}
+		}
+		delete(resMap, "error")
+		delete(resMap, "errors")
+		resMap["status"] = 200
+		d := map[string]any{"type": "moment_overlays"}
+		mergeOverlayV2Data(d)
+		resMap["data"] = d
+		root["result"] = resMap
 	}
 
 	out, err := json.Marshal(root)
 	if err != nil {
 		return body
+	}
+	return out
+}
+
+func isGIFCaptionObject(capMap map[string]any) bool {
+	if capMap == nil {
+		return false
+	}
+	if icon, ok := capMap["icon"].(map[string]any); ok {
+		u := strings.ToLower(strVal(icon["data"]))
+		if strings.HasSuffix(u, ".gif") || strings.Contains(u, "/captions_anim/") {
+			return true
+		}
+	}
+	return false
+}
+
+func stripGIFOverlaysFromSections(sections []map[string]any) []map[string]any {
+	out := make([]map[string]any, 0, len(sections))
+	for _, sec := range sections {
+		kept := make([]map[string]any, 0)
+		for _, it := range toMapSlice(sec["items"]) {
+			capMap, _ := it["caption"].(map[string]any)
+			if isGIFCaptionObject(capMap) {
+				continue
+			}
+			kept = append(kept, it)
+		}
+		if len(kept) > 0 {
+			cp := cloneMapShallow(sec)
+			cp["items"] = kept
+			out = append(out, cp)
+		}
+	}
+	return out
+}
+
+func overlayCategoryID(secName string, idx int) string {
+	low := strings.ToLower(strings.TrimSpace(secName))
+	switch {
+	case low == "general" || strings.HasSuffix(low, " general"):
+		return "general"
+	case low == "decorative" || strings.Contains(low, "decorative by locket"):
+		return "decorative"
+	case strings.Contains(low, "holiday"):
+		return "seasonal"
+	case strings.Contains(low, "gif") || strings.Contains(low, "mp4"):
+		return "gif_mp4_animated"
+	}
+	var sb strings.Builder
+	prevUnderscore := false
+	for _, r := range low {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			sb.WriteRune(r)
+			prevUnderscore = false
+		} else if !prevUnderscore && sb.Len() > 0 {
+			sb.WriteByte('_')
+			prevUnderscore = true
+		}
+	}
+	slug := strings.Trim(sb.String(), "_")
+	if slug == "" {
+		return "custom_" + strconv.Itoa(idx+1)
+	}
+	return slug
+}
+
+func convertSectionsToOverlayV2(sections []map[string]any) ([]map[string]any, []map[string]any, []map[string]any) {
+	cats := make([]map[string]any, 0, len(sections))
+	catSeen := map[string]bool{}
+	overlays := make([]map[string]any, 0, len(sections)*8)
+	ranked := make([]map[string]any, 0, 48)
+	order := 2000
+	prob := 0.96
+	for si, sec := range sections {
+		secName, _ := sec["section"].(string)
+		secName = strings.TrimSpace(secName)
+		if secName == "" {
+			continue
+		}
+		catID := overlayCategoryID(secName, si)
+		if !catSeen[catID] {
+			catSeen[catID] = true
+			cats = append(cats, map[string]any{"id": catID, "title": secName})
+		}
+		for _, it := range toMapSlice(sec["items"]) {
+			oid, _ := it["overlay_id"].(string)
+			capObj, _ := it["caption"].(map[string]any)
+			if oid == "" || capObj == nil {
+				continue
+			}
+			alt := strings.TrimSpace(strVal(capObj["text"]))
+			if alt == "" {
+				alt = secName
+			}
+			ov := map[string]any{
+				"overlay_id":   oid,
+				"overlay_type": "caption",
+				"category":     catID,
+				"sort_order":   order,
+				"alt_text":     alt,
+				"data":         capObj,
+			}
+			overlays = append(overlays, ov)
+			order++
+			if len(ranked) < 48 && (catID == "gif_mp4_animated" || isGIFCaptionObject(capObj) || strings.HasPrefix(oid, "caption:user_")) {
+				ctype := strVal(capObj["type"])
+				if ctype == "" {
+					ctype = "static_content"
+				}
+				ranked = append(ranked, map[string]any{
+					"candidate": map[string]any{
+						"id":              oid,
+						"overlay_id":      oid,
+						"caption_type":    ctype,
+						"display_text":    alt,
+						"use_count":       0,
+						"suggested_count": 0,
+						"availability":    "evergreen",
+					},
+					"probability": prob,
+				})
+				if prob > 0.55 {
+					prob -= 0.01
+				}
+			}
+		}
+	}
+	return cats, overlays, ranked
+}
+
+func mergeOverlayCategories(existing []any, extra []map[string]any) []any {
+	have := map[string]bool{}
+	out := make([]any, 0, len(existing)+len(extra))
+	var generalEl any
+	for _, el := range existing {
+		m, ok := el.(map[string]any)
+		if !ok {
+			continue
+		}
+		cid := strings.ToLower(strVal(m["id"]))
+		if cid == "" || have[cid] {
+			continue
+		}
+		have[cid] = true
+		if cid == "general" && generalEl == nil {
+			generalEl = m
+		} else {
+			out = append(out, m)
+		}
+	}
+	customTop := make([]any, 0, len(extra))
+	for _, c := range extra {
+		cid := strings.ToLower(strVal(c["id"]))
+		if cid == "" || have[cid] {
+			continue
+		}
+		have[cid] = true
+		customTop = append(customTop, c)
+	}
+	res := make([]any, 0, len(customTop)+len(out)+1)
+	if generalEl != nil {
+		res = append(res, generalEl)
+	}
+	res = append(res, customTop...)
+	res = append(res, out...)
+	return res
+}
+
+func mergeOverlayFlatItems(existing []any, extra []map[string]any) []any {
+	have := map[string]bool{}
+	out := make([]any, 0, len(existing)+len(extra))
+	for _, ov := range extra {
+		oid := strings.ToLower(strVal(ov["overlay_id"]))
+		if oid == "" || have[oid] {
+			continue
+		}
+		have[oid] = true
+		out = append(out, ov)
+	}
+	for _, el := range existing {
+		m, ok := el.(map[string]any)
+		if !ok {
+			continue
+		}
+		oid := strings.ToLower(strVal(m["overlay_id"]))
+		if oid == "" || have[oid] {
+			continue
+		}
+		have[oid] = true
+		out = append(out, m)
+	}
+	return out
+}
+
+func mergeRankedOverlays(existing []any, extra []map[string]any) []any {
+	have := map[string]bool{}
+	out := make([]any, 0, len(existing)+len(extra))
+	for _, r := range extra {
+		cand, _ := r["candidate"].(map[string]any)
+		oid := strings.ToLower(strVal(cand["overlay_id"]))
+		if oid == "" || have[oid] {
+			continue
+		}
+		have[oid] = true
+		out = append(out, r)
+	}
+	for _, el := range existing {
+		m, ok := el.(map[string]any)
+		if !ok {
+			continue
+		}
+		cand, _ := m["candidate"].(map[string]any)
+		oid := strings.ToLower(strVal(cand["overlay_id"]))
+		if oid != "" && have[oid] {
+			continue
+		}
+		if oid != "" {
+			have[oid] = true
+		}
+		out = append(out, m)
 	}
 	return out
 }

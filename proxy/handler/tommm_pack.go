@@ -6,6 +6,64 @@ import (
 	"strings"
 )
 
+type animCaptionPreset struct {
+	ID     string
+	Text   string
+	Colors []string
+}
+
+var defaultAnimCaptionPresets = []animCaptionPreset{
+	{ID: "snow_blue", Text: "Trời trở lạnh rồi đó nha", Colors: []string{"#38BDF8", "#1D4ED8"}},
+	{ID: "snow_purple", Text: "Tuyết đêm cực quang", Colors: []string{"#A855F7", "#4338CA"}},
+	{ID: "sakura_fall", Text: "Dịu dàng như hoa anh đào", Colors: []string{"#F472B6", "#DB2777"}},
+	{ID: "music_spotify_eq", Text: "Vibe hôm nay là đây", Colors: []string{"#22C55E", "#15803D"}},
+	{ID: "music_lofi_violet", Text: "Chill lofi đêm muộn", Colors: []string{"#8B5CF6", "#4C1D95"}},
+	{ID: "music_apple_pink", Text: "Giai điệu ngọt ngào", Colors: []string{"#FB7185", "#BE123C"}},
+	{ID: "music_vinyl_gold", Text: "Đĩa than Gold xoay", Colors: []string{"#F59E0B", "#B45309"}},
+	{ID: "music_vinyl_rose", Text: "Đĩa than hồng Pastel", Colors: []string{"#EC4899", "#9D174D"}},
+	{ID: "vinyl_disc_icon", Text: "Đĩa xoay chill cuối ngày", Colors: []string{"#6366F1", "#312E81"}},
+	{ID: "fireworks_night", Text: "Bùng cháy hết mình đi", Colors: []string{"#F97316", "#7C2D12"}},
+	{ID: "heart_pink", Text: "Tim này gửi cậu nè", Colors: []string{"#EC4899", "#BE185D"}},
+	{ID: "sparkle_red", Text: "Lấp lánh dưới trời sao", Colors: []string{"#EF4444", "#991B1B"}},
+	{ID: "gold_shimmer", Text: "Hào quang Gold VIP", Colors: []string{"#FACC15", "#B45309"}},
+	{ID: "neon_cyber", Text: "Cyber Neon đêm khuya", Colors: []string{"#06B6D4", "#0E7490"}},
+}
+
+// DefaultAnimatedCaptionSection builds the built-in 14 animated GIF/MP4 caption items
+// using Locket Swift Codable icon format: {"type":"image","data":url,"source":"url"}.
+func DefaultAnimatedCaptionSection() map[string]any {
+	base := assetLocalBase()
+	if base == "" {
+		base = "https://locketgoldletuan.click"
+	}
+	base = strings.TrimRight(base, "/")
+	items := make([]map[string]any, 0, len(defaultAnimCaptionPresets))
+	for _, p := range defaultAnimCaptionPresets {
+		gifURL := base + "/cdn/tommm/captions_anim/" + p.ID + ".gif"
+		items = append(items, map[string]any{
+			"overlay_id": "caption:anim_" + p.ID,
+			"source":     "remote",
+			"caption": map[string]any{
+				"type":           "static_content",
+				"text":           p.Text,
+				"localized_text": map[string]string{"en": p.Text, "vi": p.Text},
+				"text_color":     "#FFFFFF",
+				"max_lines":      1,
+				"background":     map[string]any{"colors": p.Colors},
+				"icon": map[string]any{
+					"type":   "image",
+					"data":   gifURL,
+					"source": "url",
+				},
+			},
+		})
+	}
+	return map[string]any{
+		"section": "✨ Title Động GIF / MP4",
+		"items":   items,
+	}
+}
+
 //go:embed tommm_overlay_items.json
 var tommmOverlayItemsJSON string
 
@@ -58,6 +116,11 @@ func cloneMapShallow(src map[string]any) map[string]any {
 	return out
 }
 
+func strVal(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
 func sanitizeOverlayItem(it map[string]any) (map[string]any, string, bool) {
 	if it == nil {
 		return nil, "", false
@@ -81,10 +144,23 @@ func sanitizeOverlayItem(it map[string]any) (map[string]any, string, bool) {
 // MergedOverlaySectionsList merges tommm, existing RC entries, and NNAT VIP overlay sections
 // while keeping only Swift 2.75.0-valid caption types and preserving deterministic sort_order.
 func MergedOverlaySectionsList(existingOverlayItemsJSON string) []map[string]any {
-	sources := [][]map[string]any{
-		parseOverlaySectionsSlice(tommmOverlayItemsJSON),
-		parseOverlaySectionsSlice(existingOverlayItemsJSON),
-		parseOverlaySectionsSlice(string(nnatOverlaySectionsJSON)),
+	tommmBase := parseOverlaySectionsSlice(tommmOverlayItemsJSON)
+	animSec := []map[string]any{DefaultAnimatedCaptionSection()}
+	var sources [][]map[string]any
+	if len(tommmBase) > 0 {
+		sources = [][]map[string]any{
+			tommmBase[:1],
+			animSec,
+			tommmBase[1:],
+			parseOverlaySectionsSlice(existingOverlayItemsJSON),
+			parseOverlaySectionsSlice(string(nnatOverlaySectionsJSON)),
+		}
+	} else {
+		sources = [][]map[string]any{
+			animSec,
+			parseOverlaySectionsSlice(existingOverlayItemsJSON),
+			parseOverlaySectionsSlice(string(nnatOverlaySectionsJSON)),
+		}
 	}
 
 	sectionIdx := map[string]int{}
@@ -180,7 +256,7 @@ func ApplyTommmPackToRCEntries(entries map[string]any, settings *GlobalLocketSet
 				"standard", "color_palette", "review", "music", "location",
 				"weather", "time", "streak", "star_sign", "party_time",
 				"locket_count", "good_morning", "goodnight", "ootd", "miss_you",
-				"custom", "static_content",
+				"custom", "static_content", "quote", "breaking_news", "poll", "live",
 			})
 			if b, err := json.Marshal(dyn); err == nil {
 				entries["overlay_dynamic_captions"] = string(b)

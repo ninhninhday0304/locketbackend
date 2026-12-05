@@ -96,18 +96,11 @@ class LocketProfileController extends Controller
                 'www.youtube.com',
                 's.youtube.com',
                 '*.googlevideo.com',
-                // 12 VN Apps (Wink, Meitu, B612, SNOW, BeautyPlus, PicsArt, Lightroom, SoundCloud, Truecaller, CamScanner, Alight Motion, KineMaster)
+                // 11 VN Apps (Wink, B612, SNOW, BeautyPlus, PicsArt, Lightroom, SoundCloud, Truecaller, CamScanner, Alight Motion, KineMaster; Meitu bypassed to avoid TLS-pinning errors)
                 'api-sub.meitu.com',
                 'api-sub-backup.meitu.com',
                 'api.wink.meitu.com',
-                'xiuxiu.meitu.com',
-                '*.xiuxiu.meitu.com',
-                'api.xiuxiu.meitu.com',
-                'h5.xiuxiu.meitu.com',
-                'api.posters.meitu.com',
-                'api.meitu.com',
-                'api-xiuxiupro.meitu.com',
-                'api.mplus.meitu.com',
+                '*.wink.com',
                 'user-kaji-api.b612kaji.com',
                 'api.b612kaji.com',
                 'user-snow-api.snow.me',
@@ -134,8 +127,18 @@ class LocketProfileController extends Controller
                 'api-cam.intsig.net',
                 'api-skinai-us.camscanner.com',
                 'us-central1-alight-creative.cloudfunctions.net',
+                'europe-west1-alight-creative.cloudfunctions.net',
+                'asia-east1-alight-creative.cloudfunctions.net',
+                'alightcreative.com',
+                'kinemasters.com',
+                'kinemaster.com',
                 'api-account.kinemasters.com',
-                'api.kinemasters.com',
+                'api-asset.kinemasters.com',
+                'api-assetstore.kinemasters.com',
+                'api-kinemaster-assetstore.kinemasters.com',
+                'api.kinemaster.com',
+                'api-assetstore.kinemaster.com',
+                'buy.itunes.apple.com',
                 // NNAT Multi-App VIP Hosts + Duolingo Max
                 'vsco.co',
                 'lapi.photomath.net',
@@ -204,7 +207,7 @@ class LocketProfileController extends Controller
                 'dayone.app',
                 'api.meiease.com',
                 'api.meiease.cn',
-                // Ad & Tracking Sinkholes (0.0.0.0 at DoH layer; excludes xximg1.meitudata.com)
+                // Ad & Tracking Sinkholes (0.0.0.0 at DoH layer; excludes Meitu hosts so pinned Meitu APIs never fail with network errors)
                 'pagead2.googlesyndication.com',
                 'pagead.l.google.com',
                 'googlesyndication.com',
@@ -215,14 +218,6 @@ class LocketProfileController extends Controller
                 'ads.youtube.com',
                 'googleadservices.com',
                 'www.googleadservices.com',
-                'tg.meitu.com',
-                '*.tg.meitu.com',
-                'gg.meitu.com',
-                '*.gg.meitu.com',
-                'tuiguang.meitu.com',
-                'meitustat.com',
-                '*.meitustat.com',
-                'stat.meitudata.com',
                 'ads-bridge.pixocial.com',
                 'pangle.io',
                 '*.pangle.io',
@@ -239,7 +234,10 @@ class LocketProfileController extends Controller
                 'ironsrc.com',
                 'supersonicads.com',
             ];
-            $domains = array_values(array_unique($domains));
+            $domains = array_values(array_unique(array_filter(array_map(
+                static fn ($d) => ltrim(preg_replace('/^\*\./', '', strtolower(trim((string)$d))), '.'),
+                $domains
+            ))));
         }
 
         $domainXml = '';
