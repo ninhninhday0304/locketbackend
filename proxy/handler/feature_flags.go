@@ -30,6 +30,22 @@ var dazzCamPresets = []dazzPreset{
 	{ID: "dazz_y2k", Name: "Dazz Y2K", Colors: []string{"#06B6D4", "#164E63"}, Symbol: "sparkle", Emoji: "💿", IconFile: "lut_fuji_chrome.png"},
 }
 
+var nativeCameraStyleKeys = []string{
+	"camera_style_lofi",
+	"camera_style_cybershot_w80",
+	"camera_style_digicam",
+	"camera_style_fisheye",
+	"camera_style_funsaver",
+	"camera_style_instax_mini_12",
+	"camera_style_laptop",
+	"camera_style_leica_m6",
+	"camera_style_polaroid_600",
+	"camera_style_quicksnap",
+	"camera_style_ricoh_gr_iii",
+	"camera_style_super_8",
+	"camera_style_vhs",
+}
+
 // ApplyFeatureFlagsToRCEntries applies the 3 independent beta feature switches
 // (Dazz Cam, RV Map, Tag Mention) to Firebase Remote Config entries and camera_filter_config.
 func ApplyFeatureFlagsToRCEntries(entries map[string]any, settings *GlobalLocketSettings) {
@@ -43,7 +59,7 @@ func ApplyFeatureFlagsToRCEntries(entries map[string]any, settings *GlobalLocket
 		tagOn = settings.TagMentionEnabled
 	}
 
-	// 1. Dazz Cam
+	// 1. Dazz Cam & native Locket 13 Live LOFI/Retro camera_style_* flags (LocketGoldNMS parity)
 	aiOn := true
 	if settings != nil {
 		aiOn = settings.AICameraEnabled
@@ -53,10 +69,14 @@ func ApplyFeatureFlagsToRCEntries(entries map[string]any, settings *GlobalLocket
 		"camera_filter_ai_enabled", "enable_ai_filters", "ai_moment_generation_enabled",
 		"ai_looks_enabled", "create_look_enabled", "create_looks_enabled",
 		"generative_filters_enabled", "custom_filters_enabled",
+		"ai_filter_enabled", "generative_ai_enabled",
 	} {
 		entries[key] = strconv.FormatBool(aiOn)
 	}
 	entries["show_filter_button"] = "true"
+	entries["camera_filter_button_enabled"] = "true"
+	entries["filter_studio_enabled"] = "true"
+	entries["camera_filter_storage_bucket"] = "gs://locket-filters"
 	dazzStr := strconv.FormatBool(dazzOn)
 	for _, key := range []string{
 		"dazz_cam", "dazz_cam_enabled", "dazzCamEnabled", "dazzcam_enabled",
@@ -64,8 +84,46 @@ func ApplyFeatureFlagsToRCEntries(entries map[string]any, settings *GlobalLocket
 		"dazz_camera_enabled", "dazz_filters_enabled", "dazz_presets_enabled",
 		"disposable_camera_enabled", "retro_camera_enabled", "film_camera_enabled",
 		"camera_presets_enabled", "camera_modes_enabled",
+		"camera_styles_enabled", "camera_style_entry", "camera_style_library",
+		"camera_viewfinder_controls",
 	} {
 		entries[key] = dazzStr
+	}
+	for _, key := range nativeCameraStyleKeys {
+		entries[key] = dazzStr
+	}
+	entries["camera_styles_premium"] = "false"
+	entries["camera_style_upsell"] = "false"
+	entries["camera_theme_upsell"] = "false"
+	entries["camera_viewfinder_shop_button_hidden"] = "false"
+	entries["camera_style_gold_badge"] = "true"
+	entries["camera_style_tooltip_shown"] = "true"
+	entries["camera_style_tooltip_tapped"] = "true"
+	entries["camera_volume_button_enabled"] = "true"
+	entries["gold_camera_themes"] = "true"
+	entries["gold_camera_themes_profile_menu"] = "true"
+	entries["opened_camera_theme_sheet"] = "true"
+	entries["attempted_premium_camera_style_capture"] = "true"
+	entries["gold_subscription_override"] = "true"
+	entries["test_flight_purchase_override_enabled"] = "true"
+	entries["video_max_size_bytes"] = "104857600"
+	entries["video_bitrate_bytes"] = "8000000"
+	entries["video_quality"] = "high"
+	entries["always_show_widget_in_full_color"] = "true"
+	entries["audience_selection_enabled"] = "true"
+	entries["post_audience_selection_enabled"] = "true"
+	entries["private_moment_enabled"] = "true"
+	entries["friends_posting_enabled"] = "true"
+	entries["can_create_friends_posting"] = "true"
+	entries["history_activity_reply_enabled"] = "true"
+	entries["save_qr_profile_menu"] = "true"
+	entries["rollcall_comment_replies"] = "true"
+	entries["rollcall_live_activity_enabled"] = "true"
+	entries["emoji_reaction_numeric_text_transition_enabled"] = "true"
+	entries["reaction_emoji"] = `["🫶","🥹","🫠","🔥","💯","✨"]`
+	entries["quick_reaction_params"] = `{"suggestions_enabled":true,"time_weight":0.4,"frequency_weight":0.6,"default_bonus_count":6,"default_reactions":["🫶","🔥","🥹","✨"]}`
+	if nmsStatusCaptionsJSON != "" {
+		entries["overlay_status_captions"] = strings.TrimSpace(nmsStatusCaptionsJSON)
 	}
 	if dazzOn {
 		entries["camera_filter_free"] = "true"

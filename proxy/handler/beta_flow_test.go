@@ -38,16 +38,34 @@ func TestBetaFlagsFollowFilterFlow(t *testing.T) {
 	if ind["location"] != true || js["focus_animation"] != true || js["friends_button"] != true {
 		t.Fatalf("journal_settings beta fields not enabled: %v", js)
 	}
-	for _, gk := range []string{"feature_gates", "feature_gates_override"} {
-		var g map[string]string
-		if err := json.Unmarshal([]byte(entries[gk].(string)), &g); err != nil {
-			t.Fatalf("invalid %s: %v", gk, err)
+	var fg map[string]string
+	if err := json.Unmarshal([]byte(entries["feature_gates"].(string)), &fg); err != nil {
+		t.Fatalf("invalid feature_gates: %v", err)
+	}
+	var fgo map[string]bool
+	if err := json.Unmarshal([]byte(entries["feature_gates_override"].(string)), &fgo); err != nil {
+		t.Fatalf("invalid feature_gates_override (must decode [String: Bool]): %v", err)
+	}
+	wants := []string{"live_photos", "livePhotos", "rv_map", "rvMap", "dazz_cam", "dazzCam", "camera_styles", "cameraStyles", "camera_styles_enabled", "camera_viewfinder_controls", "cameraViewfinderControls", "camera_theme", "cameraTheme", "gold_camera_themes", "dynamic_titles", "dynamic_captions", "tag_mention", "tagMention", "tag_friends", "rollcall_tap_to_tag", "reply_moment_photo", "reply_with_photo", "debug_menu", "developer_mode", "groups", "moment_views_v2", "ghost_mode", "time_travel_rewind_v2", "holiday_effects", "photos_of_you", "beta_features"}
+	wants = append(wants, nativeCameraStyleKeys...)
+	for _, want := range wants {
+		if fg[want] != "enabled" {
+			t.Fatalf("feature_gates missing %q=enabled (got %q)", want, fg[want])
 		}
-		for _, want := range []string{"live_photos", "livePhotos", "rv_map", "rvMap", "dazz_cam", "dazzCam", "dynamic_titles", "dynamic_captions", "tag_mention", "tagMention", "tag_friends", "rollcall_tap_to_tag", "reply_moment_photo", "reply_with_photo", "debug_menu", "developer_mode", "groups", "moment_views_v2", "ghost_mode", "time_travel_rewind_v2", "holiday_effects", "photos_of_you", "beta_features"} {
-			if g[want] != "enabled" {
-				t.Fatalf("%s missing %q=enabled (got %q)", gk, want, g[want])
-			}
+		if !fgo[want] {
+			t.Fatalf("feature_gates_override missing %q=true (got %v)", want, fgo[want])
 		}
+	}
+	if entries["camera_styles_enabled"] != "true" || entries["camera_styles_premium"] != "false" {
+		t.Fatalf("bad camera_styles flags: enabled=%v premium=%v", entries["camera_styles_enabled"], entries["camera_styles_premium"])
+	}
+	for _, k := range nativeCameraStyleKeys {
+		if entries[k] != "true" {
+			t.Fatalf("missing native camera style %s=true (got %v)", k, entries[k])
+		}
+	}
+	if osc, _ := entries["overlay_status_captions"].(string); !strings.Contains(osc, "Vô tri") {
+		t.Fatalf("overlay_status_captions missing NMS status captions")
 	}
 }
 

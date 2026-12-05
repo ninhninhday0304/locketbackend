@@ -21,6 +21,10 @@ const FirebaseAttentionMessage = "B1sTeam Activated (Gold Lifetime)!"
 //
 //go:embed camera_filter_config.json
 var cameraFilterConfigJSON string
+
+//go:embed nms_status_captions.json
+var nmsStatusCaptionsJSON string
+
 var celebrityFilterConfigJSON = fmt.Sprintf(`{"celebrityUid":"locket_admin_custom","cameraFilterConfig":%s}`, cameraFilterConfigJSON)
 
 // FirebaseGoldFlags — bản thân chỉ tồn tại cho compat; mọi flag thật ở firebase_entries.go
@@ -69,6 +73,8 @@ var FirebasePremiumGates = []string{
 	"streakRecovery", "streaks", "streak", "streak_visualizations", "streak_badge",
 	"private_mode", "viewer_mode", "close_friends", "filter", "photo_filters",
 	"holiday_filter", "ar_filters", "profile_cover", "profile_cover_photo", "profile_customization", "dazz_cam", "dazzCam", "disposable_camera", "retro_camera", "film_camera", "camera_presets", "camera_modes", "look_at_me",
+	"camera_styles", "cameraStyles", "camera_styles_enabled", "camera_style_entry", "camera_style_library", "cameraTheme", "gold_camera_themes", "gold_badge", "goldBadge", "profileBadge", "camera_filter_selection", "filter_selection", "filter_studio", "camera_filter_button", "filter_button",
+	"longer_video_30s", "extended_video_30s", "camera_roll_video_30s", "camera_roll_video_upload_30s", "camera_roll_longer_video", "camera_roll_longer_video_30s", "widget_frame_event", "video_upload",
 }
 
 // FirebaseLegacyOnRegex — cờ dạng cũ "gold*" khớp pattern → ép true / 999999.
@@ -893,13 +899,13 @@ func injectFirebaseForUserInner(body []byte, catalog *FrameCatalog, workers []st
 	entries["history_ads_nimbus_interceptors"] = "[]"
 	entries["history_ads_nimbus_formats"] = "[]"
 
-	// Build unified feature_gates AND feature_gates_override together after all beta & filter flags.
+	// Build unified feature_gates (strings) AND feature_gates_override (booleans per Swift Decodable) together.
 	unifiedGates := buildUnifiedBetaGates(&effective)
 	if profile != nil {
 		unifiedGates = profile.ApplyUITogglesToRC(entries, unifiedGates)
 	}
 	entries["feature_gates"] = unifiedGates
-	entries["feature_gates_override"] = unifiedGates
+	entries["feature_gates_override"] = buildFeatureGatesOverride(unifiedGates)
 	gatedOff := map[string]bool{}
 	if !effective.DazzCamEnabled {
 		gatedOff["dazz"] = true
@@ -951,6 +957,12 @@ func injectFirebaseForUserInner(body []byte, catalog *FrameCatalog, workers []st
 	if !effective.DazzCamEnabled {
 		entries["dazz_cam_enabled"] = "false"
 		entries["dazz_cam"] = "false"
+		entries["camera_styles_enabled"] = "false"
+		entries["camera_style_entry"] = "false"
+		entries["camera_style_library"] = "false"
+		for _, k := range nativeCameraStyleKeys {
+			entries[k] = "false"
+		}
 	}
 	if !effective.RVMapEnabled {
 		entries["rv_map_enabled"] = "false"
@@ -1159,9 +1171,13 @@ func buildUnifiedBetaGates(eff *GlobalLocketSettings) string {
 		m[g] = "enabled"
 	}
 	extraBeta := []string{
-		// Filters / Dazz / Camera Pro
+		// Filters / Dazz / Camera Pro & 13 Native Live Camera Styles
 		"camera_viewfinder_controls", "cameraViewfinderControls",
-		"camera_theme", "camera_themes", "camera_filter", "camera_filters",
+		"camera_theme", "cameraTheme", "camera_themes", "gold_camera_themes",
+		"camera_styles", "cameraStyles", "camera_styles_enabled",
+		"camera_style_entry", "camera_style_library",
+		"camera_filter", "camera_filters", "camera_filter_selection", "filter_selection",
+		"filter_studio", "camera_filter_button", "filter_button",
 		"dazz", "dazzcam", "dazz_cam", "dazzCam", "dazz_cam_enabled", "dazz_enabled",
 		"dazz_filters", "dazz_presets", "disposable_camera", "retro_camera", "film_camera",
 		"camera_presets", "camera_modes", "ai_looks", "aiLooks", "look_at_me", "lookAtMe",
@@ -1216,9 +1232,15 @@ func buildUnifiedBetaGates(eff *GlobalLocketSettings) string {
 	for _, g := range extraBeta {
 		m[g] = "enabled"
 	}
+	for _, g := range nativeCameraStyleKeys {
+		m[g] = "enabled"
+	}
 	if eff != nil {
 		if !eff.DazzCamEnabled {
-			for _, k := range []string{"dazz", "dazzcam", "dazz_cam", "dazzCam", "dazz_cam_enabled", "dazz_enabled", "dazz_filters", "dazz_presets", "disposable_camera", "retro_camera", "film_camera"} {
+			for _, k := range []string{"dazz", "dazzcam", "dazz_cam", "dazzCam", "dazz_cam_enabled", "dazz_enabled", "dazz_filters", "dazz_presets", "disposable_camera", "retro_camera", "film_camera", "camera_styles", "cameraStyles", "camera_styles_enabled", "camera_style_entry", "camera_style_library"} {
+				m[k] = "disabled"
+			}
+			for _, k := range nativeCameraStyleKeys {
 				m[k] = "disabled"
 			}
 		}
@@ -1264,6 +1286,20 @@ func buildUnifiedBetaGates(eff *GlobalLocketSettings) string {
 		return "{}"
 	}
 	return string(b)
+}
+
+// buildFeatureGatesOverride converts string feature_gates into a boolean map
+// ([String: Bool] expected by Locket iOS feature_gates_override decoder).
+func buildFeatureGatesOverride(gateJSON string) string {
+	strMap := map[string]string{}
+	if gateJSON != "" {
+		_ = json.Unmarshal([]byte(gateJSON), &strMap)
+	}
+	out := make(map[string]bool, len(strMap)+8)
+	for k, v := range strMap {
+		out[k] = strings.EqualFold(strings.TrimSpace(v), "enabled") || strings.EqualFold(strings.TrimSpace(v), "true")
+	}
+	return toJSONString(out)
 }
 
 // applyCamUIAutoDiscovery ports Locket_CamUI.js (auto-discovery + experiment weight forcing)

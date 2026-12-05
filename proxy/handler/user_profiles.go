@@ -1222,9 +1222,14 @@ func (p *UserCustomProfile) ApplyUITogglesToRC(entries map[string]any, gateJSON 
 		}
 	}
 
-	// 1. Cam v2 & History v2
-	setBool(f.CamV2, "camera_viewfinder_controls", "camera_viewfinder_controls_enabled", "cameraViewfinderControls", "dazz_cam_enabled", "dazz_cam")
-	setGate(f.CamV2, "camera_viewfinder_controls", "cameraViewfinderControls", "dazz_cam", "dazzCam")
+	// 1. Cam v2 & History v2 + Native Camera Styles
+	setBool(f.CamV2, "camera_viewfinder_controls", "camera_viewfinder_controls_enabled", "cameraViewfinderControls")
+	setGate(f.CamV2, "camera_viewfinder_controls", "cameraViewfinderControls")
+	camDazz := f.CamV2 && !p.HasDisabledFeature("dazz_cam")
+	setBool(camDazz, "dazz_cam_enabled", "dazz_cam", "camera_styles_enabled", "camera_style_entry", "camera_style_library")
+	setBool(camDazz, nativeCameraStyleKeys...)
+	setGate(camDazz, "dazz_cam", "dazzCam", "camera_styles", "cameraStyles", "camera_styles_enabled", "camera_style_entry", "camera_style_library")
+	setGate(camDazz, nativeCameraStyleKeys...)
 
 	// 2 & 3. Bottom Tab Bar + New Nav Header
 	entries["navigation_v2_config"] = toJSONString(map[string]any{"tab_bar": f.TabBar, "nav_header": f.NavHeader})
