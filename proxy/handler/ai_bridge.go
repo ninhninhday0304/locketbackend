@@ -80,6 +80,8 @@ func RewriteEngineOutputURLs(body []byte) []byte {
 	for _, h := range []string{"http://ai-engine:8088", "http://localhost:8088", "http://127.0.0.1:8088"} {
 		s = strings.ReplaceAll(s, h, pub)
 	}
+	s = strings.ReplaceAll(s, "https://us-central1-locket-4252a.cloudfunctions.net/uploads/", pub+"/uploads/")
+	s = strings.ReplaceAll(s, `https:\/\/us-central1-locket-4252a.cloudfunctions.net\/uploads\/`, strings.ReplaceAll(pub+"/uploads/", "/", `\/`))
 	s = reEngineAddr.ReplaceAllString(s, pub)
 	return []byte(s)
 }

@@ -1039,10 +1039,10 @@ func TestBulkCustomerPartnerAndAIPromptsMultiActions(t *testing.T) {
 		}
 	}
 
-	// Check 42 curated AI prompts endpoint & toggle
+	// Check curated AI prompts endpoint & toggle
 	wPrompts := call(http.MethodGet, "/admin/api/ai-prompts", "")
-	if wPrompts.Code != 200 || !strings.Contains(wPrompts.Body.String(), `"count":42`) {
-		t.Fatalf("expected 42 curated AI prompts, got %d: %s", wPrompts.Code, wPrompts.Body.String())
+	if wPrompts.Code != 200 || !strings.Contains(wPrompts.Body.String(), `"count":74`) {
+		t.Fatalf("expected 74 curated AI prompts, got %d: %s", wPrompts.Code, wPrompts.Body.String())
 	}
 
 	// Check RC injection includes curated AI prompt filters when AICameraEnabled=true

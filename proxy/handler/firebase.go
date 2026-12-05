@@ -466,54 +466,239 @@ func buildPopupWelcomeFromConfig(pw PopupWelcomeConfig, now int64) string {
 // Firebase Remote Config's 512KB limit: preserves filterGroups, sheetFilters, pickerFilters,
 // and compact dazz_* / custom remoteFilters while dropping duplicate snake_case arrays
 // (full 550+ filter catalog with all aliases is still served on /getFilters).
+func compactFilterForRC(rf map[string]any) (string, map[string]any) {
+	if rf == nil {
+		return "", nil
+	}
+	id := strings.TrimSpace(strVal(rf["id"]))
+	if id == "" {
+		id = strings.TrimSpace(strVal(rf["uid"]))
+	}
+	if id == "" {
+		return "", nil
+	}
+	compact := map[string]any{
+		"id":       id,
+		"uid":      id,
+		"name":     strVal(rf["name"]),
+		"style":    strVal(rf["style"]),
+		"type":     strVal(rf["type"]),
+		"overlay":  rf["overlay"] == true,
+		"unlocked": true,
+		"free":     true,
+	}
+	if ft := strVal(rf["filterType"]); ft != "" {
+		compact["filterType"] = ft
+	}
+	for _, k := range []string{"imageUrl", "iconUrl", "overlayImageUrl", "tintColor", "textColor"} {
+		if s := strVal(rf[k]); s != "" {
+			compact[k] = s
+		}
+	}
+	if ic, ok := rf["icon"].(map[string]any); ok && ic != nil {
+		miniIcon := map[string]any{}
+		if u := strVal(ic["url"]); u != "" {
+			miniIcon["url"] = u
+		} else if u := strVal(ic["remoteImage"]); u != "" {
+			miniIcon["url"] = u
+		}
+		if sf := strVal(ic["sfSymbol"]); sf != "" {
+			miniIcon["sfSymbol"] = sf
+		}
+		if em := strVal(ic["emoji"]); em != "" {
+			miniIcon["emoji"] = em
+		}
+		if len(miniIcon) > 0 {
+			compact["icon"] = miniIcon
+		}
+	}
+	return strings.ToLower(id), compact
+}
+
+// capCameraFilterConfigForRC keeps entries["camera_filter_config"] compact under
+// Firebase Remote Config's budget while preserving active filterGroups and their
+// referenced remoteFilters so categorized sheets render completely in the iOS app.
 func capCameraFilterConfigForRC(raw string) string {
 	var cfg map[string]any
 	if err := json.Unmarshal([]byte(raw), &cfg); err != nil || cfg == nil {
 		return raw
 	}
-	compactRemote := make([]map[string]any, 0, 24)
-	for _, rf := range toMapSlice(cfg["remoteFilters"]) {
-		id := strings.ToLower(strVal(rf["id"]))
-		if id == "" {
-			id = strings.ToLower(strVal(rf["uid"]))
-		}
-		if strings.HasPrefix(id, "dazz") || strings.HasPrefix(id, "user_") || strings.HasPrefix(id, "custom_") || strings.HasPrefix(id, "c_") {
-			compactRemote = append(compactRemote, rf)
-		}
-	}
-	cfg["remoteFilters"] = compactRemote
 	delete(cfg, "remote_filters")
 	delete(cfg, "filters")
 	delete(cfg, "filter_groups")
 	delete(cfg, "sheet_filters")
 	delete(cfg, "picker_filters")
-	// Strip non-standard extra keys on group objects so Swift JSONDecoder succeeds cleanly.
-	cleanGroups := func(key string) {
-		arr, ok := cfg[key].([]any)
-		if !ok {
+
+	byID := map[string]map[string]any{}
+	allIDs := make([]string, 0, 320)
+	for _, rf := range toMapSlice(cfg["remoteFilters"]) {
+		k, mini := compactFilterForRC(rf)
+		if k == "" || byID[k] != nil {
+			continue
+		}
+		byID[k] = mini
+		allIDs = append(allIDs, k)
+	}
+
+	rawGroups := toMapSlice(cfg["filterGroups"])
+	if len(rawGroups) == 0 {
+		rawGroups = toMapSlice(cfg["sheetFilters"])
+	}
+	cleanGroups := make([]map[string]any, 0, len(rawGroups))
+	seenGrp := map[string]bool{}
+	for _, g := range rawGroups {
+		if g == nil {
+			continue
+		}
+		gid := strings.TrimSpace(strVal(g["id"]))
+		gKey := strings.ToLower(gid)
+		if gKey != "" && seenGrp[gKey] {
+			continue
+		}
+		fids := toStringSlice(g["filterIds"])
+		if len(fids) == 0 {
+			fids = toStringSlice(g["filter_ids"])
+		}
+		kept := make([]string, 0, len(fids))
+		seenFID := map[string]bool{}
+		for _, fid := range fids {
+			lk := strings.ToLower(fid)
+			if lk == "" || seenFID[lk] || byID[lk] == nil {
+				continue
+			}
+			seenFID[lk] = true
+			kept = append(kept, fid)
+		}
+		if len(kept) == 0 {
+			continue
+		}
+		if gKey != "" {
+			seenGrp[gKey] = true
+		}
+		ng := map[string]any{
+			"id":        gid,
+			"filterIds": kept,
+			"unlocked":  true,
+			"free":      true,
+		}
+		if t, ok := g["title"].(map[string]any); ok && t != nil {
+			nt := map[string]any{}
+			for k, v := range t {
+				nt[k] = v
+			}
+			if _, hasEn := nt["en"]; !hasEn {
+				for _, v := range nt {
+					nt["en"] = v
+					break
+				}
+			}
+			ng["title"] = nt
+		}
+		cleanGroups = append(cleanGroups, ng)
+	}
+
+	// Build prioritized compact remoteFilters list under ~155KB budget so total RC stays safely below 450KB.
+	const maxCFCBytes = 155000
+	finalRemote := make([]map[string]any, 0, len(allIDs))
+	included := map[string]bool{}
+	addByKey := func(k string) {
+		k = strings.ToLower(k)
+		if k == "" || included[k] || byID[k] == nil {
 			return
 		}
-		for _, item := range arr {
-			if g, ok := item.(map[string]any); ok {
-				delete(g, "filter_ids")
-				if t, ok := g["title"].(map[string]any); ok {
-					if _, hasEn := t["en"]; !hasEn {
-						for _, v := range t {
-							t["en"] = v
-							break
-						}
-					}
-				}
+		included[k] = true
+		finalRemote = append(finalRemote, byID[k])
+	}
+	// Priority 1: Dazz, Custom User, and core Photobooth/Frames
+	for _, k := range allIDs {
+		if strings.HasPrefix(k, "dazz") || strings.HasPrefix(k, "user_") || strings.HasPrefix(k, "custom_") ||
+			strings.HasPrefix(k, "c_") || strings.HasPrefix(k, "photobooth") ||
+			k == "photoboot" || strings.HasPrefix(k, "pb_ripped") || strings.HasPrefix(k, "pb_denim") ||
+			strings.HasPrefix(k, "pb_holo") || strings.HasPrefix(k, "pb_scrapbook") ||
+			strings.HasPrefix(k, "pb_vintage") || k == "b1s_locketvip_shin_chan_ngay_nghi_khung_long_xanh" {
+			addByKey(k)
+		}
+	}
+	// Priority 2: Round-robin across every category group so no group is starved when capping tail
+	groupIDLists := make([][]string, len(cleanGroups))
+	maxGroupLen := 0
+	for i, g := range cleanGroups {
+		fids := toStringSlice(g["filterIds"])
+		groupIDLists[i] = fids
+		if len(fids) > maxGroupLen {
+			maxGroupLen = len(fids)
+		}
+	}
+	for slot := 0; slot < maxGroupLen; slot++ {
+		for _, fids := range groupIDLists {
+			if slot < len(fids) {
+				addByKey(fids[slot])
 			}
 		}
 	}
-	cleanGroups("filterGroups")
-	cleanGroups("sheetFilters")
-	out, err := json.Marshal(cfg)
+	for _, pid := range toStringSlice(cfg["pickerFilters"]) {
+		addByKey(pid)
+	}
+	for _, k := range allIDs {
+		addByKey(k)
+	}
+
+	// Trim trailing remoteFilters only if serialized camera_filter_config exceeds budget,
+	// then prune filterGroups + pickerFilters to stay 100% consistent with remaining remoteFilters.
+	cfg["remoteFilters"] = finalRemote
+	cfg["filterGroups"] = cleanGroups
+	cfg["sheetFilters"] = cleanGroups
+	b, err := json.Marshal(cfg)
+	for err == nil && len(b) > maxCFCBytes && len(finalRemote) > 48 {
+		drop := len(finalRemote) / 8
+		if drop < 16 {
+			drop = 16
+		}
+		if len(finalRemote)-drop < 48 {
+			drop = len(finalRemote) - 48
+		}
+		finalRemote = finalRemote[:len(finalRemote)-drop]
+		alive := make(map[string]bool, len(finalRemote))
+		for _, rf := range finalRemote {
+			alive[strings.ToLower(strVal(rf["id"]))] = true
+		}
+		trimmedGroups := make([]map[string]any, 0, len(cleanGroups))
+		for _, g := range cleanGroups {
+			var kept []string
+			for _, fid := range toStringSlice(g["filterIds"]) {
+				if alive[strings.ToLower(fid)] {
+					kept = append(kept, fid)
+				}
+			}
+			if len(kept) == 0 {
+				continue
+			}
+			ng := map[string]any{
+				"id":        g["id"],
+				"title":     g["title"],
+				"filterIds": kept,
+				"unlocked":  true,
+				"free":      true,
+			}
+			trimmedGroups = append(trimmedGroups, ng)
+		}
+		cleanGroups = trimmedGroups
+		var keptPicker []string
+		for _, pid := range toStringSlice(cfg["pickerFilters"]) {
+			if alive[strings.ToLower(pid)] {
+				keptPicker = append(keptPicker, pid)
+			}
+		}
+		cfg["remoteFilters"] = finalRemote
+		cfg["filterGroups"] = cleanGroups
+		cfg["sheetFilters"] = cleanGroups
+		cfg["pickerFilters"] = keptPicker
+		b, err = json.Marshal(cfg)
+	}
 	if err != nil {
 		return raw
 	}
-	return string(out)
+	return string(b)
 }
 
 func capOverlayItemsForRC(raw string, maxBytes int, disableGIF bool) string {

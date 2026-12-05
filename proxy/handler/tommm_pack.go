@@ -344,5 +344,53 @@ func resolveTommmFilterPack() (tommmFilterPack, bool) {
 	if err := json.Unmarshal([]byte(resolved), &pack); err != nil {
 		return tommmFilterPack{}, false
 	}
+	have := make(map[string]bool, len(pack.RemoteFilters))
+	for _, rf := range pack.RemoteFilters {
+		if id, _ := rf["id"].(string); id != "" {
+			have[strings.ToLower(id)] = true
+		}
+	}
+	for _, g := range pack.FilterGroups {
+		if len(toStringSlice(g["filterIds"])) == 0 {
+			if fids := toStringSlice(g["filter_ids"]); len(fids) > 0 {
+				g["filterIds"] = fids
+			}
+		}
+		gid, _ := g["id"].(string)
+		cat := gid
+		if t, ok := g["title"].(map[string]any); ok {
+			if s, _ := t["vi"].(string); s != "" {
+				cat = s
+			} else if s, _ := t["en"].(string); s != "" {
+				cat = s
+			}
+		}
+		for _, id := range toStringSlice(g["filterIds"]) {
+			lk := strings.ToLower(id)
+			if lk == "" || have[lk] {
+				continue
+			}
+			// Do not invent cutout filter stubs for PNG frames hosted in other bundles unless missing looks/AI IDs
+			if strings.HasPrefix(lk, "khung_") || strings.HasPrefix(lk, "sticker_binh") {
+				continue
+			}
+			have[lk] = true
+			name := strings.ReplaceAll(id, "_", " ")
+			name = strings.Title(strings.TrimSuffix(name, " cutout"))
+			icon := aiPromptIconFile(lk, cat)
+			if strings.Contains(lk, "wig") || strings.Contains(lk, "bob") || strings.Contains(lk, "buns") || strings.Contains(lk, "mohawk") || strings.Contains(lk, "blonde") {
+				icon = "ai_doi_kieu_toc.png"
+			} else if strings.Contains(lk, "gigachad") || strings.Contains(lk, "looks") || strings.Contains(lk, "influencer") {
+				icon = "warp_gigachad.png"
+			} else if strings.Contains(lk, "cutesy") || strings.Contains(lk, "flower") || strings.Contains(lk, "love_bug") {
+				icon = "fx_canh_hoa.png"
+			} else if strings.Contains(lk, "santa") || strings.Contains(lk, "elf") || strings.Contains(lk, "frosty") || strings.Contains(lk, "sweet_hearts") {
+				icon = "fx_sao_lap_lanh.png"
+			} else if strings.Contains(lk, "harry") || strings.Contains(lk, "fireworks") || strings.Contains(lk, "watercolor") {
+				icon = "ai_cartoon_3d.png"
+			}
+			pack.RemoteFilters = append(pack.RemoteFilters, buildCutoutFilterEntry(id, name, cat, id+" look filter", icon, "sparkles", "✨", []string{"#F59E0B", "#1E293B"}))
+		}
+	}
 	return pack, true
 }

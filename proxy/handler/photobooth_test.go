@@ -34,3 +34,18 @@ func TestIsOverlayOrPhotoboothFilter(t *testing.T) {
 		}
 	}
 }
+
+func TestIsMultiShotPhotobooth(t *testing.T) {
+	multi := []string{"photobooth_4cut", "photobooth_cute", "photoboot", "pb_ripped_paper_4cut", "pb_4cut_tet", "pb_khung4_shin1"}
+	single := []string{"", "pb_single_denim_ripped", "pb_khung1_sample", "frame_tet_1", "khung_shin_chan", "b1s_locketvip_doraemon", "ai_golden_hour"}
+	for _, id := range multi {
+		if !IsMultiShotPhotobooth(id) {
+			t.Errorf("expected multi-shot photobooth: %q", id)
+		}
+	}
+	for _, id := range single {
+		if IsMultiShotPhotobooth(id) {
+			t.Errorf("expected NOT multi-shot photobooth: %q", id)
+		}
+	}
+}

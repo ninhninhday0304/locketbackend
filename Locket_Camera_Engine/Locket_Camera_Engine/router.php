@@ -6,22 +6,33 @@
 
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
-// 1. Phục vụ file tĩnh (PNG, JPG, CSS, JS)
-$filePath = __DIR__ . $uri;
-if ($uri !== '/' && file_exists($filePath) && !is_dir($filePath)) {
-    $ext = pathinfo($filePath, PATHINFO_EXTENSION);
-    $mimes = [
-        'png'  => 'image/png',
-        'jpg'  => 'image/jpeg',
-        'jpeg' => 'image/jpeg',
-        'json' => 'application/json',
-        'css'  => 'text/css',
-        'js'   => 'application/javascript'
-    ];
-    if (isset($mimes[$ext])) {
-        header("Content-Type: {$mimes[$ext]}");
+// 1. Phục vụ file tĩnh (PNG, JPG, WEBP, CSS, JS) - ưu tiên __DIR__, fallback /var/uploads cho legacy outputs
+$staticCandidates = [__DIR__ . $uri];
+if (str_starts_with($uri, '/uploads/')) {
+    $staticCandidates[] = '/var' . $uri;
+}
+foreach ($staticCandidates as $filePath) {
+    if ($uri !== '/' && file_exists($filePath) && !is_dir($filePath)) {
+        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        $mimes = [
+            'png'  => 'image/png',
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            'json' => 'application/json',
+            'css'  => 'text/css',
+            'js'   => 'application/javascript'
+        ];
+        if (isset($mimes[$ext])) {
+            header("Content-Type: {$mimes[$ext]}");
+        }
+        readfile($filePath);
+        exit;
     }
-    readfile($filePath);
+}
+
+if (str_starts_with($uri, '/uploads/ai_filters/') || str_starts_with($uri, '/uploads/widget_framed/')) {
+    http_response_code(404);
     exit;
 }
 

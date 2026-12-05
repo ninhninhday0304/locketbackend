@@ -379,24 +379,50 @@ func mutateCameraFilterAIPrompts(rawJSON string, enabled bool, disabled map[stri
 		cfg["remoteFilters"] = existingRemote
 
 		groups := toMapSlice(cfg["filterGroups"])
-		hasGroup := false
+		haveGrp := map[string]bool{}
 		for _, g := range groups {
-			if id, _ := g["id"].(string); id == "group_ai_prompts" {
-				hasGroup = true
-				break
+			if id, _ := g["id"].(string); id != "" {
+				haveGrp[strings.ToLower(id)] = true
 			}
 		}
-		if !hasGroup {
+		var vibeIDs, makeupIDs, memeIDs []string
+		for _, p := range curatedAIPromptPresets {
+			if disabled[p.ID] {
+				continue
+			}
+			switch {
+			case strings.Contains(p.Category, "Beauty"), strings.Contains(p.Category, "Makeup"),
+				strings.Contains(p.Category, "Eyes"), strings.Contains(p.Category, "Accessories"),
+				strings.Contains(p.Category, "Decor"), strings.Contains(p.Category, "Phụ kiện tóc"):
+				makeupIDs = append(makeupIDs, p.ID)
+			case strings.Contains(p.Category, "Biến đổi"), strings.Contains(p.Category, "Playful"),
+				strings.Contains(p.Category, "Pixel"), strings.Contains(p.Category, "Prank"),
+				strings.Contains(p.Category, "Meme"):
+				memeIDs = append(memeIDs, p.ID)
+			default:
+				vibeIDs = append(vibeIDs, p.ID)
+			}
+		}
+		aiGroups := []struct {
+			id    string
+			title string
+			ids   []string
+		}{
+			{"group_ai_prompts", "✨ AI Vibe & Ánh Sáng", vibeIDs},
+			{"group_ai_makeup", "💄 Diện Mạo & Phụ Kiện AI", makeupIDs},
+			{"group_ai_meme", "🎭 Tóc, Troll & Meme AI", memeIDs},
+		}
+		for _, ag := range aiGroups {
+			if len(ag.ids) == 0 || haveGrp[ag.id] {
+				continue
+			}
 			groups = append(groups, map[string]any{
-				"id":            "group_ai_prompts",
-				"title":         map[string]string{"vi": "AI Prompts ✨", "en": "AI Prompts ✨"},
-				"name":          map[string]string{"vi": "AI Prompts ✨", "en": "AI Prompts ✨"},
-				"filter_ids":    aiIDs,
-				"filterIds":     aiIDs,
-				"requires_gold": false,
-				"requiresGold":  false,
-				"unlocked":      true,
-				"free":          true,
+				"id":           ag.id,
+				"title":        map[string]string{"vi": ag.title, "en": ag.title},
+				"filterIds":    ag.ids,
+				"unlocked":     true,
+				"free":         true,
+				"requiresGold": false,
 			})
 		}
 		setFilterGroups(cfg, groups)
@@ -417,7 +443,7 @@ func mutateCameraFilterAIPrompts(rawJSON string, enabled bool, disabled map[stri
 		filteredGroups := make([]map[string]any, 0)
 		for _, g := range toMapSlice(cfg["filterGroups"]) {
 			id, _ := g["id"].(string)
-			if id == "group_ai_prompts" {
+			if strings.HasPrefix(strings.ToLower(id), "group_ai_") {
 				continue
 			}
 			g["filter_ids"] = filterOutPrefix(toStringSlice(g["filter_ids"]), "ai_")
@@ -674,7 +700,48 @@ func dazzPresetFilterEntry(p dazzPreset) map[string]any {
 	return buildCutoutFilterEntry(p.ID, p.Name, "Dazz Cam", p.Name+" film preset", p.IconFile, p.Symbol, p.Emoji, p.Colors)
 }
 
-func aiPromptIconFile(category string) string {
+func aiPromptIconFile(id, category string) string {
+	l := strings.ToLower(id)
+	switch {
+	case strings.Contains(l, "gigachad"), strings.Contains(l, "sigma"), strings.Contains(l, "mewing"), strings.Contains(l, "looks_maxxing"):
+		return "warp_gigachad.png"
+	case strings.Contains(l, "tiny_face"):
+		return "warp_tiny_face.png"
+	case strings.Contains(l, "big_eyes"):
+		return "warp_bug_eyes.png"
+	case strings.Contains(l, "long_face"):
+		return "warp_alien_vline.png"
+	case strings.Contains(l, "uncanny"), strings.Contains(l, "wide_mouth"):
+		return "warp_wide_mouth.png"
+	case strings.Contains(l, "aura"), strings.Contains(l, "glitchy"), strings.Contains(l, "cyber"):
+		return "nm_dem_xanh.png"
+	case strings.Contains(l, "subtle_bald"), strings.Contains(l, "wig"), strings.Contains(l, "bob_cut"), strings.Contains(l, "buns"), strings.Contains(l, "mohawk"):
+		return "ai_doi_kieu_toc.png"
+	case strings.Contains(l, "hair_color"), strings.Contains(l, "blonde"):
+		return "ai_doi_mau_toc.png"
+	case strings.Contains(l, "douyin"), strings.Contains(l, "clean_retouch"), strings.Contains(l, "soft_glow"):
+		return "ai_makeup_idol.png"
+	case strings.Contains(l, "peach_blush"), strings.Contains(l, "cold_girl"), strings.Contains(l, "latte"), strings.Contains(l, "siren"), strings.Contains(l, "cutesy"):
+		return "ai_trang_diem_duyen.png"
+	case strings.Contains(l, "butterflies"):
+		return "fx_buom_xinh.png"
+	case strings.Contains(l, "orchid"), strings.Contains(l, "daisy"), strings.Contains(l, "flower"):
+		return "fx_canh_hoa.png"
+	case strings.Contains(l, "winter_snow"), strings.Contains(l, "cool_blue"):
+		return "fx_tuyet_roi.png"
+	case strings.Contains(l, "golden_hour"), strings.Contains(l, "natural_window"):
+		return "lut_nang_ban_mai.png"
+	case strings.Contains(l, "blue_hour"), strings.Contains(l, "moonlit"), strings.Contains(l, "space_station"):
+		return "nm_dem_xanh.png"
+	case strings.Contains(l, "polaroid"), strings.Contains(l, "y2k"), strings.Contains(l, "vhs"):
+		return "ai_polaroid_string.png"
+	case strings.Contains(l, "fashion"), strings.Contains(l, "poetcore"):
+		return "ai_old_money.png"
+	case strings.Contains(l, "bunny"), strings.Contains(l, "puppy"), strings.Contains(l, "cat_cap"), strings.Contains(l, "pixel"):
+		return "fx_sticker_doodle.png"
+	case strings.Contains(l, "rhinestones"), strings.Contains(l, "pearl"), strings.Contains(l, "hairpin"), strings.Contains(l, "contacts"), strings.Contains(l, "glasses"), strings.Contains(l, "nose_stud"):
+		return "fx_sao_lap_lanh.png"
+	}
 	switch {
 	case strings.Contains(category, "Đô thị"):
 		return "nm_dem_xanh.png"
@@ -686,13 +753,17 @@ func aiPromptIconFile(category string) string {
 		return "ai_cartoon_3d.png"
 	case strings.Contains(category, "Du lịch"):
 		return "lut_matcha.png"
+	case strings.Contains(category, "Lễ hội"):
+		return "fx_sao_lap_lanh.png"
+	case strings.Contains(category, "Fantasy"):
+		return "fx_cau_vong.png"
 	default:
 		return "ai_old_money.png"
 	}
 }
 
 func aiPromptFilterEntry(p aiPromptPreset) map[string]any {
-	return buildCutoutFilterEntry(p.ID, p.Name, p.Category, p.Prompt, aiPromptIconFile(p.Category), p.Symbol, p.Emoji, p.Colors)
+	return buildCutoutFilterEntry(p.ID, p.Name, p.Category, p.Prompt, aiPromptIconFile(p.ID, p.Category), p.Symbol, p.Emoji, p.Colors)
 }
 
 // BuildOwnGetFiltersResponse — envelope getFilters do VPS tu dung

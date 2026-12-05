@@ -473,7 +473,7 @@ function bulkPartnerKeyTopup() {
   if (topup > 0) bulkPartnerKeys('topup', { topup });
 }
 
-/* ---------- 42 AI Prompts Catalog ---------- */
+/* ---------- 74 AI Prompts Catalog ---------- */
 async function loadAIPrompts() {
   const cat = document.getElementById('promptCatFilter').value;
   const { ok, data } = await apiReq('/ai-prompts' + (cat ? '?category=' + encodeURIComponent(cat) : ''));

@@ -67,6 +67,18 @@ func TestBetaFlagsFollowFilterFlow(t *testing.T) {
 	if osc, _ := entries["overlay_status_captions"].(string); !strings.Contains(osc, "Vô tri") {
 		t.Fatalf("overlay_status_captions missing NMS status captions")
 	}
+	var cfc map[string]any
+	if err := json.Unmarshal([]byte(entries["camera_filter_config"].(string)), &cfc); err != nil {
+		t.Fatalf("invalid camera_filter_config: %v", err)
+	}
+	if len(toMapSlice(cfc["remoteFilters"])) < 150 {
+		t.Fatalf("expected compacted remoteFilters preserved in RC camera_filter_config (>=150), got %d", len(toMapSlice(cfc["remoteFilters"])))
+	}
+	for _, g := range toMapSlice(cfc["filterGroups"]) {
+		if len(toStringSlice(g["filterIds"])) == 0 {
+			t.Fatalf("RC group %v has empty filterIds", g["id"])
+		}
+	}
 }
 
 func TestMissing4FeaturesSchemaAndGetFilters(t *testing.T) {

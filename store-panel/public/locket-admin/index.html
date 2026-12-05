@@ -144,13 +144,13 @@
   <div class="nav-group">HỆ THỐNG &amp; DOANH THU</div>
   <button class="nav-btn" onclick="switchTab('credits', this)">💰 Quản Lý Credit &amp; Nạp Lượt</button>
   <button class="nav-btn" onclick="switchTab('partnerkeys', this)">🔑 API Key &amp; Open API v1</button>
-  <button class="nav-btn" onclick="switchTab('aiprompts', this)">🎨 42 AI Prompt Filters</button>
+  <button class="nav-btn" data-tab="aiprompts" onclick="switchTab('aiprompts', this)">🎨 74 AI Prompt Filters</button>
   <button class="nav-btn" onclick="switchTab('payments', this)">💳 Gói Cước &amp; VietQR / PayOS</button>
   <button class="nav-btn" onclick="switchTab('brand', this)">✨ Thương Hiệu &amp; Badge iPhone</button>
   <div class="nav-group">CORE PROXY &amp; ENGINE</div>
   <button class="nav-btn" onclick="switchTab('locket', this)">⚙️ Locket Flags &amp; VN Apps</button>
   <button class="nav-btn" onclick="switchTab('telemetry', this)">🛡️ Anti-DDoS &amp; Aiko Logs</button>
-  <div class="aside-foot">LocketVPS v8 · Fail-closed Auth · 42 AI Prompts / 21 Nhóm</div>
+  <div class="aside-foot">LocketVPS v8 · Fail-closed Auth · 74 AI Prompts / 21 Nhóm</div>
 </aside>
 
 <div class="shell">
@@ -158,7 +158,7 @@
     <div class="top-badges">
       <span class="pill" id="hdrCkeyBadge">C-Key: Đang kiểm tra</span>
       <span class="pill blue" id="hdrCustBadge">0 Khách DNS</span>
-      <span class="pill gold" id="hdrPromptBadge">42 AI Prompts (21 nhóm)</span>
+      <span class="pill gold" id="hdrPromptBadge">74 AI Prompts (21 nhóm)</span>
     </div>
     <div class="auth-bar">
       <input id="adminKey" type="password" placeholder="X-Admin-Key (ADMIN_API_SECRET)" style="width:230px" />
@@ -415,12 +415,12 @@
           • <code>POST /api/v1/partner/customers</code> — Tự động kích hoạt khách mới + nhận link <code>.mobileconfig</code> &amp; <code>/topup</code> qua Bot/Web App.<br/>
           • <code>POST /api/v1/partner/customers/bulk</code> — Đa tác hàng loạt khách của riêng CTV (<code>enable_dns</code>, <code>disable_dns</code>, <code>extend_days</code>, <code>add_ai_quota</code>, <code>unlock_device</code>).<br/>
           • <code>POST /api/v1/partner/topup</code> — Nạp thêm lượt AI Filter cho khách qua Bot/API.<br/>
-          • <code>GET /api/v1/partner/ai-prompts</code> &amp; <code>GET /api/v1/partner/frames</code> — Kéo danh sách 42 AI Prompts &amp; Khung ảnh.
+          • <code>GET /api/v1/partner/ai-prompts</code> &amp; <code>GET /api/v1/partner/frames</code> — Kéo danh sách 74 AI Prompts &amp; Khung ảnh.
         </div>
       </div>
     </section>
 
-    <!-- TAB 6: AI PROMPT FILTERS (42 PROMPTS / 21 CATEGORIES) -->
+    <!-- TAB 6: AI PROMPT FILTERS (74 PROMPTS / 21 CATEGORIES) -->
     <section id="tab-aiprompts" class="tab">
       <div class="card">
         <h3>

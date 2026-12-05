@@ -118,7 +118,7 @@ if (!function_exists('locket_purge_expired_uploads')) {
 
 function locket_composite_filter_execute($userPhotoInput, $filterName = 'photoboot', $options = []) {
 
-    $baseDir = file_exists(__DIR__ . '/../assets/frames') ? dirname(__DIR__, 1) : dirname(__DIR__, 2);
+    $baseDir = is_dir(__DIR__ . '/assets/frames') ? __DIR__ : (file_exists(__DIR__ . '/../assets/frames') ? dirname(__DIR__, 1) : dirname(__DIR__, 2));
 
     $uploadDir = $baseDir . '/uploads/ai_filters/';
 
@@ -383,16 +383,15 @@ function locket_composite_filter_execute($userPhotoInput, $filterName = 'photobo
 
     $lowerFilter = strtolower($cleanFilter);
 
-    // Chuẩn hóa tuyệt đối ID cho các khung Photobooth
-    if (stripos($cleanFilter, 'haru') !== false || stripos($cleanFilter, '4cut') !== false) {
-        $cleanFilter = 'photobooth_4cut';
-        $lowerFilter = 'photobooth_4cut';
-    } elseif (stripos($cleanFilter, 'cute') !== false && (stripos($cleanFilter, 'photobooth') !== false || stripos($cleanFilter, 'pb_') !== false)) {
-        $cleanFilter = 'photobooth_cute';
-        $lowerFilter = 'photobooth_cute';
-    } elseif (stripos($cleanFilter, 'photoboot') !== false || (stripos($cleanFilter, '2x2') !== false && stripos($cleanFilter, 'photobooth') !== false)) {
-        $cleanFilter = 'photoboot';
-        $lowerFilter = 'photoboot';
+    // Chuẩn hóa ID photobooth chỉ cho các alias gốc (giữ nguyên tên template pb_* riêng biệt)
+    if (!str_starts_with($lowerFilter, 'pb_')) {
+        if ($lowerFilter === 'haru' || $lowerFilter === 'photobooth_haru') {
+            $cleanFilter = 'photobooth_4cut';
+            $lowerFilter = 'photobooth_4cut';
+        } elseif ($lowerFilter === 'photoboot' || $lowerFilter === 'photobooth_2x2') {
+            $cleanFilter = 'photoboot';
+            $lowerFilter = 'photoboot';
+        }
     }
 
 
@@ -853,10 +852,39 @@ function locket_composite_filter_execute($userPhotoInput, $filterName = 'photobo
 
 
 
-    // Náº¿u chÆ°a cÃ³ file trÃªn á»• Ä‘Ä©a vÃ  lÃ  dáº¡ng khung/photobooth, thá»­ kÃ©o nhanh tá»« R2 (timeout 2s)
-
-    $isFrameLike = $isCutout || str_contains($cleanFilter, 'frame') || str_contains($cleanFilter, 'khung') || str_contains($cleanFilter, 'photoboot');
-
+    // Tải khung từ frame_url / overlayImageUrl (bơm từ proxy) hoặc fallback R2, cache nội bộ
+    $passedFrameUrl = '';
+    if (!empty($options['data']) && is_array($options['data'])) {
+        $passedFrameUrl = trim((string) ($options['data']['frame_url'] ?? $options['data']['overlayImageUrl'] ?? $options['data']['overlay_image_url'] ?? ''));
+    }
+    $isFrameLike = $isCutout || str_contains($cleanFilter, 'frame') || str_contains($cleanFilter, 'khung') || str_contains($cleanFilter, 'photoboot') || str_starts_with($lowerFilter, 'pb_');
+    if (empty($overlayPath) && $passedFrameUrl !== '' && preg_match('#^https?://#i', $passedFrameUrl)) {
+        $cacheDirFrame = __DIR__ . '/user_cache';
+        if (!is_dir($cacheDirFrame)) @mkdir($cacheDirFrame, 0777, true);
+        $cachedFrame = $cacheDirFrame . '/frame_' . md5($passedFrameUrl) . '.png';
+        if (file_exists($cachedFrame) && filesize($cachedFrame) > 256) {
+            $overlayPath = $cachedFrame;
+            $isCutout = true;
+        } else {
+            $chPf = curl_init($passedFrameUrl);
+            curl_setopt_array($chPf, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_TIMEOUT => 4,
+                CURLOPT_CONNECTTIMEOUT => 2,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => false,
+            ]);
+            $pfData = curl_exec($chPf);
+            $pfCode = curl_getinfo($chPf, CURLINFO_HTTP_CODE);
+            curl_close($chPf);
+            if ($pfCode === 200 && !empty($pfData)) {
+                @file_put_contents($cachedFrame, $pfData);
+                $overlayPath = $cachedFrame;
+                $isCutout = true;
+            }
+        }
+    }
     if (empty($overlayPath) && $isFrameLike && strlen($cleanFilter) < 50) {
 
         $r2Url = 'https://pub-71453a9ebf474361b929af2c240eec6c.r2.dev/frames/' . $cleanFilter . '.png';
@@ -937,14 +965,13 @@ function locket_composite_filter_execute($userPhotoInput, $filterName = 'photobo
 
                 // Há»— trá»£ Ä‘áº·c biá»‡t cho phong cÃ¡ch Photobooth 4 Ã” (Life4Cuts / Haru Film)
 
-                // CHỈ 3 khung Photobooth thực sự mới chạy luồng 4 ô multi-shot
-                $is4CutPhotobooth = in_array($cleanFilter, [
+                $is4CutPhotobooth = in_array($lowerFilter, [
                     'photobooth_4cut', 'photobooth_cute', 'photoboot',
                     'pb_ripped_paper_4cut', 'pb_denim_ripped_2x2', 'pb_holo_4cut',
                     'pb_scrapbook_ripped_4cut', 'pb_vintage_film_strip'
                 ]) || (
-                    (strpos($cleanFilter, '4cut') !== false || strpos($cleanFilter, '2x2') !== false)
-                    && strpos($cleanFilter, 'single') === false && strpos($cleanFilter, 'khung') === false && strpos($cleanFilter, 'frame_') === false
+                    (str_starts_with($lowerFilter, 'pb_') || strpos($lowerFilter, '4cut') !== false || strpos($lowerFilter, '2x2') !== false)
+                    && strpos($lowerFilter, 'single') === false && strpos($lowerFilter, 'khung1') === false && strpos($lowerFilter, 'khung_') === false && strpos($lowerFilter, 'frame_') === false
                 );
 
 
@@ -984,12 +1011,46 @@ function locket_composite_filter_execute($userPhotoInput, $filterName = 'photobo
         $shots[] = $currentShotFile;
         $shotCount = count($shots);
 
-        if ($shotCount >= 4) {
-            // ĐÃ ĐỦ 4 ẢNH: Xóa phiên để lần chụp tới bắt đầu lại từ Ô 1
-            @unlink($sessionFile);
-            $shots = array_slice($shots, 0, 4);
+        // Xác định tọa độ ô khớp từng loại Photobooth trước khi kiểm tra ngưỡng kết thúc phiên
+        if ($lowerFilter === 'photobooth_cute') {
+            $slots = [
+                [156, 156, 384, 384],
+                [540, 156, 384, 384],
+                [156, 540, 384, 384],
+                [540, 540, 384, 384]
+            ];
+        } elseif ($lowerFilter === 'photobooth_4cut') {
+            $slots = [
+                [122, 199, 394, 317],
+                [564, 199, 394, 317],
+                [122, 564, 394, 317],
+                [564, 564, 394, 317]
+            ];
+        } elseif (str_starts_with($lowerFilter, 'pb_khung2_')) {
+            $slots = [
+                [0, 0, 540, 1080],
+                [540, 0, 540, 1080]
+            ];
+        } elseif (str_starts_with($lowerFilter, 'pb_khung3_')) {
+            $slots = [
+                [0, 0, 540, 540],
+                [540, 0, 540, 540],
+                [0, 540, 1080, 540]
+            ];
         } else {
-            // Lưu lại trạng thái để khách bấm [X] chụp tiếp các ô sau
+            // Khung 2x2 / 4cut tổng quát
+            $slots = [
+                [0, 0, 540, 540],
+                [540, 0, 540, 540],
+                [0, 540, 540, 540],
+                [540, 540, 540, 540]
+            ];
+        }
+        $slotTargetCount = count($slots);
+        if ($shotCount >= $slotTargetCount) {
+            @unlink($sessionFile);
+            $shots = array_slice($shots, 0, $slotTargetCount);
+        } else {
             @file_put_contents($sessionFile, json_encode([
                 'shots'     => $shots,
                 'last_time' => time(),
@@ -1002,32 +1063,18 @@ function locket_composite_filter_execute($userPhotoInput, $filterName = 'photobo
         $whiteBg = imagecolorallocate($quadCanvas, 255, 255, 255);
         imagefilledrectangle($quadCanvas, 0, 0, $canvasDim, $canvasDim, $whiteBg);
 
-        // Xác định tọa độ 4 ô rỗng khớp chính xác theo từng khung photobooth
-        if (strpos($cleanFilter, 'cute') !== false) {
-            $slots = [
-                [156, 156, 384, 384],
-                [540, 156, 384, 384],
-                [156, 540, 384, 384],
-                [540, 540, 384, 384]
-            ];
-        } elseif (strpos($cleanFilter, '4cut') !== false || strpos($cleanFilter, 'haru') !== false) {
-            $slots = [
-                [122, 199, 394, 317],
-                [564, 199, 394, 317],
-                [122, 564, 394, 317],
-                [564, 564, 394, 317]
-            ];
-        } else {
-            // Khung 2x2 cơ bản hoặc photoboot
-            $slots = [
-                [0, 0, 540, 540],
-                [540, 0, 540, 540],
-                [0, 540, 540, 540],
-                [540, 540, 540, 540]
-            ];
+        $fontPath = '';
+        foreach ([
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+            '/usr/share/fonts/ttf-dejavu/DejaVuSans-Bold.ttf',
+            'C:/Windows/Fonts/segoeui.ttf',
+            'C:/Windows/Fonts/arial.ttf',
+        ] as $candFont) {
+            if (file_exists($candFont)) {
+                $fontPath = $candFont;
+                break;
+            }
         }
-
-        $fontPath = file_exists('C:/Windows/Fonts/segoeui.ttf') ? 'C:/Windows/Fonts/segoeui.ttf' : 'C:/Windows/Fonts/arial.ttf';
 
         // Nạp và vẽ từng slot (Chỉ ô đã chụp mới có ảnh, các ô còn lại là placeholder hướng dẫn chụp tiếp)
         foreach ($slots as $idx => $slot) {

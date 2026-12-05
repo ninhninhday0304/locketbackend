@@ -12,26 +12,21 @@ var overlayURLByID map[string]string
 func loadOverlayIndex() {
 	overlayURLOnce.Do(func() {
 		overlayURLByID = map[string]string{}
+		indexFilter := func(id, url string) {
+			key := strings.ToLower(strings.TrimSpace(id))
+			if key == "" || url == "" || overlayURLByID[key] != "" {
+				return
+			}
+			overlayURLByID[key] = url
+		}
 		var d struct {
 			RemoteFilters []map[string]any `json:"remoteFilters"`
 		}
-		if err := json.Unmarshal([]byte(cameraFilterConfigJSON), &d); err != nil {
-			return
-		}
-		for _, arr := range [][]map[string]any{d.RemoteFilters} {
-			for _, f := range arr {
+		if err := json.Unmarshal([]byte(cameraFilterConfigJSON), &d); err == nil {
+			for _, f := range d.RemoteFilters {
 				id, _ := f["id"].(string)
 				if id == "" {
-					if u, ok := f["uid"].(string); ok {
-						id = u
-					}
-				}
-				if id == "" {
-					continue
-				}
-				key := strings.ToLower(id)
-				if overlayURLByID[key] != "" {
-					continue // remoteFilters thắng (ưu tiên đầu tiên)
+					id, _ = f["uid"].(string)
 				}
 				url := ""
 				for _, k := range []string{"overlayImageUrl", "overlayImageURL", "imageUrl", "iconUrl"} {
@@ -49,9 +44,23 @@ func loadOverlayIndex() {
 						}
 					}
 				}
-				if url != "" {
-					overlayURLByID[key] = url
+				indexFilter(id, url)
+			}
+		}
+		if pack, ok := resolveTommmFilterPack(); ok {
+			for _, f := range pack.RemoteFilters {
+				id, _ := f["id"].(string)
+				url, _ := f["overlayImageUrl"].(string)
+				if url == "" {
+					url, _ = f["imageUrl"].(string)
 				}
+				indexFilter(id, url)
+			}
+		}
+		var ptb map[string]ptbRawFrame
+		if err := json.Unmarshal(ptbFramesJSON, &ptb); err == nil {
+			for id, item := range ptb {
+				indexFilter(id, item.URL)
 			}
 		}
 	})

@@ -981,6 +981,16 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 		s.aiko.RecordTraffic(service, ip, r.Method, host, r.URL.Path, status, time.Since(start), bytesIn, cw.bytesOut, action)
 	}()
 
+	// Layer 2: Locket Camera Engine generated outputs (/uploads/...) on cloudfunctions host (before media-stream)
+	if strings.Contains(host, "cloudfunctions") && strings.HasPrefix(r.URL.Path, "/uploads/") && s.cfg.AIFilterURL != "" {
+		if aiTarget, uErr := url.Parse(s.cfg.AIFilterURL); uErr == nil && aiTarget.Host != "" {
+			action = "ai-engine-upload"
+			rp := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: aiTarget.Scheme, Host: aiTarget.Host})
+			rp.ServeHTTP(cw, r)
+			return
+		}
+	}
+
 	// Dedicated zero-copy media upload/download lane (avoids head-of-line queue blocking)
 	if isMediaUploadOrStream(host, r) && !isGenerateFilteredImage(r.URL.Path) {
 		action = "media-stream"
@@ -1101,7 +1111,7 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Layer 2: generateFilteredImage -> 2048x2048 PNG overlay OR AI Filter (Locket_Camera_Engine)
+	// Layer 2: generateFilteredImage -> Multi-shot Photobooth (Locket_Camera_Engine) | 2048px PNG | AI Filter
 	if isGenerateFilteredImage(r.URL.Path) && r.Body != nil {
 		body, err := io.ReadAll(io.LimitReader(r.Body, maxRequestBytes))
 		if err != nil {
@@ -1125,6 +1135,21 @@ func (s *proxyServer) handleMITM(w http.ResponseWriter, r *http.Request) {
 					cw.Header().Set("X-LocketVPS-User-Gate", gate.Mode)
 					cw.WriteHeader(http.StatusOK)
 					_, _ = cw.Write(mock)
+					return
+				}
+			}
+
+			if photoURL != "" && handler.IsMultiShotPhotobooth(filterID) && s.cfg.AIFilterURL != "" {
+				frameURL := handler.ResolveOverlayFrameURL(filterID)
+				pbBody := handler.InjectFrameURLIntoBody(body, frameURL)
+				if pbOut, pbStatus, pbErr := handler.CallAIFilterEngineWithTenant(r.Context(), s.cfg.AIFilterURL, r.Header, pbBody, tenantKey); pbErr == nil && pbStatus == http.StatusOK {
+					pbOut = handler.RewriteEngineOutputURLs(pbOut)
+					action = "photobooth-engine"
+					cw.Header().Set("Content-Type", "application/json; charset=utf-8")
+					cw.Header().Set("Content-Length", strconv.Itoa(len(pbOut)))
+					cw.Header().Set("X-LocketVPS-Frame-Source", "locket-camera-engine-pb")
+					cw.WriteHeader(http.StatusOK)
+					_, _ = cw.Write(pbOut)
 					return
 				}
 			}

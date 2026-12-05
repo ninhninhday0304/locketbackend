@@ -110,6 +110,46 @@ func IsOverlayOrPhotoboothFilter(filterID string) bool {
 	return false
 }
 
+// IsMultiShotPhotobooth reports true for multi-slot Photobooth grids (2x2 / 4-cut / 2-cut / 3-cut)
+// processed sequentially by Locket_Camera_Engine's stateful compositor.
+func IsMultiShotPhotobooth(filterID string) bool {
+	if filterID == "" {
+		return false
+	}
+	lower := strings.ToLower(strings.TrimSpace(filterID))
+	if strings.HasPrefix(lower, "pb_single_") || strings.HasPrefix(lower, "pb_khung1_") ||
+		strings.HasPrefix(lower, "frame_") || strings.HasPrefix(lower, "khung_") ||
+		strings.HasPrefix(lower, "b1s_") || strings.HasPrefix(lower, "cmt_") {
+		return false
+	}
+	return strings.HasPrefix(lower, "photobooth") || strings.HasPrefix(lower, "photoboot") ||
+		strings.HasPrefix(lower, "pb_") || strings.Contains(lower, "4cut") || strings.Contains(lower, "2x2")
+}
+
+// InjectFrameURLIntoBody injects frame_url / overlayImageUrl into a generateFilteredImage payload.
+func InjectFrameURLIntoBody(body []byte, frameURL string) []byte {
+	frameURL = strings.TrimSpace(frameURL)
+	if frameURL == "" || len(body) == 0 {
+		return body
+	}
+	var root map[string]any
+	if err := json.Unmarshal(body, &root); err != nil || root == nil {
+		return body
+	}
+	if data, ok := root["data"].(map[string]any); ok && data != nil {
+		data["frame_url"] = frameURL
+		data["overlayImageUrl"] = frameURL
+	} else {
+		root["frame_url"] = frameURL
+		root["overlayImageUrl"] = frameURL
+	}
+	out, err := json.Marshal(root)
+	if err != nil {
+		return body
+	}
+	return out
+}
+
 // BuildMockFilterResponse tạo response 200 giả với URL ảnh gốc.
 //
 // App Locket sẽ tự vẽ khung overlay lên ảnh gốc nên không cần server render.
