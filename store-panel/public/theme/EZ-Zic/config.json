@@ -37,7 +37,7 @@
         "ru-RU": "Исследуйте безграничные возможности глобальной сети",
         "fa-IR": "امکانات نامحدود شبکه جهانی را کاوش کنید"
       },
-      "customLandingPage": ""
+      "customLandingPage": "/landing-view"
     },
     "DEFAULT_CONFIG": {
       "defaultLanguage": "vi-VN",

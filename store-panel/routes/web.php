@@ -14,7 +14,9 @@ use Illuminate\Http\Request;
 |
 */
 
-Route::get('/', function () { return view('zaka_home'); });
+Route::get('/', function () { return redirect('/panel#/landing'); });
+
+Route::get('/landing-view', function () { return view('zaka_home'); });
 
 Route::get('/panel', function (Request $request) {
     $host = $request->getHost();
@@ -41,6 +43,9 @@ Route::get('/panel', function (Request $request) {
     }
 
     $themeConfig = $themeService->savedConfig();
+    $themeConfig['SITE_CONFIG.customLandingPage'] = '/landing-view';
+    $themeConfig['DEFAULT_CONFIG.enableLandingPage'] = true;
+    $themeConfig['DEFAULT_CONFIG.primaryColor'] = '#00947c';
     if ($staff) {
         $siteName = Helper::webconSiteName($staff);
         $renderParams['title'] = $siteName;
