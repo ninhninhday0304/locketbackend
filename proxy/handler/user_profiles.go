@@ -1008,19 +1008,21 @@ func (p *UserCustomProfile) MergeOverlaySections(rawJSON string) string {
 			if runes := []rune(txt); len(runes) > 120 {
 				txt = string(runes[:120])
 			}
+			bgURL := ""
+			if anim := strings.TrimSpace(item.AnimURL); anim != "" && !p.HasDisabledFeature("caption_gif") {
+				bgURL = anim
+			}
 			capObj := map[string]any{
 				"type":       "static_content",
 				"text":       txt,
 				"text_color": tc,
 				"max_lines":  2,
-				"background": map[string]any{"colors": bg},
+				"background": captionBackground(bg, bgURL),
 			}
 			if txt != "" {
 				capObj["localized_text"] = map[string]string{"en": txt, "vi": txt}
 			}
-			if strings.TrimSpace(item.AnimURL) != "" && !p.HasDisabledFeature("caption_gif") {
-				capObj["icon"] = map[string]any{"type": "image", "data": strings.TrimSpace(item.AnimURL), "source": "url"}
-			} else if strings.TrimSpace(item.Icon) != "" {
+			if strings.TrimSpace(item.Icon) != "" {
 				iType := item.IconType
 				if iType == "" {
 					iType = "emoji"

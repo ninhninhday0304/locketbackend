@@ -434,17 +434,27 @@ func RewriteMomentOverlayResponse(body []byte, settings *GlobalLocketSettings, g
 	return out
 }
 
+func isGIFImageRef(ref any) bool {
+	m, ok := ref.(map[string]any)
+	if !ok || m == nil {
+		return false
+	}
+	u := strings.ToLower(strings.TrimSpace(strVal(m["data"])))
+	if u == "" {
+		return false
+	}
+	cleanURL := strings.SplitN(u, "?", 2)[0]
+	return strings.HasSuffix(cleanURL, ".gif") || strings.Contains(u, "/captions_anim/")
+}
+
 func isGIFCaptionObject(capMap map[string]any) bool {
 	if capMap == nil {
 		return false
 	}
-	if icon, ok := capMap["icon"].(map[string]any); ok {
-		u := strings.ToLower(strVal(icon["data"]))
-		if strings.HasSuffix(u, ".gif") || strings.Contains(u, "/captions_anim/") {
-			return true
-		}
+	if bg, ok := capMap["background"].(map[string]any); ok && isGIFImageRef(bg["image"]) {
+		return true
 	}
-	return false
+	return isGIFImageRef(capMap["icon"])
 }
 
 func stripGIFOverlaysFromSections(sections []map[string]any) []map[string]any {

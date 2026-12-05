@@ -293,13 +293,20 @@ func TestLogoThemeRCAndEmptyTextGifOverlay(t *testing.T) {
 	if _, hasLoc := capObj["localized_text"]; hasLoc {
 		t.Fatalf("expected localized_text omitted when text is empty")
 	}
-	bgColors := capObj["background"].(map[string]any)["colors"].([]any)
+	bgMap := capObj["background"].(map[string]any)
+	bgColors := bgMap["colors"].([]any)
 	if len(bgColors) != 4 {
 		t.Fatalf("expected BgColors clamped to 4, got %d", len(bgColors))
 	}
-	iconObj := capObj["icon"].(map[string]any)
-	if iconObj["type"] != "image" || iconObj["source"] != "url" || !strings.Contains(iconObj["data"].(string), "snow_blue.gif") {
-		t.Fatalf("unexpected icon object: %+v", iconObj)
+	bgImg, _ := bgMap["image"].(map[string]any)
+	if bgImg == nil || bgImg["type"] != "image" || bgImg["source"] != "url" || !strings.Contains(bgImg["data"].(string), "snow_blue.gif") {
+		t.Fatalf("unexpected background.image object: %+v", bgImg)
+	}
+	if _, hasIcon := capObj["icon"]; hasIcon {
+		t.Fatalf("expected animated GIF caption without separate icon to omit capObj.icon, got %+v", capObj["icon"])
+	}
+	if needsPillAspectCrop(1, 1) || needsPillAspectCrop(360, 80) || !needsPillAspectCrop(300, 300) || !needsPillAspectCrop(270, 480) {
+		t.Fatalf("unexpected needsPillAspectCrop result")
 	}
 
 	baseEntriesBytes, err := os.ReadFile(filepath.Join("handler", "firebase_entries.json"))

@@ -134,9 +134,10 @@
     </div>
   </div>
   <div class="nav-group">VẬN HÀNH</div>
-  <button class="nav-btn active" onclick="switchTab('quick', this)">⚡ Kích Hoạt Nhanh &amp; C-Key</button>
-  <button class="nav-btn" onclick="switchTab('customers', this)">👥 Khách Hàng DNS (Đa Tác)</button>
-  <button class="nav-btn" onclick="switchTab('usergates', this)">🚦 Kiểm Soát User (SetGate)</button>
+  <button class="nav-btn active" data-tab="quick" onclick="switchTab('quick', this)">⚡ Kích Hoạt Nhanh &amp; C-Key</button>
+  <button class="nav-btn" data-tab="customers" onclick="switchTab('customers', this)">👥 Khách Hàng DNS (Đa Tác)</button>
+  <button class="nav-btn" data-tab="btcontrol" onclick="switchTab('btcontrol', this)">🎛️ BT CONTROL</button>
+  <button class="nav-btn" data-tab="usergates" onclick="switchTab('usergates', this)">🚦 Kiểm Soát User (BT SetGate)</button>
   <div class="nav-group">QUẢN LÝ ĐẠI LÝ</div>
   <button class="nav-btn" onclick="switchTab('ctv2orders', this)">🧾 Duyệt Đơn CTV2</button>
   <button class="nav-btn" onclick="switchTab('tenants', this)">🤝 Quản Trị CTV Cấp 2</button>
@@ -503,7 +504,7 @@
     <section id="tab-locket" class="tab">
       <div class="grid-2">
         <div class="card">
-          <h3>⚙️ JayTeam Options · Web Mẹ Flags</h3>
+          <h3>⚙️ BT CONTROL Options · Web Mẹ Flags</h3>
           <div class="toggle-row"><span>Huy hiệu Locket Gold</span><input type="checkbox" id="s_gold_badge_enabled" /></div>
           <div class="toggle-row"><span>Camera AI Filter (Nano-Banana-2 / 42 Prompts)</span><input type="checkbox" id="s_ai_camera_enabled" /></div>
           <div class="toggle-row"><span>Photobooth 4-Cut (Haru)</span><input type="checkbox" id="s_photobooth_enabled" /></div>
@@ -583,11 +584,11 @@
       </div>
     </section>
 
-    <!-- TAB 12: KIEM SOAT USER · JAYTEAM SETGATE & WELCOME -->
+    <!-- TAB 12: KIEM SOAT USER · BT SETGATE & WELCOME -->
     <section id="tab-usergates" class="tab">
       <div class="card">
         <h3>
-          <span>🚦 Chế Độ Gate Hệ Thống (JayTeam SetGate)</span>
+          <span>🚦 Chế Độ Gate Hệ Thống (BT SetGate)</span>
           <span class="pill blue" id="ug_globalPill">open</span>
         </h3>
         <div class="form-grid" style="align-items:end">
@@ -652,6 +653,74 @@
             <thead><tr><th><input type="checkbox" onchange="toggleUGChecks(this.checked)" style="width:16px" /></th><th>User Key</th><th>Web</th><th>Mode</th><th>Badge / Welcome</th><th>Thao tác</th></tr></thead>
             <tbody id="ugTable"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+    <!-- TAB 13: BT CONTROL (ADMIN MASTER & WEBCON) -->
+    <section id="tab-btcontrol" class="tab">
+      <div class="card">
+        <h3>
+          <span>🎛️ BT CONTROL · Kiểm Soát Độc Lập Từng User</span>
+          <div class="btn-row">
+            <span class="pill blue" id="bt_statusPill">Chọn khách hàng DNS</span>
+            <button class="secondary" onclick="loadBTControlCustomers()">Làm mới danh sách</button>
+          </div>
+        </h3>
+        <div class="form-grid" style="align-items:end">
+          <label class="field">Chọn Khách Hàng DNS
+            <select id="bt_custSelect" onchange="onSelectBTCustomer(this.value)">
+              <option value="">-- Chọn user từ danh sách --</option>
+            </select>
+          </label>
+          <label class="field">Hoặc nhập @username Locket
+            <input id="bt_username" placeholder="vd: minh_gold" />
+          </label>
+          <label class="field">Owner ID (Customer / ZicBoard ID)
+            <input id="bt_ownerId" placeholder="vd: zb_12" />
+          </label>
+          <div class="btn-row">
+            <button onclick="loadBTUserState()">🔍 Tải Cấu Hình</button>
+            <button class="gold" onclick="saveBTControl()">💾 Lưu BT CONTROL</button>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="secondary" id="bt_btnPause" onclick="btUserAction('pause')">⏸️ Tạm Ngưng (Pause)</button>
+          <button class="green" id="bt_btnResume" onclick="btUserAction('resume')">▶️ Mở Lại (Resume)</button>
+          <button class="danger" onclick="btUserAction('disconnect_all')">🔌 Ngắt Toàn Bộ IP</button>
+          <span style="font-size:12px;color:var(--muted)" id="bt_sessInfo">Phiên online: -</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span>✨ Custom Gold Badge &amp; Popup Welcome (BT CONTROL)</span></h3>
+        <div class="form-grid">
+          <label class="field">Custom Gold Badge Label
+            <input id="bt_badge" placeholder="Mặc định: Locket Gold" />
+          </label>
+          <label class="field">Tag Pill Welcome
+            <input id="bt_welTag" placeholder="LOCKET GOLD" />
+          </label>
+          <label class="field">Tiêu đề Popup
+            <input id="bt_welTitle" placeholder="Chào VIP!" />
+          </label>
+          <label class="field">Nội dung Popup
+            <input id="bt_welMsg" placeholder="Cấu hình riêng từ BT CONTROL" />
+          </label>
+        </div>
+        <div class="switch-row" style="margin-top:12px">
+          <span>Hiển thị Popup chào mừng riêng cho User này</span>
+          <input type="checkbox" id="bt_welOn" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>⚡ Bật / Tắt Tính Năng Locket Gold</h3>
+          <div id="btFeatsGrid"></div>
+        </div>
+        <div class="card">
+          <h3>📱 Bật / Tắt 16 App MITM VIP</h3>
+          <div id="btAppsGrid"></div>
         </div>
       </div>
     </section>

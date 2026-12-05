@@ -137,4 +137,87 @@ class LocketCtvController extends Controller
             'orders'    => $orders,
         ]);
     }
+
+    private function ownsLocketUsername($staff, string $username): bool
+    {
+        $uname = ltrim(strtolower(trim($username)), '@');
+        if ($uname === '') {
+            return false;
+        }
+        $staffId = (int)($staff->id ?? 0);
+        if (User::where('invite_user_id', $staffId)->whereRaw('LOWER(locket_username) = ?', [$uname])->exists()) {
+            return true;
+        }
+        $tenantId = 'staff_' . $staffId;
+        $res = $this->proxyClient()->get('/admin/api/customers', ['headers' => $this->proxyHeaders()]);
+        $data = json_decode((string)$res->getBody(), true) ?: [];
+        foreach (($data['customers'] ?? []) as $c) {
+            if (($c['tenant_id'] ?? '') === $tenantId && strtolower(ltrim((string)($c['username'] ?? ''), '@')) === $uname) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function forwardProxy(Request $request, string $subpath)
+    {
+        $staff = $request->user;
+        $staffId = (int)($staff->id ?? 0);
+        $tenantId = 'staff_' . $staffId;
+        $clean = ltrim($subpath, '/');
+
+        if ($clean === 'user-gates') {
+            $query = $request->query();
+            $query['tenant_id'] = $tenantId;
+            $opts = [
+                'headers' => array_merge($this->proxyHeaders(), ['Content-Type' => 'application/json']),
+                'query'   => $query,
+            ];
+            if (!in_array(strtoupper($request->method()), ['GET', 'HEAD'], true)) {
+                $bodyArr = json_decode($request->getContent(), true) ?: [];
+                $bodyArr['tenant_id'] = $tenantId;
+                $opts['body'] = json_encode($bodyArr);
+            }
+            $res = $this->proxyClient()->request($request->method(), '/admin/api/user-gates', $opts);
+            return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
+        }
+
+        if ($clean === 'customers') {
+            $res = $this->proxyClient()->get('/admin/api/customers', ['headers' => $this->proxyHeaders()]);
+            $data = json_decode((string)$res->getBody(), true) ?: [];
+            $dbHandles = User::where('invite_user_id', $staffId)
+                ->whereNotNull('locket_username')
+                ->where('locket_username', '<>', '')
+                ->pluck('locket_username')
+                ->map(fn($x) => strtolower(ltrim((string)$x, '@')))
+                ->all();
+            $dbSet = array_flip($dbHandles);
+            $filtered = array_values(array_filter($data['customers'] ?? [], function ($c) use ($tenantId, $dbSet) {
+                $uname = strtolower(ltrim((string)($c['username'] ?? ''), '@'));
+                return (($c['tenant_id'] ?? '') === $tenantId) || ($uname !== '' && isset($dbSet[$uname]));
+            }));
+            $data['customers'] = $filtered;
+            return response($data, $res->getStatusCode());
+        }
+
+        if ($clean === 'zic-user/state' || $clean === 'zic-user/control') {
+            $method = strtoupper($request->method());
+            $bodyArr = $method === 'GET' ? [] : (json_decode($request->getContent(), true) ?: []);
+            $uname = (string)($method === 'GET' ? ($request->query('username') ?? $request->query('u') ?? '') : ($bodyArr['username'] ?? ''));
+            if (!$this->ownsLocketUsername($staff, $uname)) {
+                return response(['ok' => false, 'error' => 'Tài khoản này không thuộc WebCon của bạn'], 403);
+            }
+            $opts = [
+                'headers' => array_merge($this->proxyHeaders(), ['Content-Type' => 'application/json']),
+                'query'   => $request->query(),
+            ];
+            if ($method !== 'GET') {
+                $opts['body'] = json_encode($bodyArr);
+            }
+            $res = $this->proxyClient()->request($method, '/admin/api/' . $clean, $opts);
+            return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
+        }
+
+        return response(['ok' => false, 'error' => 'Not found'], 404);
+    }
 }

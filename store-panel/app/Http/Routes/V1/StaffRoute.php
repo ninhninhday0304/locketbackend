@@ -45,8 +45,10 @@ class StaffRoute
             // LocketVPS Web Con (CTV) Locket Settings, C-Key, User Gate & Customers
             $router->match(['get', 'post', 'put'], '/locket/settings', 'V1\\Staff\\LocketCtvController@settings');
             $router->match(['get', 'post'], '/locket/ckey', 'V1\\Staff\\LocketCtvController@ckey');
-            $router->match(['get', 'post'], '/locket/user-gates', 'V1\\Staff\\LocketCtvController@userGates');
+            $router->match(['get', 'post', 'put', 'delete'], '/locket/user-gates', 'V1\\Staff\\LocketCtvController@userGates');
             $router->get ('/locket/customers', 'V1\\Staff\\LocketCtvController@customers');
+            $router->match(['get', 'post', 'put', 'delete'], '/locket/proxy/{subpath}', 'V1\\Staff\\LocketCtvController@forwardProxy')
+                ->where('subpath', '(customers|user-gates|zic-user/state|zic-user/control)');
         });
     }
 }

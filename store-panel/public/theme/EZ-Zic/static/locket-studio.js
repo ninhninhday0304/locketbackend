@@ -44,62 +44,55 @@
     return { path: path || '/', qp: qp };
   }
 
-  var UI_ITEMS = [
-    ['cam_v2', 'Giao diện Camera V2 & Dazz Cam', 'Viewfinder Controls, Camera Styles & lịch sử mới'],
-    ['tab_bar', 'Bottom Tab Bar', 'Thanh điều hướng dưới đáy màn hình'],
-    ['nav_header', 'New Nav Header', 'Thanh tiêu đề điều hướng V2'],
-    ['v2_refresh', 'V2 Refresh', 'Tối ưu làm mới Feed & Firestore'],
-    ['profile_v2', 'Profile Menu V2 & QR', 'Nút Bạn bè & quét mã QR kết bạn'],
-    ['send_to_self', 'Gửi ảnh cá nhân (Chỉ mình tôi)', 'Mở khóa gửi moment riêng cho bản thân'],
-    ['private_groups', 'Riêng tư, Bạn thân & Nhóm', 'Private Mode, Close Friends & Nhóm chat'],
-    ['activity_views', 'Activity Bar & Lượt xem V2', 'Người đã xem moment & reaction V2'],
-    ['journal_cal', 'Journal & Lịch cá nhân', 'Nhật ký Lịch tháng'],
-    ['live_photos', 'Live Photos & Ảnh của bạn', 'Chụp/xem ảnh động Live Photos'],
-    ['chat_photo_reply', 'Rep ảnh & Chat V2', 'Trả lời moment bằng ảnh & Chat V2'],
-    ['overlays_rv_tag', 'Review 5 sao, Vị trí & @mention', 'Location Map, Overlay V2 & Tag @bạn bè'],
-    ['rewind_v2', 'Time Travel Rewind V2', 'Nhìn lại kỷ niệm hàng tháng'],
-    ['rollcall_profile', 'Rollcall Profile', 'Rollcall, bình luận & streak'],
-    ['beta_features', 'Beta Features', 'Mở khóa cờ tính năng giao diện Beta']
-  ];
-
-  var JT_FEATS = [
-    ['gold_badge', 'Huy hiệu Gold'],
-    ['ai_camera', 'AI Camera (42 Prompts)'],
-    ['dazz_cam', 'Dazz Cam (12 Preset)'],
-    ['rv_map', 'RV Map & Vị trí'],
-    ['tag_mention', 'Tag Mention (@bạn bè)'],
-    ['photobooth', 'Photobooth 4-Cut'],
-    ['widget_frame', 'Khung Widget 2048px'],
-    ['video_60s', 'Quay Video 60s']
-  ];
-
-  var JT_APPS = [
-    ['youtube', 'YouTube Không Quảng Cáo', 'video'],
-    ['spotify', 'Spotify Premium', 'music'],
-    ['duolingo', 'Duolingo Max (AI/Gold)', 'graduation-cap'],
-    ['meitu', 'Meitu SVIP & Chặn Ads', 'wand-2'],
-    ['wink', 'Wink VIP', 'film'],
-    ['soundcloud', 'SoundCloud Go+', 'radio'],
-    ['picsart', 'PicsArt Gold', 'image'],
-    ['lightroom', 'Adobe Lightroom Premium', 'sliders-horizontal'],
-    ['b612', 'B612 VIP', 'camera'],
-    ['snow', 'SNOW VIP', 'sparkles'],
-    ['beautyplus', 'BeautyPlus VIP', 'wand-2'],
-    ['camscanner', 'CamScanner Pro', 'file-text'],
-    ['truecaller', 'Truecaller Gold', 'shield-check'],
-    ['alightmotion', 'Alight Motion Pro', 'film'],
-    ['kinemaster', 'KineMaster Premium', 'video'],
-    ['nnat', '40+ App Quốc Tế Khác', 'layers']
-  ];
-
   var STUDIO_TABS = [
     ['frames', 'Khung Widget', 'frame'],
     ['captions', 'Caption & GIF/MP4', 'message-square'],
-    ['photobooth', 'Photobooth 4-Cut', 'film'],
-    ['ui15', '15 Giao Diện UI', 'layout-grid'],
-    ['logos_themes', '35 Logo & 14 Theme', 'palette'],
-    ['jayteam', 'JayTeam Control', 'shield-check']
+    ['photobooth', 'Photobooth 4-Cut', 'film']
   ];
+
+  var CATALOG_CACHE_KEY = 'lk_studio_catalog_v3';
+  var CATALOG_TTL_MS = 1800 * 1000;
+  var PORTAL_TTL_MS = 180 * 1000;
+
+  function tokHash(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return h.toString(36);
+  }
+  function portalCacheKey(auth) {
+    return 'lk_portal_cache_v3_' + tokHash(String(auth || ''));
+  }
+  function readCache(key, ttlMs) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.data || (ttlMs && (Date.now() - Number(parsed.ts || 0)) > ttlMs)) return null;
+      return parsed.data;
+    } catch (e) { return null; }
+  }
+  function writeCache(key, data) {
+    try {
+      localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data: data }));
+    } catch (e) {}
+  }
+  function clearPortalCaches() {
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf('lk_portal_cache_') === 0 || k === CATALOG_CACHE_KEY) localStorage.removeItem(k);
+      });
+    } catch (e) {}
+  }
+  function thumbSrc(u) {
+    if (!u) return '';
+    if (u.indexOf('/f/') === 0 || u.indexOf('/f/') > 0) {
+      return u + (u.indexOf('?') >= 0 ? '&thumb=1' : '?thumb=1');
+    }
+    return u;
+  }
 
   var portalLoadedForToken = '';
   var portalData = null;
@@ -147,6 +140,7 @@
         localStorage.removeItem(k);
         sessionStorage.removeItem(k);
       });
+      clearPortalCaches();
       ['auth_data', 'token', 'XSRF-TOKEN', 'laravel_session'].forEach(function (c) {
         ['/', '/panel', '/dashboard', '/user'].forEach(function (p) {
           document.cookie = c + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=' + p + ';';
@@ -262,6 +256,23 @@
     return d;
   }
 
+  function applyPortalData(auth, d) {
+    if (!d) return;
+    portalLoadedForToken = auth;
+    portalData = d;
+    STUDIO = Object.assign({
+      ui_flags: {}, caption_folders: [], custom_filters: [], photobooth_folders: [],
+      disabled_features: [], disabled_apps: [], custom_badge_label: '', welcome: null
+    }, d.studio || {});
+    if (!STUDIO.caption_folders.length) {
+      STUDIO.caption_folders = [
+        { id: 'mood', name: 'Tâm trạng', items: [] },
+        { id: 'crush', name: 'Crush', items: [] },
+        { id: 'vip', name: 'VIP', items: [] }
+      ];
+    }
+  }
+
   async function fetchPortal(force) {
     var auth = getAuthToken();
     if (!auth) { lastPortalErr = 'Chưa đăng nhập'; return null; }
@@ -269,19 +280,8 @@
     try {
       lastPortalErr = '';
       var d = await apiReq('/api/v3/user/locket/portal');
-      portalLoadedForToken = auth;
-      portalData = d;
-      STUDIO = Object.assign({
-        ui_flags: {}, caption_folders: [], custom_filters: [], photobooth_folders: [],
-        disabled_features: [], disabled_apps: [], custom_badge_label: '', welcome: null
-      }, d.studio || {});
-      if (!STUDIO.caption_folders.length) {
-        STUDIO.caption_folders = [
-          { id: 'mood', name: 'Tâm trạng', items: [] },
-          { id: 'crush', name: 'Crush', items: [] },
-          { id: 'vip', name: 'VIP', items: [] }
-        ];
-      }
+      applyPortalData(auth, d);
+      writeCache(portalCacheKey(auth), d);
       return d;
     } catch (e) {
       lastPortalErr = (e && e.message) || 'Không thể tải dữ liệu từ máy chủ';
@@ -307,9 +307,16 @@
 
   async function ensureCatalog(host) {
     if (CATALOG) return CATALOG;
+    var cached = readCache(CATALOG_CACHE_KEY, CATALOG_TTL_MS);
+    if (cached) {
+      CATALOG = cached;
+      if (host && document.getElementById('lkStudioBody')) renderStudioBody(host);
+      return CATALOG;
+    }
     try {
-      var d = await apiReq('/api/v3/user/locket/studio/catalog');
+      var d = await apiReq('/api/v3/user/locket/studio/catalog?slim=1');
       CATALOG = d || {};
+      writeCache(CATALOG_CACHE_KEY, CATALOG);
       if (host && document.getElementById('lkStudioBody')) renderStudioBody(host);
     } catch (e) {}
     return CATALOG;
@@ -331,26 +338,19 @@
       lkToast('Hãy gắn & khóa username Locket trước khi lưu!');
       return;
     }
-    var welEl = document.getElementById('lkJtWelOn');
-    var welOn = welEl ? welEl.checked : Boolean(STUDIO.welcome && STUDIO.welcome.enabled);
-    var payload = Object.assign({}, STUDIO, {
-      custom_badge_label: document.getElementById('lkJtBadge') ? document.getElementById('lkJtBadge').value.trim() : (STUDIO.custom_badge_label || ''),
-      welcome: welOn ? {
-        enabled: true,
-        tag_pill: (document.getElementById('lkJtWelTag') && document.getElementById('lkJtWelTag').value.trim()) || 'LOCKET GOLD',
-        title: (document.getElementById('lkJtWelTitle') && document.getElementById('lkJtWelTitle').value.trim()) || ('Chào @' + portalData.user.locket_username),
-        message: (document.getElementById('lkJtWelMsg') && document.getElementById('lkJtWelMsg').value.trim()) || 'Đã kích hoạt cấu hình cá nhân từ ZicBoard Studio!',
-        button_text: 'Tuyệt vời'
-      } : null,
-      clear_welcome: !welOn
-    });
+    var payload = Object.assign({}, STUDIO);
     try {
       var d = await apiReq('/api/v3/user/locket/studio/save', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       if (d.profile) STUDIO = Object.assign(STUDIO, d.profile);
+      if (portalData) {
+        portalData.studio = Object.assign({}, STUDIO);
+        var auth = getAuthToken();
+        if (auth) writeCache(portalCacheKey(auth), portalData);
+      }
       markStudioDirty(false);
-      lkToast('Đã đồng bộ Studio & JayTeam Control cho @' + portalData.user.locket_username);
+      lkToast('Đã đồng bộ Studio cho @' + portalData.user.locket_username);
       if (studioHost) renderStudioPage(studioHost, portalData);
     } catch (e) { lkToast('Lỗi lưu Studio: ' + e.message); }
   }
@@ -432,34 +432,15 @@
     var statusCls = u.paused ? 'warn' : (u.active ? '' : 'off');
     var statusLbl = u.paused ? 'Đang tạm ngưng' : (u.active ? 'Đang hoạt động' : 'Chưa kích hoạt');
 
-    var feats = [
-      ['gold_badge', 'Locket Gold', 'crown'],
-      ['ai_camera', '42 AI Prompts', 'sparkles'],
-      ['photobooth', 'Photobooth 4-Cut', 'film'],
-      ['video_60s', 'Quay Video 60s', 'video'],
-      ['dazz_cam', 'Dazz Cam', 'camera'],
-      ['rv_map', 'RV Map & Vị trí', 'globe'],
-      ['tag_mention', 'Tag Mention', 'user'],
-      ['widget_frame', 'Widget Frame 2048px', 'frame']
-    ].filter(function (x) { return f[x[0]] !== false; })
-      .map(function (x) {
-        return '<div class="lk-feat-chip">' + ico('check-circle-2', 15) + '<span>' + esc(x[1]) + '</span></div>';
-      }).join('');
-
     var setupCardHtml = '<div class="lk-box lk-box-flat">' +
       '<div class="lk-card-head">' +
         '<div class="lk-card-head-l">' + icoBadge('download', 'info') + '<div><h3>Cài đặt Hồ sơ DNS &amp; iPhone</h3><div class="lk-mut">Cài cấu hình một chạm qua Safari hoặc quét QR từ máy khác</div></div></div>' +
       '</div>' +
       '<div class="lk-row" style="margin-top:0">' +
         ((u.active && !u.paused)
-          ? '<a class="lk-btn" href="' + esc(l.mobileconfig_url || '#') + '" target="_blank">' + ico('download', 15) + '<span>Tải Hồ Sơ iPhone (Full)</span></a>' +
-            '<a class="lk-btn sec" href="' + esc(l.clean_mobileconfig_url || '#') + '" target="_blank">' + ico('sparkles', 15) + '<span>Bản Clean</span></a>' +
+          ? '<a class="lk-btn" href="' + esc(l.mobileconfig_url || '#') + '" target="_blank">' + ico('download', 15) + '<span>Tải Hồ Sơ iPhone</span></a>' +
             '<button type="button" class="lk-btn sec" id="lkDashQrBtn">' + ico('qr-code', 15) + '<span>Mã QR</span></button>'
           : '<a class="lk-btn" href="#/shop">' + ico('zap', 15) + '<span>Mua Gói Để Mở Link DNS</span></a>') +
-      '</div>' +
-      '<div class="lk-row">' +
-        ((u.active && !u.paused) ? '<button type="button" class="lk-btn sec sm" id="lkDashCopyMc">' + ico('copy', 14) + '<span>Copy Link .mobileconfig</span></button>' : '') +
-        '<button type="button" class="lk-btn sec sm" id="lkDashCopyDoh">' + ico('link', 14) + '<span>Copy DoH URL</span></button>' +
       '</div>' +
     '</div>';
 
@@ -548,12 +529,7 @@
       '<div class="lk-sec-title"><span class="lk-sec-title-l">' + ico('smartphone', 16) + '<span>Danh sách gói &amp; Thiết bị liên kết (' + pkgs.length + ')</span></span></div>' +
       packagesHtml +
       '<div class="lk-sec-title"><span class="lk-sec-title-l">' + ico('wifi', 16) + '<span>Phiên IP Đang Kết Nối (' + sess.length + ')</span></span></div>' +
-      '<div class="lk-box lk-box-flat">' + sessHtml + '</div>' +
-      '<div class="lk-sec-title">' +
-        '<span class="lk-sec-title-l">' + ico('unlock', 16) + '<span>Tính năng &amp; App VIP đang bật</span></span>' +
-        '<a class="lk-btn sec sm" href="#/studio?sub=jayteam">' + ico('sliders-horizontal', 13) + '<span>Cấu hình từng App trong Studio</span></a>' +
-      '</div>' +
-      '<div class="lk-feat-grid">' + feats + '</div>';
+      '<div class="lk-box lk-box-flat">' + sessHtml + '</div>';
 
     bindIdentityLock(card, false);
     card.querySelectorAll('a[href="#/shop"],a[href="#/tickets"],a[href^="#/studio"]').forEach(function (a) {
@@ -579,10 +555,6 @@
     if (pAll) pAll.onclick = function () { zicControlAction({ action: 'toggle_pause', paused: !u.paused }, card); };
     var dAll = document.getElementById('lkDashDiscBtn');
     if (dAll) dAll.onclick = function () { if (confirm('Ngắt toàn bộ IP & thiết bị đang kết nối?')) zicControlAction({ action: 'disconnect_all' }, card); };
-    var cpMc = document.getElementById('lkDashCopyMc');
-    if (cpMc) cpMc.onclick = function () { navigator.clipboard && navigator.clipboard.writeText(l.mobileconfig_url || ''); lkToast('Đã copy link .mobileconfig!'); };
-    var cpDoh = document.getElementById('lkDashCopyDoh');
-    if (cpDoh) cpDoh.onclick = function () { navigator.clipboard && navigator.clipboard.writeText(l.doh_url || ''); lkToast('Đã copy DoH URL!'); };
     var qrBtn = document.getElementById('lkDashQrBtn');
     if (qrBtn) qrBtn.onclick = function () {
       var url = l.mobileconfig_url || '';
@@ -595,6 +567,9 @@
 
   // ===================== DEDICATED STUDIO PAGE (#/studio) =====================
   function renderStudioPage(host, d) {
+    if (!STUDIO_TABS.some(function (t) { return t[0] === ACTIVE_STUDIO_SUB; })) {
+      ACTIVE_STUDIO_SUB = 'frames';
+    }
     if (host) host.dataset.renderedSub = ACTIVE_STUDIO_SUB;
     var u = (d && d.user) || {};
     var tabsHtml = STUDIO_TABS.map(function (t) {
@@ -606,7 +581,7 @@
       '<div class="lk-hdr">' +
         '<div class="lk-hdr-title">' +
           icoBadge('sparkles', 'purple') +
-          '<div><h2>Locket Personal Studio</h2><div class="lk-hdr-sub">Tùy chỉnh Khung Widget, Caption động GIF/MP4, Photobooth, UI V2 &amp; Kiểm soát App VIP</div></div>' +
+          '<div><h2>Locket Personal Studio</h2><div class="lk-hdr-sub">Tùy chỉnh Khung Widget, Caption động GIF/MP4 &amp; Photobooth 4-Cut</div></div>' +
         '</div>' +
         '<div class="lk-hdr-actions">' +
           '<a class="lk-btn sec sm" href="#/dashboard" id="lkBtnBackDash">' + ico('layout-dashboard', 14) + '<span>Về Dashboard</span></a>' +
@@ -653,7 +628,7 @@
     var body = document.getElementById('lkStudioBody');
     if (!body || !STUDIO) return;
     if (!CATALOG) {
-      body.innerHTML = '<div class="lk-box"><div class="lk-mut">Đang tải thư viện Khung Widget, Filter &amp; Logo từ Studio...</div></div>';
+      body.innerHTML = '<div class="lk-box"><div class="lk-mut">Đang tải thư viện Khung Widget &amp; Filter từ Studio...</div></div>';
       ensureCatalog(studioHost);
       return;
     }
@@ -679,7 +654,7 @@
         '</div>' +
         filtered.slice(0, 150).map(function (x) {
           return '<div class="lk-fcard ' + (activeID === x.id ? 'active' : '') + '" data-pick-frame="' + esc(x.id) + '" title="' + esc(x.name || x.id) + '">' +
-            '<img class="lk-fthumb" loading="lazy" src="/f/' + esc(x.id) + '" alt="" />' +
+            '<img class="lk-fthumb" loading="lazy" decoding="async" src="/f/' + esc(x.id) + '?thumb=1" alt="" />' +
             '<div class="lk-fname">' + esc(x.name || x.id) + '</div>' +
           '</div>';
         }).join('');
@@ -769,10 +744,14 @@
       if (ACTIVE_CAP_FOLDER >= folders.length) ACTIVE_CAP_FOLDER = 0;
       var curF = folders[ACTIVE_CAP_FOLDER] || { items: [] };
       var items = curF.items || [];
+      function capBgStyle(it) {
+        var c0 = esc((it.bg_colors && it.bg_colors[0]) || '#00947c');
+        var c1 = esc((it.bg_colors && it.bg_colors[1]) || '#005e4f');
+        var grad = 'linear-gradient(135deg,' + c0 + ',' + c1 + ')';
+        return it.anim_url ? ("url('" + esc(it.anim_url) + "') center/cover no-repeat, " + grad) : grad;
+      }
       var firstIt = items[window.__lkPrevCapIdx || 0] || items[0] || { text: 'Locket Gold VIP', bg_colors: ['#00947c', '#005e4f'], text_color: '#FFFFFF', icon: '' };
-      var prevBg = firstIt.anim_url
-        ? ("url('" + esc(firstIt.anim_url) + "') center/cover")
-        : ('linear-gradient(135deg,' + esc((firstIt.bg_colors && firstIt.bg_colors[0]) || '#00947c') + ',' + esc((firstIt.bg_colors && firstIt.bg_colors[1]) || '#005e4f') + ')');
+      var prevBg = capBgStyle(firstIt);
 
       body.innerHTML =
         '<div class="lk-studio-split">' +
@@ -790,7 +769,7 @@
             '</div>' +
             '<div style="display:grid;gap:8px">' +
               (items.length ? items.map(function (it, idx) {
-                var grad = 'linear-gradient(135deg,' + esc((it.bg_colors && it.bg_colors[0]) || '#00947c') + ',' + esc((it.bg_colors && it.bg_colors[1]) || '#005e4f') + ')';
+                var grad = capBgStyle(it);
                 return '<div class="lk-switch-row" data-prev-cap="' + idx + '">' +
                   '<div class="lk-switch-meta" style="flex-wrap:wrap">' +
                     '<span class="lk-cap-pill" style="background:' + grad + ';color:' + esc(it.text_color || '#fff') + '">' + esc(([it.icon || '', it.text || '(GIF)'].filter(Boolean)).join(' ')) + '</span>' +
@@ -866,7 +845,7 @@
           var isF = fav.has((x.id || '').toLowerCase());
           return '<div class="lk-fcard" data-pick-pb="' + esc(x.imageUrl || x.iconUrl || '') + '" data-pick-name="' + esc(x.name || x.id) + '" title="' + esc(x.name || x.id) + '">' +
             '<button type="button" class="lk-pb-star ' + (isF ? 'on' : '') + '" data-star-pb="' + esc(x.id) + '" aria-label="Lưu vào thư mục">' + ico(isF ? 'check' : 'plus', 13) + '</button>' +
-            '<img class="lk-fthumb" loading="lazy" src="' + esc(x.iconUrl || x.imageUrl || '') + '" alt="" />' +
+            '<img class="lk-fthumb" loading="lazy" decoding="async" src="' + esc(thumbSrc(x.iconUrl || x.imageUrl || '')) + '" alt="" />' +
             '<div class="lk-fname">' + esc(x.name || x.id) + '</div>' +
           '</div>';
         }).join('') || '<div class="lk-mut">Không có khung nào khớp.</div>';
@@ -972,183 +951,6 @@
       };
       return;
     }
-
-    // 4. UI 15 FLAGS
-    if (ACTIVE_STUDIO_SUB === 'ui15') {
-      var flags = STUDIO.ui_flags || {};
-      var cnt = UI_ITEMS.filter(function (x) { return flags[x[0]] !== false; }).length;
-      body.innerHTML =
-        '<div class="lk-box lk-box-flat">' +
-          '<div class="lk-card-head">' +
-            '<div class="lk-row" style="margin-top:0">' +
-              '<button type="button" class="lk-btn sm" data-preset="full">' + ico('zap', 14) + '<span>Khuyên dùng (15/15)</span></button>' +
-              '<button type="button" class="lk-btn sec sm" data-preset="compact">' + ico('sliders-horizontal', 14) + '<span>Gọn nhẹ (8/15)</span></button>' +
-              '<button type="button" class="lk-btn sec sm" data-preset="classic">' + ico('clock', 14) + '<span>Truyền thống (0/15)</span></button>' +
-            '</div>' +
-            '<div class="lk-hdr-actions">' +
-              '<span class="lk-pill static off" id="lkUiCntPill">Đang bật ' + cnt + '/15 module</span>' +
-              '<button type="button" class="lk-btn sm" id="lkBtnSaveUI">' + ico('save', 14) + '<span>Lưu Giao Diện</span></button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="lk-grid-2">' +
-            UI_ITEMS.map(function (it, i) {
-              return '<label class="lk-switch-row">' +
-                '<div class="lk-switch-text">' +
-                  '<div class="lk-switch-title">' + (i + 1) + '. ' + esc(it[1]) + '</div>' +
-                  '<div class="lk-switch-sub">' + esc(it[2]) + '</div>' +
-                '</div>' +
-                '<input type="checkbox" class="lk-switch" data-uiflag="' + esc(it[0]) + '" ' + (flags[it[0]] !== false ? 'checked' : '') + ' />' +
-              '</label>';
-            }).join('') +
-          '</div>' +
-        '</div>';
-
-      body.querySelectorAll('[data-preset]').forEach(function (b) {
-        b.onclick = function () {
-          var p = b.dataset.preset;
-          STUDIO.ui_preset = p;
-          var compact = new Set(['cam_v2', 'tab_bar', 'nav_header', 'v2_refresh', 'profile_v2', 'send_to_self', 'chat_photo_reply', 'overlays_rv_tag']);
-          UI_ITEMS.forEach(function (it) {
-            STUDIO.ui_flags[it[0]] = p === 'full' ? true : (p === 'compact' ? compact.has(it[0]) : false);
-          });
-          markStudioDirty(true);
-          renderStudioBody(studioHost);
-        };
-      });
-      body.querySelectorAll('[data-uiflag]').forEach(function (inp) {
-        inp.onchange = function () {
-          STUDIO.ui_flags[inp.dataset.uiflag] = inp.checked;
-          STUDIO.ui_preset = 'custom';
-          var nowCnt = UI_ITEMS.filter(function (x) { return STUDIO.ui_flags[x[0]] !== false; }).length;
-          var pill = document.getElementById('lkUiCntPill');
-          if (pill) pill.textContent = 'Đang bật ' + nowCnt + '/15 module';
-          markStudioDirty(true);
-        };
-      });
-      document.getElementById('lkBtnSaveUI').onclick = function () { saveStudio(studioHost); };
-      return;
-    }
-
-    // 5. LOGOS & THEMES
-    if (ACTIVE_STUDIO_SUB === 'logos_themes') {
-      var logos = CATALOG.app_logos || [];
-      var themes = CATALOG.camera_themes || [];
-      var actLogo = STUDIO.selected_logo_id || 'app_icon';
-      var actTheme = STUDIO.selected_theme_id || (themes[0] && themes[0].id);
-      var curTheme = themes.find(function (x) { return x.id === actTheme; }) || themes[0] || { name: 'Mặc định', accent: '#00947c' };
-      function heartSvg(f, s) {
-        return '<svg width="22" height="22" viewBox="0 0 24 24" fill="' + (f || 'none') + '" stroke="' + (s || 'none') + '" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
-      }
-
-      body.innerHTML =
-        '<div class="lk-grid-2" style="margin-top:0">' +
-          '<div class="lk-box lk-box-flat">' +
-            '<div class="lk-card-head">' +
-              '<div class="lk-card-head-l">' + icoBadge('palette', 'purple', true) + '<h3>35 Biểu Tượng Logo Locket</h3></div>' +
-              '<button type="button" class="lk-btn sm" id="lkBtnSaveLT1">' + ico('save', 14) + '<span>Lưu Logo</span></button>' +
-            '</div>' +
-            '<div class="lk-fgrid lk-fgrid-logos">' +
-              logos.map(function (lg) {
-                return '<div class="lk-fcard ' + (lg.id === actLogo ? 'active' : '') + '" data-logo="' + esc(lg.id) + '" title="' + esc(lg.name) + '">' +
-                  '<div class="lk-logo-sq" style="background:' + esc(lg.bg) + '">' + heartSvg(lg.heart, lg.outline) + '</div>' +
-                  '<div class="lk-fname">' + esc(lg.name) + '</div>' +
-                '</div>';
-              }).join('') +
-            '</div>' +
-          '</div>' +
-          '<div class="lk-box lk-box-flat" style="text-align:center">' +
-            '<div class="lk-card-head">' +
-              '<div class="lk-card-head-l">' + icoBadge('camera', 'info', true) + '<h3>14 Chủ Đề Nền Máy Ảnh</h3></div>' +
-              '<button type="button" class="lk-btn sm" id="lkBtnSaveLT2">' + ico('save', 14) + '<span>Lưu Theme</span></button>' +
-            '</div>' +
-            '<div style="display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:10px 0 16px">' +
-              themes.map(function (t) {
-                return '<button type="button" class="lk-tdot ' + (t.id === actTheme ? 'active' : '') + '" style="background:' + esc(t.ring) + '" title="' + esc(t.name) + '" data-theme-id="' + esc(t.id) + '"></button>';
-              }).join('') +
-            '</div>' +
-            '<div style="padding:20px;border-radius:14px;border:1px solid var(--lk-line);background:var(--lk-card)">' +
-              '<div style="font-weight:700;font-size:14px;margin-bottom:12px">' + esc(curTheme.name) + '</div>' +
-              '<div style="width:86px;height:86px;margin:0 auto;border-radius:50%;border:5px solid ' + esc(curTheme.accent || '#00947c') + ';display:grid;place-items:center;color:' + esc(curTheme.accent || '#00947c') + '">' + ico('camera', 34) + '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-
-      body.querySelectorAll('[data-logo]').forEach(function (el) {
-        el.onclick = function () { STUDIO.selected_logo_id = el.dataset.logo; markStudioDirty(true); renderStudioBody(studioHost); };
-      });
-      body.querySelectorAll('[data-theme-id]').forEach(function (el) {
-        el.onclick = function () { STUDIO.selected_theme_id = el.dataset.themeId; markStudioDirty(true); renderStudioBody(studioHost); };
-      });
-      document.getElementById('lkBtnSaveLT1').onclick = function () { saveStudio(studioHost); };
-      document.getElementById('lkBtnSaveLT2').onclick = function () { saveStudio(studioHost); };
-      return;
-    }
-
-    // 6. JAYTEAM CONTROL
-    if (ACTIVE_STUDIO_SUB === 'jayteam') {
-      var w = STUDIO.welcome || {};
-      var disF = new Set((STUDIO.disabled_features || []).map(function (x) { return x.toLowerCase(); }));
-      var disA = new Set((STUDIO.disabled_apps || []).map(function (x) { return x.toLowerCase(); }));
-
-      body.innerHTML =
-        '<div class="lk-box lk-box-flat">' +
-          '<div class="lk-card-head">' +
-            '<div class="lk-card-head-l">' + icoBadge('shield-check', '') + '<div><h3>Kiểm soát JayTeam độc lập</h3><div class="lk-hdr-sub">Tùy chỉnh badge Gold, popup chào mừng, tính năng Locket &amp; bật/tắt từng app MITM</div></div></div>' +
-            '<button type="button" class="lk-btn sm" id="lkBtnSaveJT">' + ico('save', 14) + '<span>Lưu Kiểm soát</span></button>' +
-          '</div>' +
-          '<div class="lk-grid-2" style="margin-top:0;margin-bottom:12px">' +
-            '<div><div class="lk-kpi-l">Custom Gold Badge Label</div><input id="lkJtBadge" placeholder="Mặc định: Locket Gold" value="' + esc(STUDIO.custom_badge_label || '') + '" /></div>' +
-            '<div><div class="lk-kpi-l">Popup Welcome cá nhân</div><label class="lk-switch-row"><div class="lk-switch-text"><div class="lk-switch-title">Hiển thị popup chào mừng</div></div><input type="checkbox" id="lkJtWelOn" class="lk-switch" ' + (w.enabled ? 'checked' : '') + ' /></label></div>' +
-          '</div>' +
-          '<div class="lk-grid-3" style="margin-bottom:16px">' +
-            '<div><div class="lk-kpi-l">Tag Pill</div><input id="lkJtWelTag" placeholder="LOCKET GOLD" value="' + esc(w.tag_pill || '') + '" /></div>' +
-            '<div><div class="lk-kpi-l">Tiêu đề Popup</div><input id="lkJtWelTitle" placeholder="Chào VIP!" value="' + esc(w.title || '') + '" /></div>' +
-            '<div><div class="lk-kpi-l">Nội dung Popup</div><input id="lkJtWelMsg" placeholder="Cấu hình riêng cho bạn" value="' + esc(w.message || '') + '" /></div>' +
-          '</div>' +
-          '<div class="lk-sec-title" style="margin-top:8px"><span class="lk-sec-title-l">' + ico('sparkles', 15) + '<span>Tính năng Locket Gold</span></span></div>' +
-          '<div class="lk-grid-3" style="margin-bottom:16px">' +
-            JT_FEATS.map(function (it) {
-              return '<label class="lk-switch-row">' +
-                '<div class="lk-switch-text"><div class="lk-switch-title">' + esc(it[1]) + '</div></div>' +
-                '<input type="checkbox" class="lk-switch" data-df="' + esc(it[0]) + '" ' + (!disF.has(it[0]) ? 'checked' : '') + ' />' +
-              '</label>';
-            }).join('') +
-          '</div>' +
-          '<div class="lk-sec-title"><span class="lk-sec-title-l">' + ico('layers', 15) + '<span>Ứng dụng MITM mở khóa trên thiết bị này</span></span></div>' +
-          '<div class="lk-grid-3">' +
-            JT_APPS.map(function (it) {
-              return '<label class="lk-switch-row">' +
-                '<div class="lk-switch-meta">' + icoBadge(it[2], 'info', true) + '<div class="lk-switch-text"><div class="lk-switch-title">' + esc(it[1]) + '</div></div></div>' +
-                '<input type="checkbox" class="lk-switch" data-da="' + esc(it[0]) + '" ' + (!disA.has(it[0]) ? 'checked' : '') + ' />' +
-              '</label>';
-            }).join('') +
-          '</div>' +
-        '</div>';
-
-      ['lkJtBadge', 'lkJtWelTag', 'lkJtWelTitle', 'lkJtWelMsg'].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.oninput = function () { markStudioDirty(true); };
-      });
-      var welChk = document.getElementById('lkJtWelOn');
-      if (welChk) welChk.onchange = function () { markStudioDirty(true); };
-      body.querySelectorAll('[data-df]').forEach(function (inp) {
-        inp.onchange = function () {
-          var s = new Set((STUDIO.disabled_features || []).map(function (x) { return x.toLowerCase(); }));
-          if (!inp.checked) s.add(inp.dataset.df); else s.delete(inp.dataset.df);
-          STUDIO.disabled_features = Array.from(s);
-          markStudioDirty(true);
-        };
-      });
-      body.querySelectorAll('[data-da]').forEach(function (inp) {
-        inp.onchange = function () {
-          var s = new Set((STUDIO.disabled_apps || []).map(function (x) { return x.toLowerCase(); }));
-          if (!inp.checked) s.add(inp.dataset.da); else s.delete(inp.dataset.da);
-          STUDIO.disabled_apps = Array.from(s);
-          markStudioDirty(true);
-        };
-      });
-      document.getElementById('lkBtnSaveJT').onclick = function () { saveStudio(studioHost); };
-    }
   }
 
   // ===================== CAPTION MODAL HELPERS =====================
@@ -1240,28 +1042,62 @@
   // ===================== MOUNT ORCHESTRATOR =====================
   function loadDashInto(cur) {
     if (!cur) return;
-    cur.innerHTML = '<div class="lk-mut">Đang tải ZicBoard Dashboard...</div>';
-    fetchPortal(false).then(function (d) {
+    var auth = getAuthToken();
+    var cached = auth ? readCache(portalCacheKey(auth), PORTAL_TTL_MS) : null;
+    var snap = '';
+    if (cached) {
+      applyPortalData(auth, cached);
+      try { snap = JSON.stringify(cached); } catch (e) {}
+      renderInlineDashboard(cur, cached);
+    } else {
+      cur.innerHTML = '<div class="lk-mut">Đang tải ZicBoard Dashboard...</div>';
+    }
+    fetchPortal(Boolean(cached)).then(function (d) {
       var target = document.getElementById('locketDashInline');
       if (!target) return;
-      if (d) renderInlineDashboard(target, d);
-      else renderPortalError(target, 'Không tải được Dashboard', function () {
-        portalData = null;
-        loadDashInto(document.getElementById('locketDashInline'));
-      });
+      if (d) {
+        if (cached && snap) {
+          try { if (JSON.stringify(d) === snap) return; } catch (e) {}
+        }
+        renderInlineDashboard(target, d);
+      } else if (!cached) {
+        renderPortalError(target, 'Không tải được Dashboard', function () {
+          portalData = null;
+          loadDashInto(document.getElementById('locketDashInline'));
+        });
+      }
     });
   }
 
   function loadStudioInto(cur) {
     if (!cur) return;
-    cur.innerHTML = '<div class="lk-mut">Đang tải Locket Personal Studio...</div>';
-    fetchPortal(false).then(function (d) {
+    var auth = getAuthToken();
+    var cached = auth ? readCache(portalCacheKey(auth), PORTAL_TTL_MS) : null;
+    var snap = '';
+    if (!CATALOG) {
+      var catCached = readCache(CATALOG_CACHE_KEY, CATALOG_TTL_MS);
+      if (catCached) CATALOG = catCached;
+    }
+    if (cached) {
+      applyPortalData(auth, cached);
+      try { snap = JSON.stringify(cached); } catch (e) {}
+      cur.dataset.renderedSub = ACTIVE_STUDIO_SUB;
+      renderStudioPage(cur, cached);
+      if (!CATALOG) ensureCatalog(cur);
+    } else {
+      cur.innerHTML = '<div class="lk-mut">Đang tải Locket Personal Studio...</div>';
+    }
+    fetchPortal(Boolean(cached)).then(function (d) {
       var target = document.getElementById('locketStudioPage');
       if (!target) return;
       if (d) {
+        if (cached && snap) {
+          try { if (JSON.stringify(d) === snap) return; } catch (e) {}
+        }
         target.dataset.renderedSub = ACTIVE_STUDIO_SUB;
         renderStudioPage(target, d);
-      } else {
+        if (!CATALOG) ensureCatalog(target);
+      } else if (!cached) {
         renderPortalError(target, 'Không tải được Locket Studio', function () {
           portalData = null;
           loadStudioInto(document.getElementById('locketStudioPage'));

@@ -414,8 +414,17 @@ class LocketPortalController extends Controller
     public function studioCatalog()
     {
         try {
-            $res = self::makeProxyClient()->get('/api/customizer/catalog', ['headers' => ['Accept' => 'application/json']]);
-            return response((string)$res->getBody(), $res->getStatusCode(), ['Content-Type' => 'application/json']);
+            $body = Cache::remember('locket_studio_catalog_slim_v1', 900, function () {
+                $res = self::makeProxyClient()->get('/api/customizer/catalog?slim=1', ['headers' => ['Accept' => 'application/json']]);
+                if ($res->getStatusCode() !== 200) {
+                    throw new \RuntimeException('Catalog HTTP ' . $res->getStatusCode());
+                }
+                return (string)$res->getBody();
+            });
+            return response($body, 200, [
+                'Content-Type'  => 'application/json',
+                'Cache-Control' => 'public, max-age=1800',
+            ]);
         } catch (\Throwable $e) {
             return response(['ok' => false, 'error' => 'Không tải được catalog Studio'], 502);
         }

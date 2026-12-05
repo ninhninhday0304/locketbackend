@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -281,7 +282,42 @@ func detectAssetKindExt(filename, metaMime string, data []byte) (ext string, isV
 	return ".png", false
 }
 
-func convertVideoBytesToGIF(videoBytes []byte, srcExt string) ([]byte, error) {
+const (
+	// Target 4.5:1 pill banner (matches ~3.2:1..6:1 Locket pills without squishing or heavy vertical crop).
+	captionPillGIFWidth  = 360
+	captionPillGIFHeight = 80
+	captionPillRatioMin  = 2.8
+	captionPillRatioMax  = 7.0
+)
+
+func gifScreenSize(data []byte) (int, int, bool) {
+	if len(data) < 10 {
+		return 0, 0, false
+	}
+	hdr := string(data[:6])
+	if hdr != "GIF87a" && hdr != "GIF89a" {
+		return 0, 0, false
+	}
+	w := int(binary.LittleEndian.Uint16(data[6:8]))
+	h := int(binary.LittleEndian.Uint16(data[8:10]))
+	if w <= 0 || h <= 0 {
+		return 0, 0, false
+	}
+	return w, h, true
+}
+
+func needsPillAspectCrop(w, h int) bool {
+	// Skip degenerate 1x1 test images and assets already matching wide pill tolerances.
+	if w <= 16 || h <= 16 {
+		return false
+	}
+	r := float64(w) / float64(h)
+	return r < captionPillRatioMin || r > captionPillRatioMax
+}
+
+// transcodeToPillGIF scales (aspect-fill) and center-crops video/GIF media to 360x80 (4.5:1)
+// so animated caption backgrounds cover Locket pill dimensions cleanly.
+func transcodeToPillGIF(mediaBytes []byte, srcExt string) ([]byte, error) {
 	ffmpegPath, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		return nil, fmt.Errorf("máy chủ chưa bật bộ chuyển video ffmpeg; hãy chọn file .GIF (<=8MB)")
@@ -294,17 +330,21 @@ func convertVideoBytesToGIF(videoBytes []byte, srcExt string) ([]byte, error) {
 		return nil, err
 	}
 	inPath := inFile.Name()
-	_, _ = inFile.Write(videoBytes)
+	_, _ = inFile.Write(mediaBytes)
 	_ = inFile.Close()
 	defer os.Remove(inPath)
 
 	outPath := inPath + ".gif"
 	defer os.Remove(outPath)
 
+	vf := fmt.Sprintf(
+		"fps=12,scale=%d:%d:force_original_aspect_ratio=increase:flags=lanczos,crop=%d:%d,setsar=1,split[s0][s1];[s0]palettegen=max_colors=128:reserve_transparent=on[p];[s1][p]paletteuse=dither=bayer",
+		captionPillGIFWidth, captionPillGIFHeight, captionPillGIFWidth, captionPillGIFHeight,
+	)
 	cmd := exec.Command(ffmpegPath,
 		"-y", "-v", "error", "-i", inPath,
 		"-t", "6",
-		"-vf", "fps=12,scale=240:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer",
+		"-vf", vf,
 		"-loop", "0",
 		outPath,
 	)
@@ -315,7 +355,7 @@ func convertVideoBytesToGIF(videoBytes []byte, srcExt string) ([]byte, error) {
 		if msg == "" {
 			msg = runErr.Error()
 		}
-		return nil, fmt.Errorf("không chuyển đổi được video MP4: %s", msg)
+		return nil, fmt.Errorf("không chuyển đổi được media sang GIF: %s", msg)
 	}
 	gifBytes, err := os.ReadFile(outPath)
 	if err != nil || len(gifBytes) < 32 {
@@ -431,7 +471,7 @@ func (s *proxyServer) handleCustomizerUpload(w http.ResponseWriter, r *http.Requ
 			writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "video MP4 phải <= 15MB"})
 			return
 		}
-		gifBytes, convErr := convertVideoBytesToGIF(data, ext)
+		gifBytes, convErr := transcodeToPillGIF(data, ext)
 		if convErr != nil {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": convErr.Error()})
 			return
@@ -443,6 +483,13 @@ func (s *proxyServer) handleCustomizerUpload(w http.ResponseWriter, r *http.Requ
 		if len(data) < 32 || len(data) > 8<<20 {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "file GIF phải <= 8MB"})
 			return
+		}
+		if normKind == "anim" {
+			if gw, gh, ok := gifScreenSize(data); ok && needsPillAspectCrop(gw, gh) {
+				if cropped, convErr := transcodeToPillGIF(data, ".gif"); convErr == nil {
+					data = cropped
+				}
+			}
 		}
 	} else {
 		if len(data) < 32 || len(data) > 5<<20 {
@@ -596,22 +643,45 @@ func customizerCameraThemes() []map[string]string {
 
 func (s *proxyServer) handleCustomizerCatalog(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Cache-Control", "public, max-age=300")
+	w.Header().Set("Cache-Control", "public, max-age=1800")
+	slim := r.URL.Query().Get("slim") == "1"
 	frames := []handler.Frame{}
 	if s.catalog != nil {
-		frames = s.catalog.Frames
+		if slim {
+			for _, f := range s.catalog.Frames {
+				frames = append(frames, handler.Frame{ID: f.ID, Name: f.Name, Group: f.Group})
+			}
+		} else {
+			frames = s.catalog.Frames
+		}
 	}
 	gfBytes := handler.BuildAppGetFiltersPayload([]byte(`{}`), s.settings.Snapshot().Global)
 	var gf map[string]any
 	_ = json.Unmarshal(gfBytes, &gf)
-	writeJSON(w, map[string]any{
+	filters := gf["remoteFilters"]
+	if slim {
+		if list, ok := filters.([]any); ok {
+			compact := make([]map[string]any, 0, len(list))
+			for _, it := range list {
+				if m, ok := it.(map[string]any); ok {
+					compact = append(compact, map[string]any{
+						"id":       m["id"],
+						"name":     m["name"],
+						"category": m["category"],
+						"imageUrl": m["imageUrl"],
+						"iconUrl":  m["iconUrl"],
+					})
+				}
+			}
+			filters = compact
+		}
+	}
+	payload := map[string]any{
 		"ok":            true,
 		"widget_frames": frames,
-		"filters":       gf["remoteFilters"],
+		"filters":       filters,
 		"filter_groups": gf["filterGroups"],
 		"anim_presets":  customizerAnimPresets(),
-		"app_logos":     customizerAppLogos(),
-		"camera_themes": customizerCameraThemes(),
 		"guide_video": map[string]string{
 			"mp4":    "/cdn/tommm/video/huong_dan_locket_gold.mp4",
 			"poster": "/cdn/tommm/video/guide_poster.jpg",
@@ -622,7 +692,12 @@ func (s *proxyServer) handleCustomizerCatalog(w http.ResponseWriter, r *http.Req
 			"/cdn/tommm/ai/rose_flower.png",
 			"/cdn/welcome_banner_wide.jpg",
 		},
-	})
+	}
+	if !slim {
+		payload["app_logos"] = customizerAppLogos()
+		payload["camera_themes"] = customizerCameraThemes()
+	}
+	writeJSON(w, payload)
 }
 
 func publicPortalBase(r *http.Request) string {

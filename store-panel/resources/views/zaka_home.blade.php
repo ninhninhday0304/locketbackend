@@ -857,7 +857,7 @@
         <div class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <h3 style="margin:0">Thử 35 Biểu Tượng Logo Locket</h3>
-            <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('studio?sub=logos_themes')">Mở Studio &amp; Lưu →</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('studio?sub=frames')">Mở Studio &amp; Lưu →</button>
           </div>
           <p style="font-size:13px;color:var(--muted);margin-top:0">Bấm chọn 1 mẫu để xem trước giao diện biểu tượng.</p>
           <div class="logo-grid" id="home-logo-grid"><div style="font-size:13px;color:var(--muted)">Đang tải 35 icon...</div></div>
@@ -866,7 +866,7 @@
         <div class="panel" id="themes" style="text-align:center">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <h3 style="margin:0">Thử 14 Chủ Đề Nền Máy Ảnh</h3>
-            <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('studio?sub=logos_themes')">Lưu Chủ Đề →</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="goPortal('studio?sub=frames')">Lưu Chủ Đề →</button>
           </div>
           <div class="theme-card" id="home-theme-card">
             <div class="theme-view" id="home-theme-ring">

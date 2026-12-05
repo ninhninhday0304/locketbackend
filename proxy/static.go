@@ -1,12 +1,18 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
+	"crypto/sha1"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
+	"image"
+	"image/draw"
+	"image/png"
 	"io"
 	"log/slog"
 	"net/http"
@@ -17,10 +23,62 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nhb-1201/public_b1s_locket/handler"
 )
+
+type cachedFrameThumb struct {
+	data []byte
+	etag string
+}
+
+var frameThumbCache sync.Map
+
+func buildDownscaledFramePNG(src []byte, maxDim int) []byte {
+	img, err := png.Decode(bytes.NewReader(src))
+	if err != nil {
+		return src
+	}
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 || (w <= maxDim && h <= maxDim) {
+		return src
+	}
+	nw, nh := w, h
+	if w >= h {
+		nw = maxDim
+		nh = h * maxDim / w
+	} else {
+		nh = maxDim
+		nw = w * maxDim / h
+	}
+	if nw < 1 {
+		nw = 1
+	}
+	if nh < 1 {
+		nh = 1
+	}
+	rgba := image.NewNRGBA(image.Rect(0, 0, w, h))
+	draw.Draw(rgba, rgba.Bounds(), img, b.Min, draw.Src)
+	dst := image.NewNRGBA(image.Rect(0, 0, nw, nh))
+	for y := 0; y < nh; y++ {
+		sy := y * h / nh
+		for x := 0; x < nw; x++ {
+			sx := x * w / nw
+			offS := rgba.PixOffset(sx, sy)
+			offD := dst.PixOffset(x, y)
+			copy(dst.Pix[offD:offD+4], rgba.Pix[offS:offS+4])
+		}
+	}
+	var out bytes.Buffer
+	enc := png.Encoder{CompressionLevel: png.BestCompression}
+	if err := enc.Encode(&out, dst); err != nil || out.Len() == 0 {
+		return src
+	}
+	return out.Bytes()
+}
 
 var transparent1x1PNG = []byte{
 	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
@@ -190,12 +248,50 @@ func (s *proxyServer) newStaticHandler() http.Handler {
 			}
 		}
 		if p := handler.ResolveLocalFrameFile(target, s.cfg.LocalFramesDirs); p != "" {
+			wantThumb := r.URL.Query().Get("thumb") == "1" || r.URL.Query().Get("w") != ""
+			maxDim := 160
+			if wq, err := strconv.Atoi(r.URL.Query().Get("w")); err == nil && wq >= 64 && wq <= 400 {
+				maxDim = wq
+				wantThumb = true
+			}
+			cacheKey := ""
+			if wantThumb {
+				cacheKey = p + "@" + strconv.Itoa(maxDim)
+				if v, ok := frameThumbCache.Load(cacheKey); ok {
+					cached := v.(cachedFrameThumb)
+					w.Header().Set("Access-Control-Allow-Origin", "*")
+					w.Header().Set("Content-Type", "image/png")
+					w.Header().Set("Cache-Control", "public, max-age=2592000, immutable")
+					w.Header().Set("ETag", cached.etag)
+					if r.Header.Get("If-None-Match") == cached.etag {
+						w.WriteHeader(http.StatusNotModified)
+						return
+					}
+					w.WriteHeader(http.StatusOK)
+					_, _ = w.Write(cached.data)
+					return
+				}
+			}
 			if data, err := os.ReadFile(p); err == nil && len(data) > 0 {
+				out := data
+				if wantThumb {
+					out = buildDownscaledFramePNG(data, maxDim)
+				}
+				sum := sha1.Sum(out)
+				etag := `"` + hex.EncodeToString(sum[:8]) + `"`
+				if wantThumb && cacheKey != "" {
+					frameThumbCache.Store(cacheKey, cachedFrameThumb{data: out, etag: etag})
+				}
 				w.Header().Set("Access-Control-Allow-Origin", "*")
 				w.Header().Set("Content-Type", "image/png")
-				w.Header().Set("Cache-Control", "public, max-age=86400")
+				w.Header().Set("Cache-Control", "public, max-age=2592000, immutable")
+				w.Header().Set("ETag", etag)
+				if r.Header.Get("If-None-Match") == etag {
+					w.WriteHeader(http.StatusNotModified)
+					return
+				}
 				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write(data)
+				_, _ = w.Write(out)
 				return
 			}
 		}

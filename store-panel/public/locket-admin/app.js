@@ -2,11 +2,42 @@
 
 const _qp = new URLSearchParams(window.location.search);
 const ZIC_BASE = _qp.get('zic_base') || '';
+const SCOPE = _qp.get('scope') || 'master';
 const IS_EMBED = _qp.get('embed') === '1' || Boolean(ZIC_BASE);
 const API_BASE = ZIC_BASE ? ZIC_BASE.replace(/\/+$/, '') : '/proxy-admin-api';
 let currentPayload = null;
 let customerList = [];
 let selectedCustomers = new Set();
+
+const BT_FEATURES = [
+  ['gold_badge', 'Huy hiệu Locket Gold'],
+  ['ai_camera', 'AI Camera (42 Prompts)'],
+  ['dazz_cam', 'Dazz Cam (12 Preset)'],
+  ['rv_map', 'RV Map & Vị trí'],
+  ['tag_mention', 'Tag Mention (@bạn bè)'],
+  ['photobooth', 'Photobooth 4-Cut'],
+  ['widget_frame', 'Khung Widget 2048px'],
+  ['video_60s', 'Quay Video 60s']
+];
+
+const BT_APPS = [
+  ['youtube', 'YouTube Không Quảng Cáo'],
+  ['spotify', 'Spotify Premium'],
+  ['duolingo', 'Duolingo Max (AI/Gold)'],
+  ['meitu', 'Meitu SVIP & Chặn Ads'],
+  ['wink', 'Wink VIP'],
+  ['soundcloud', 'SoundCloud Go+'],
+  ['picsart', 'PicsArt Gold'],
+  ['lightroom', 'Adobe Lightroom Premium'],
+  ['b612', 'B612 VIP'],
+  ['snow', 'SNOW VIP'],
+  ['beautyplus', 'BeautyPlus VIP'],
+  ['camscanner', 'CamScanner Pro'],
+  ['truecaller', 'Truecaller Gold'],
+  ['alightmotion', 'Alight Motion Pro'],
+  ['kinemaster', 'KineMaster Premium'],
+  ['nnat', '40+ App Quốc Tế Khác']
+];
 
 const VN_APP_LABELS = {
   wink: 'Wink (Video 4K / Làm đẹp)',
@@ -24,9 +55,20 @@ const VN_APP_LABELS = {
   kinemaster: 'Kinemaster Pro',
 };
 
+function readAuthCookie() {
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)auth_data=([^;]+)/);
+    return m && m[1] ? decodeURIComponent(m[1]) : '';
+  } catch { return ''; }
+}
+
 function headers() {
   if (ZIC_BASE) {
-    const auth = localStorage.getItem('auth_data') || '';
+    const auth = localStorage.getItem('auth_data')
+      || localStorage.getItem('staff_auth_data')
+      || localStorage.getItem('authorization')
+      || readAuthCookie()
+      || '';
     return auth ? { 'Authorization': auth, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
   }
   const k = localStorage.getItem('locketvps_admin_key') || '';
@@ -59,7 +101,9 @@ function switchTab(id, btn) {
   document.querySelectorAll('aside button.nav-btn').forEach(b => b.classList.remove('active'));
   const target = document.getElementById('tab-' + id);
   if (target) target.classList.add('active');
-  if (btn) btn.classList.add('active');
+  const activeBtn = btn || document.querySelector('aside button.nav-btn[data-tab="' + id + '"]');
+  if (activeBtn) activeBtn.classList.add('active');
+  if (id === 'btcontrol') loadBTControlCustomers();
 }
 
 function saveKey() {
@@ -669,9 +713,18 @@ function initStaticLinks() {
   if (ZIC_BASE) {
     const authBar = document.querySelector('.auth-bar');
     if (authBar) {
-      authBar.innerHTML = '<span class="pill ok">🟢 Đã liên kết ZicBoard Admin</span>';
+      authBar.innerHTML = SCOPE === 'webcon'
+        ? '<span class="pill ok">🟢 Đã liên kết WebCon Admin (BT CONTROL)</span>'
+        : '<span class="pill ok">🟢 Đã liên kết ZicBoard Admin</span>';
     }
   }
+  if (SCOPE === 'webcon') {
+    document.querySelectorAll('aside button.nav-btn').forEach((b) => {
+      const t = b.dataset.tab;
+      if (t !== 'btcontrol' && t !== 'usergates') b.style.display = 'none';
+    });
+  }
+  renderBTControlGrids(new Set(), new Set());
   const origin = window.location.origin;
   document.getElementById('provMobile').value = origin + '/LocketGold-VPS.mobileconfig';
   document.getElementById('provDoh').value = origin + '/dns-query';
@@ -683,9 +736,15 @@ function initStaticLinks() {
 }
 
 function refreshAll() {
+  if (SCOPE === 'webcon') {
+    loadBTControlCustomers();
+    loadUserGates();
+    return;
+  }
   loadCKey();
   loadCredits();
   loadCustomers();
+  loadBTControlCustomers();
   loadUserGates();
   loadOrders();
   loadPartnerKeys();
@@ -696,7 +755,138 @@ function refreshAll() {
   loadAntiDDoS();
 }
 
-/* ---------- JayTeam User Gates (SetGate & Welcome) ---------- */
+/* ---------- BT CONTROL (Master Admin & WebCon Admin) ---------- */
+function renderBTControlGrids(disFeats, disApps) {
+  const fHost = document.getElementById('btFeatsGrid');
+  if (fHost) {
+    fHost.innerHTML = BT_FEATURES.map(([k, lbl]) => `
+      <div class="toggle-row">
+        <span>${esc(lbl)}</span>
+        <input type="checkbox" data-bt-feat="${esc(k)}" ${disFeats.has(k) ? '' : 'checked'} />
+      </div>`).join('');
+  }
+  const aHost = document.getElementById('btAppsGrid');
+  if (aHost) {
+    aHost.innerHTML = BT_APPS.map(([k, lbl]) => `
+      <div class="toggle-row">
+        <span>${esc(lbl)}</span>
+        <input type="checkbox" data-bt-app="${esc(k)}" ${disApps.has(k) ? '' : 'checked'} />
+      </div>`).join('');
+  }
+}
+
+let btCustLoaded = false;
+async function loadBTControlCustomers() {
+  const { ok, data } = await apiReq('/customers');
+  if (!ok) return;
+  const list = data.customers || [];
+  const hdrCust = document.getElementById('hdrCustBadge');
+  if (hdrCust) hdrCust.textContent = `${list.length} Khách DNS`;
+  const sel = document.getElementById('bt_custSelect');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">-- Chọn user từ danh sách (' + list.length + ') --</option>' +
+    list.map(c => {
+      const uname = (c.username || '').replace(/^@/, '');
+      const oid = String(c.owner_id || c.owner_user_id || c.customer_id || '');
+      const val = uname + '|' + oid;
+      const label = (uname ? '@' + uname : c.customer_id) + (oid ? ' (' + oid + ')' : '');
+      return `<option value="${esc(val)}">${esc(label)}</option>`;
+    }).join('');
+  if (prev) sel.value = prev;
+  if (!btCustLoaded && !document.getElementById('bt_username').value && list.length) {
+    btCustLoaded = true;
+    const first = list.find(x => x.username) || list[0];
+    if (first) {
+      const u = (first.username || '').replace(/^@/, '');
+      const oid = String(first.owner_id || first.owner_user_id || first.customer_id || '');
+      sel.value = u + '|' + oid;
+      document.getElementById('bt_username').value = u;
+      document.getElementById('bt_ownerId').value = oid;
+      if (u) loadBTUserState();
+    }
+  }
+}
+
+function onSelectBTCustomer(val) {
+  if (!val) return;
+  const parts = val.split('|');
+  document.getElementById('bt_username').value = parts[0] || '';
+  document.getElementById('bt_ownerId').value = parts[1] || '';
+  loadBTUserState();
+}
+
+async function loadBTUserState() {
+  const username = (document.getElementById('bt_username').value || '').trim().replace(/^@/, '');
+  if (!username) return toast('Nhập username hoặc chọn khách hàng!');
+  const { ok, data } = await apiReq('/zic-user/state?username=' + encodeURIComponent(username));
+  if (!ok || !data.profile) return toast((data && data.error) || 'Không tải được trạng thái user');
+  const p = data.profile;
+  if (p.username && !document.getElementById('bt_username').value) {
+    document.getElementById('bt_username').value = p.username;
+  }
+  if (p.owner_id && !document.getElementById('bt_ownerId').value) {
+    document.getElementById('bt_ownerId').value = String(p.owner_id);
+  }
+  document.getElementById('bt_badge').value = p.custom_badge_label || '';
+  const w = p.welcome || {};
+  document.getElementById('bt_welOn').checked = Boolean(w.enabled);
+  document.getElementById('bt_welTag').value = w.tag_pill || '';
+  document.getElementById('bt_welTitle').value = w.title || '';
+  document.getElementById('bt_welMsg').value = w.message || '';
+  const disF = new Set((p.disabled_features || []).map(x => String(x).toLowerCase()));
+  const disA = new Set((p.disabled_apps || []).map(x => String(x).toLowerCase()));
+  renderBTControlGrids(disF, disA);
+  const pill = document.getElementById('bt_statusPill');
+  if (pill) {
+    pill.textContent = p.paused ? 'PAUSED (Tạm ngưng)' : 'ACTIVE';
+    pill.className = 'pill ' + (p.paused ? 'gold' : 'ok');
+  }
+  const sess = data.sessions || [];
+  const sessEl = document.getElementById('bt_sessInfo');
+  if (sessEl) sessEl.textContent = 'Phiên online: ' + sess.length + ' IP';
+}
+
+async function saveBTControl() {
+  const username = (document.getElementById('bt_username').value || '').trim().replace(/^@/, '');
+  const ownerId = (document.getElementById('bt_ownerId').value || '').trim();
+  if (!username) return toast('Chọn user trước khi lưu BT CONTROL');
+  const disF = [];
+  document.querySelectorAll('[data-bt-feat]').forEach(el => { if (!el.checked) disF.push(el.dataset.btFeat); });
+  const disA = [];
+  document.querySelectorAll('[data-bt-app]').forEach(el => { if (!el.checked) disA.push(el.dataset.btApp); });
+  const welOn = document.getElementById('bt_welOn').checked;
+  const body = {
+    action: 'save_studio',
+    owner_id: ownerId,
+    username,
+    custom_badge_label: document.getElementById('bt_badge').value.trim(),
+    disabled_features: disF,
+    disabled_apps: disA,
+    clear_welcome: !welOn,
+    welcome: welOn ? {
+      enabled: true,
+      tag_pill: document.getElementById('bt_welTag').value.trim() || 'LOCKET GOLD',
+      title: document.getElementById('bt_welTitle').value.trim() || ('Chào @' + (username || 'VIP')),
+      message: document.getElementById('bt_welMsg').value.trim() || 'Đã áp dụng cấu hình từ BT CONTROL',
+      button_text: 'Tuyệt vời'
+    } : null
+  };
+  const { ok, data } = await apiReq('/zic-user/control', 'POST', body);
+  toast(ok ? 'Đã lưu BT CONTROL cho @' + username : ((data && data.error) || 'Lỗi lưu BT CONTROL'));
+  if (ok) loadBTUserState();
+}
+
+async function btUserAction(action) {
+  const username = (document.getElementById('bt_username').value || '').trim().replace(/^@/, '');
+  const ownerId = (document.getElementById('bt_ownerId').value || '').trim();
+  if (!username) return toast('Chọn user trước!');
+  const { ok, data } = await apiReq('/zic-user/control', 'POST', { action, owner_id: ownerId, username });
+  toast(ok ? ('Đã thực hiện: ' + action) : ((data && data.error) || 'Lỗi thao tác'));
+  if (ok) loadBTUserState();
+}
+
+/* ---------- BT User Gates (SetGate & Welcome) ---------- */
 let ugList = [];
 async function loadUserGates() {
   const { ok, data } = await apiReq('/user-gates');

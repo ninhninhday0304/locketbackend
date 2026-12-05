@@ -29,8 +29,22 @@ var defaultAnimCaptionPresets = []animCaptionPreset{
 	{ID: "neon_cyber", Text: "Cyber Neon đêm khuya", Colors: []string{"#06B6D4", "#0E7490"}},
 }
 
+// captionBackground builds a Locket Swift Codable caption background object with
+// gradient colors fallback and an optional remote image/GIF bottom layer.
+func captionBackground(colors []string, imageURL string) map[string]any {
+	bg := map[string]any{"colors": colors}
+	if u := strings.TrimSpace(imageURL); u != "" {
+		bg["image"] = map[string]any{
+			"type":   "image",
+			"data":   u,
+			"source": "url",
+		}
+	}
+	return bg
+}
+
 // DefaultAnimatedCaptionSection builds the built-in 14 animated GIF/MP4 caption items
-// using Locket Swift Codable icon format: {"type":"image","data":url,"source":"url"}.
+// with the GIF placed on caption.background.image underneath text and gradient fallback.
 func DefaultAnimatedCaptionSection() map[string]any {
 	base := assetLocalBase()
 	if base == "" {
@@ -49,12 +63,7 @@ func DefaultAnimatedCaptionSection() map[string]any {
 				"localized_text": map[string]string{"en": p.Text, "vi": p.Text},
 				"text_color":     "#FFFFFF",
 				"max_lines":      1,
-				"background":     map[string]any{"colors": p.Colors},
-				"icon": map[string]any{
-					"type":   "image",
-					"data":   gifURL,
-					"source": "url",
-				},
+				"background":     captionBackground(p.Colors, gifURL),
 			},
 		})
 	}

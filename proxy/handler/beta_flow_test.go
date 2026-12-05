@@ -248,14 +248,17 @@ func TestGitHubFeaturesDazzOverlayCamUIAndRC(t *testing.T) {
 	for _, x := range ovFlat {
 		m, _ := x.(map[string]any)
 		d, _ := m["data"].(map[string]any)
-		ic, _ := d["icon"].(map[string]any)
-		if ic != nil && ic["type"] == "image" && ic["source"] == "url" && strings.Contains(asString(ic["data"]), "snow_blue.gif") {
-			foundGif = true
-			break
+		bg, _ := d["background"].(map[string]any)
+		bgImg, _ := bg["image"].(map[string]any)
+		if bgImg != nil && bgImg["type"] == "image" && bgImg["source"] == "url" && strings.Contains(asString(bgImg["data"]), "snow_blue.gif") {
+			if _, hasIcon := d["icon"]; !hasIcon && isGIFCaptionObject(d) {
+				foundGif = true
+				break
+			}
 		}
 	}
 	if !foundGif {
-		t.Fatalf("expected built-in .gif caption with type=image, source=url in /getMomentOverlayData overlays")
+		t.Fatalf("expected built-in .gif caption with background.image type=image, source=url in /getMomentOverlayData overlays")
 	}
 	recResp := RewriteMomentOverlayResponse([]byte(`{"result":{"status":200,"data":{"ranked":[]}}}`), nil, nil, nil)
 	if !strings.Contains(string(recResp), `"overlay_id":"caption:anim_snow_blue"`) || !strings.Contains(string(recResp), "caption:anim_gold_shimmer") {
